@@ -1,4 +1,4 @@
-"""Scene analysis for the STL-27L: empty-room background, foreground points, blobs and objects.
+"""Scene analysis for the lidar (lidar.py): empty-room background, foreground points, blobs and objects.
 
 Coordinates: sensor at the origin, x to the right, y to the front of the sensor, millimetres.
 """
@@ -12,6 +12,7 @@ BINS = 720                  # 0.5 degree bins for the background
 MIN_MM = 120                # ignore anything closer (mount, cables, a hand on the sensor)
 FAR_MM = 8000               # where the empty room had no return, closer points count as foreground
 EDGE_BINS = 2               # a point is compared with the empty room within +-1 degree (edges of fixed objects)
+MIN_SAMPLES = 3             # fewest returns that give a bin an empty-room distance
 
 
 def bin_of(angle):
@@ -47,12 +48,12 @@ class Background:
         a = np.concatenate([r.angle for r in revs])
         d = np.concatenate([r.dist for r in revs])
         b = bin_of(a)
-        expected = len(a) / BINS
-        dist = np.full(BINS, np.nan, np.float32)
+        per_bin = np.bincount(b, minlength=BINS)    # measurements per bin: even for the STL-27L; the STL-19P
+        dist = np.full(BINS, np.nan, np.float32)     # (0.72 deg steps) hits some bins far more often than others
         noise = np.full(BINS, np.nan, np.float32)
         for k in range(BINS):
             v = d[(b == k) & (d >= MIN_MM)]
-            if len(v) >= 0.5 * expected:
+            if len(v) >= max(0.5 * per_bin[k], MIN_SAMPLES):    # a return in at least half of its measurements
                 med = np.median(v)
                 dist[k] = med
                 noise[k] = 1.4826 * np.median(np.abs(v - med))

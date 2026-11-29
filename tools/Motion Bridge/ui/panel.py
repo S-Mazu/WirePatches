@@ -305,7 +305,7 @@ class Panel:
         if self._scanner and not self._scanner.done:
             return
         self._ports = port_scan.list_ports()
-        in_use = {port: rd.packets > 0 for port, rd in list(self.eng.readers.items())}
+        in_use = {port: rd.model if rd.packets > 0 else '' for port, rd in list(self.eng.readers.items())}
         self._scanner = port_scan.Scanner(self._ports, in_use)
         self._scanner.start()
         dpg.configure_item('find_sensor', enabled=False)

@@ -111,10 +111,11 @@ HELP = {
     'fullscreen': 'Fullscreen on or off (also F11).',
     'fit': 'Shows the whole room: all scans, the area and the field.',
     'cancel': 'Stops the countdown or measurement.',
-    'find': 'Listens about half a second on every serial port and lists only the ports that deliver lidar data '
-            '(valid STL-27L packets). It only reads: nothing is sent to any device. The port the bridge reads '
-            'itself is not opened; it shows as "in use". Ports that hang when opened (Bluetooth) are skipped '
-            'after two seconds. All ports are checked at the same time, so a search takes at most about 2.5 s.',
+    'find': 'Listens about half a second on every serial port at the baud rate of each sensor model and lists '
+            'only the ports that deliver lidar data (valid STL-27L or STL-19P packets), with the model. It only '
+            'reads: nothing is sent to any device. The port the bridge reads itself is not opened; it shows as '
+            '"in use". Ports that hang when opened (Bluetooth) are skipped after two seconds. All ports are '
+            'checked at the same time, so a search takes at most about 3 s.',
     'show_all': 'Lists every serial port with its Windows description, also without a sensor.',
     'st_sensor': 'Connection to the lidar.\n'
                  'Green: data arrives.\n'
@@ -128,8 +129,8 @@ HELP = {
                  'valid: share of measurements that hit something within range (green from 90 %). It drops '
                  'with black or shiny surfaces, glass, open doors, direct sunlight or a dirty sensor window. '
                  'In a large open hall a lower value can be normal: compare with a quiet moment.\n\n'
-                 'points/rev: measurements per turn, about 2160 at 10 rev/s. Much less means data is lost '
-                 'on the way (cable, USB).\n\n'
+                 'points/rev: measurements per turn at 10 rev/s, about 2160 (STL-27L) or 500 (STL-19P). '
+                 'Much less means data is lost on the way (cable, USB).\n\n'
                  'The grey line below sums up the whole run since the start.',
     'st_room': 'The empty-room scan of the selected position is its reference: anything closer counts as '
                'foreground.\n\n'

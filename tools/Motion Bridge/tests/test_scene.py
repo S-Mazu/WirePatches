@@ -8,7 +8,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from scene import BINS, Background, edge_reference, foreground  # noqa: E402
-from stl27l import Revolution  # noqa: E402
+from lidar import Revolution  # noqa: E402
 
 
 def empty_room():
@@ -47,6 +47,24 @@ class EdgeTest(unittest.TestCase):
                     (305, 4000.0),         # in a direction without return in the empty room
                     (305, 9000.0)])
         np.testing.assert_array_equal(foreground(rev, bg, 100.0), [False, False, True, True, True, False])
+
+    def test_coarse_sensor_covers_every_direction(self):
+        """STL-19P: steps of about 0.714 degrees (measured: 0.66 to 0.77) whose start barely shifts between
+        turns (measured: 0.24 to 0.39) hit some 0.5 degree bins far less often than others (measured: 7 to
+        about 50 times in 50 turns). They still get the empty room's distance; no-return directions stay empty."""
+        rng = np.random.default_rng(1)
+        revs = []
+        for _ in range(50):
+            steps = rng.normal(0.714, 0.03, 504)
+            a = ((rng.uniform(0.24, 0.39) + np.cumsum(steps) - steps[0]) % 360.0).astype(np.float32)
+            d = np.where((a > 200.0) & (a < 205.0), 0.0, 3000.0 + rng.normal(0.0, 5.0, len(a))).astype(np.float32)
+            revs.append(Revolution(0.0, a, d, np.zeros(len(a), np.uint8), 10.0))
+        bg = Background('')
+        bg.learn(revs)
+        ang = (np.arange(BINS) + 0.5) * 360.0 / BINS
+        no_return = (ang > 200.5) & (ang < 204.5)
+        self.assertTrue(np.all(np.isfinite(bg.dist[~no_return & ((ang < 199.5) | (ang > 205.5))])))
+        self.assertTrue(np.all(np.isnan(bg.dist[no_return])))
 
     def test_cache_follows_a_new_capture(self):
         bg = empty_room()

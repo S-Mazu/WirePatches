@@ -8,8 +8,8 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import port_scan  # noqa: E402
-from port_scan import PortInfo, Scanner, count_packets, device_of, probe  # noqa: E402
-from stl27l import crc8  # noqa: E402
+from lidar import count_packets, crc8  # noqa: E402
+from port_scan import PortInfo, Scanner, device_of, probe  # noqa: E402
 
 
 def packet(speed=3600, start=0):
@@ -18,13 +18,18 @@ def packet(speed=3600, start=0):
 
 
 class FakeSerial:
-    """Stands in for serial.Serial: returns `data` in chunks, records what was set."""
+    """Stands in for serial.Serial: returns `data` in chunks at baud rate `baud` (any rate when None),
+    garbage at other rates; records what was set."""
 
-    def __init__(self, data=b'', fail_open=False):
-        self.data, self.fail_open = data, fail_open
+    def __init__(self, data=b'', fail_open=False, baud=None):
+        self.data, self.fail_open, self.baud = data, fail_open, baud
         self.port = self.baudrate = self.timeout = None
         self.dtr = self.rts = True
         self.opened = self.closed = False
+        self.rates = []
+
+    def reset_input_buffer(self):
+        self.rates.append(self.baudrate)
 
     def __call__(self):
         return self
@@ -36,6 +41,9 @@ class FakeSerial:
         self.opened = True
 
     def read(self, n):
+        if self.baud is not None and self.baudrate != self.baud:
+            time.sleep(0.01)
+            return bytes(range(256))[:n]                  # wrong rate: bytes, but no valid packet
         chunk, self.data = self.data[:n], self.data[n:]
         if not chunk:
             time.sleep(0.01)
@@ -62,14 +70,24 @@ class CountPackets(unittest.TestCase):
 class Probe(unittest.TestCase):
     def test_sensor_port(self):
         fake = FakeSerial(packet() * 30)
-        good, hz, err = probe('COM5', listen_s=0.1, opener=fake)
-        self.assertEqual((good, err), (30, ''))
+        model, good, hz, err = probe('COM5', listen_s=0.1, opener=fake)
+        self.assertEqual((model, good, err), ('STL-27L', 30, ''))
         self.assertFalse(fake.dtr or fake.rts)             # does not reset devices
         self.assertTrue(fake.closed)
 
+    def test_model_by_baud_rate(self):
+        fake = FakeSerial(packet() * 30, baud=230400)
+        model, good, hz, err = probe('COM5', listen_s=0.1, opener=fake)
+        self.assertEqual((model, good, err), ('STL-19P', 30, ''))
+        self.assertEqual(fake.rates, [921600, 230400])     # tried the STL-27L first
+
+    def test_no_sensor(self):
+        model, good, hz, err = probe('COM5', listen_s=0.05, opener=FakeSerial(os.urandom(2000)))
+        self.assertEqual((model, err), ('', ''))
+
     def test_port_that_cannot_be_opened(self):
-        good, hz, err = probe('COM9', listen_s=0.1, opener=FakeSerial(fail_open=True))
-        self.assertEqual(good, 0)
+        model, good, hz, err = probe('COM9', listen_s=0.1, opener=FakeSerial(fail_open=True))
+        self.assertEqual((model, good), ('', 0))
         self.assertEqual(err, 'could not open port COM9')
 
 
@@ -83,10 +101,10 @@ class Scan(unittest.TestCase):
                     time.sleep(5)                         # hangs like a Bluetooth port
                 if dev == 'COM19':
                     raise AssertionError('the port in use must not be opened')
-                return (200, 10.0, '') if dev == 'COM7' else (0, 0.0, '')
+                return ('STL-19P', 200, 10.0, '') if dev == 'COM7' else ('', 0, 0.0, '')
 
             ports = [PortInfo(d) for d in ('COM3', 'COM4', 'COM7', 'COM19')]
-            sc = Scanner(ports, in_use={'COM19': True}, listen_s=0.05, prober=prober)
+            sc = Scanner(ports, in_use={'COM19': 'STL-27L'}, listen_s=0.05, prober=prober)
             sc.start()
             sc.join(3)
             self.assertTrue(sc.done)
@@ -99,9 +117,11 @@ class Scan(unittest.TestCase):
     def test_labels_start_with_the_device(self):
         p = PortInfo('COM19', 'Silicon Labs CP210x USB to UART Bridge (COM19)')
         self.assertEqual(device_of(p.label()), 'COM19')
-        p.state, p.hz = 'sensor', 10.0
-        self.assertEqual(p.label(), 'COM19  STL-27L, 10 turns/s')
+        p.state, p.model, p.hz = 'sensor', 'STL-19P', 10.0
+        self.assertEqual(p.label(), 'COM19  STL-19P, 10 turns/s')
         self.assertEqual(device_of(p.label()), 'COM19')
+        p.state = 'in use'
+        self.assertEqual(p.label(), 'COM19  STL-19P, in use by the bridge')
 
 
 if __name__ == '__main__':
