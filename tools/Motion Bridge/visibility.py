@@ -5,7 +5,8 @@ A ray of the lidar ends at the first surface it hits. Behind that point the sens
 cell may be empty or taken, it lies in the shadow. The seen region of one position is, for each 0.5
 degree direction, the distance up to
 
-- the nearest measured point in that direction (a body, a wall, a pole: anything physical),
+- the nearest measured point in that direction (a body, a wall, a pole: anything physical); a direction
+  between two points of a coarser sensor (STL-19P: one point every 0.72 degrees) takes its neighbours',
 - or, without a return in that direction, the empty room's distance there (FAR_MM if the empty room had
   no return either: nothing within the sensor's range),
 - but at most up to the first barrier (a sensor does not look through barriers),
@@ -49,6 +50,10 @@ def reach(st, angle, dist, barriers=()):
     ok = dist >= MIN_MM
     if ok.any():
         np.minimum.at(r, bin_of(angle[ok]), dist[ok])
+    measured = np.zeros(BINS, bool)             # bins that got a measurement, with or without a return
+    measured[bin_of(angle)] = True
+    if len(angle) and not measured.all():       # STL-19P: a point every 0.72 deg leaves single bins without one;
+        r = np.where(measured, r, np.minimum(np.roll(r, 1), np.roll(r, -1)))    # they see as far as their neighbours
     empty = ~np.isfinite(r)
     bg = st.bg.dist if st.bg is not None and st.bg.ok else np.full(BINS, np.nan)
     fallback = np.where(np.isfinite(bg), bg, FAR_MM)

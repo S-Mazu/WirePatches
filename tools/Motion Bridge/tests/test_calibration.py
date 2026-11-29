@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from calibration import CAL_REVS, Calibration  # noqa: E402
 from room import Room, Station  # noqa: E402
-from stl27l import Revolution  # noqa: E402
+from lidar import Revolution  # noqa: E402
 
 POINTS = 2160
 

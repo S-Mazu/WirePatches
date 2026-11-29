@@ -1,7 +1,7 @@
 """Motion Bridge engine: sensors -> room map -> foreground -> field -> Spout texture.
 
 Threads:
-- One Stl27lReader per serial port collects revolutions (stl27l.py).
+- One LidarReader per serial port finds the sensor model and collects revolutions (lidar.py).
 - The Engine thread (this module) takes the newest revolution of every position, builds
   the foreground, the objects and the field (10 Hz, with the sensor), renders the field
   texture at FRAME_HZ and sends it over Spout (spout_out.py), and keeps a snapshot for
@@ -27,7 +27,7 @@ from scene import MIN_MM, blobs, foreground, merge, to_xy
 from settings import DEFAULT_PORT, Settings
 from spout_check import SpoutCheck
 from spout_out import SpoutOut
-from stl27l import Stl27lReader
+from lidar import LidarReader
 from visibility import field_visibility, reach
 
 log = logging.getLogger(__name__)
@@ -51,7 +51,7 @@ class Engine(threading.Thread):
         port_override = overrides.pop('port', None)
         self.s = Settings(os.path.join(folder, 'settings.json'), overrides)
         self.lock = threading.RLock()
-        self.readers: dict = {}             # port -> Stl27lReader
+        self.readers: dict = {}             # port -> LidarReader
         self._dirty_t = None                # time of the first unsaved room edit
         self._undo: list = []               # shapes before each edit, newest last
         self._port_override = None          # (position, saved port) while --port is in effect
@@ -192,7 +192,7 @@ class Engine(threading.Thread):
                     log.info('reader on %s stopped', port)
             for port in want:
                 if port not in self.readers:
-                    rd = Stl27lReader(port)
+                    rd = LidarReader(port)
                     rd.start()
                     self.readers[port] = rd
                     log.info('reader on %s started', port)

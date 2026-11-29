@@ -51,7 +51,7 @@ Programs that run outside Wire and feed patches.
 
 | Tool | Description |
 |---|---|
-| [Motion Bridge](tools/Motion%20Bridge/) | Reads a 2D lidar (LDROBOT STL-27L) and sends patches a Spout texture that says where in a drawn area something is and where something moves (occupancy and motion). Mouse-driven room map, simulated objects for testing. |
+| [Motion Bridge](tools/Motion%20Bridge/) | Reads a 2D lidar (LDROBOT STL-27L or STL-19P) and sends patches a Spout texture that says where in a drawn area something is and where something moves (occupancy and motion). Mouse-driven room map, simulated objects for testing. |
 
 ## Archive
 

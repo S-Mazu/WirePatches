@@ -51,7 +51,7 @@ class EngineTest(unittest.TestCase):
         """A sensor on the base line looks into the area; an obstacle 1 m ahead shades the cells behind it."""
         import numpy as np
         from scene import BINS
-        from stl27l import Revolution
+        from lidar import Revolution
         eng = make_engine()
         st = eng.room.stations[0]
         st.x, st.y, st.rot = 2000.0, 0.0, 180.0                       # middle of the base line, looking into the area

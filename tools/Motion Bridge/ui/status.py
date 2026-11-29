@@ -5,6 +5,7 @@ import time
 import dearpygui.dearpygui as dpg
 
 from field import Grid
+from lidar import RATE
 
 from .help import tip
 from .theme import BAD, DIM, OK, WARN
@@ -14,7 +15,6 @@ LIVE_S = 1.0                # data younger than this counts as live
 HZ_OK, HZ_WARN = (9.0, 11.0), (7.0, 13.0)
 VALID_OK, VALID_WARN = 90.0, 70.0
 POINTS_OK, POINTS_WARN = 0.93, 0.8
-MEASUREMENTS_PER_S = 21600.0    # STL-27L: expected points per second
 
 
 class StatusLines:
@@ -84,9 +84,9 @@ class StatusLines:
             self._set('st_signal', DIM, 'Signal: no data')
         elif live:
             crc_col = WARN if rq['crc_new'] > 0 else OK
-            self._set('st_sensor', crc_col, f'Sensor {port} at {live_st.sid}: running, {rd.crc_bad} CRC errors'
-                      + (' (rising)' if rq['crc_new'] > 0 else ''))
-            exp_pts = MEASUREMENTS_PER_S / max(rq['hz'], 0.1)
+            self._set('st_sensor', crc_col, f'Sensor {port} at {live_st.sid}: {rd.model} running, '
+                      f'{rd.crc_bad} CRC errors' + (' (rising)' if rq['crc_new'] > 0 else ''))
+            exp_pts = RATE.get(rd.model, RATE['STL-27L']) / max(rq['hz'], 0.1)   # expected points per turn
             c_hz = OK if HZ_OK[0] <= rq['hz'] <= HZ_OK[1] else (WARN if HZ_WARN[0] <= rq['hz'] <= HZ_WARN[1] else BAD)
             c_val = OK if rq['valid'] >= VALID_OK else (WARN if rq['valid'] >= VALID_WARN else BAD)
             ratio = rq['points'] / exp_pts

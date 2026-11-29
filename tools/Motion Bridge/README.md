@@ -1,8 +1,8 @@
 # Motion Bridge
 
-Motion Bridge is a tool: it reads a 2D lidar and sends patches a Spout texture, 30 times per second, that says where in a defined area something is and where something moves. In Arena the texture is a clip, and a patch sits on that clip as a clip effect.
+Motion Bridge is a tool: it reads a 2D lidar (LDROBOT STL-27L or STL-19P) and sends patches a Spout texture, 30 times per second, that says where in a defined area something is and where something moves. In Arena the texture is a clip, and a patch sits on that clip as a clip effect.
 
-Last updated: 2026-11-22
+Last updated: 2026-11-30
 
 ## Purpose
 
@@ -16,18 +16,26 @@ Patches using it: [Motion Bridge - Autumn Wind](../../effects/Motion%20Bridge%20
 
 ## How it works and why
 
-1. **Read the lidar** (`stl27l.py`): about 10 turns per second, about 2160 distances per turn, checked by CRC. The reader reconnects by itself after a cable pull, so a show survives a loose plug.
-2. **Learn the empty room** (`scene.py`): per position, the median distance and the noise per 0.5° direction while nobody is in the scan plane. Everything clearly closer than this background is foreground; a point is compared with the nearest empty-room distance within ±1° around it. Why: walls, columns and furniture never count as motion, without drawing them by hand; and at the edge of a fixed object the beam hits the object in one turn and the wall behind it in the next, so measured against its own direction only, such a point flickered as foreground (4 flickering directions in 20 s in the test room before, 0 after, 2026-11-22).
+1. **Read the lidar** (`lidar.py`): about 10 turns per second, about 2160 (STL-27L) or 500 (STL-19P) distances per turn, checked by CRC. Both models send the same packets at different baud rates; the reader listens at each rate and takes the one that delivers valid packets, so the bridge needs no setting for the model, and a sensor can be swapped on a port while the bridge runs. The reader reconnects by itself after a cable pull, so a show survives a loose plug.
+2. **Learn the empty room** (`scene.py`): per position, the median distance and the noise per 0.5° direction while nobody is in the scan plane. A direction counts as "no return" when fewer than half of its own measurements returned. Everything clearly closer than this background is foreground; a point is compared with the nearest empty-room distance within ±1° around it. Why: walls, columns and furniture never count as motion, without drawing them by hand; and at the edge of a fixed object the beam hits the object in one turn and the wall behind it in the next, so measured against its own direction only, such a point flickered as foreground (4 flickering directions in 20 s in the test room before, 0 after, 2026-11-22). Why per direction's own measurements: the STL-19P measures every 0.72°, and its start angle shifts little between turns, so some 0.5° directions get 7 measurements in 50 turns and others about 50; against the average they counted as "no return", and anything there would have counted as foreground (5 % of the directions on the desk, 2026-11-30).
 3. **Put all positions into one room map** (`room.py`): each position has a place and a rotation in a top view in metres; the scans are aligned by eye, by dragging, rotating and an optional reference object. Why: several sensors, or one sensor measured from several places, must describe the same room.
 4. **Filter** (`room.py`): per position a fan (only these directions count), barriers (a sensor does not look through them), the area (only inside it counts) and exclusions (never inside them). Why: rooms are irregular; the person setting up decides what is relevant, not a rectangle in the code.
 5. **Map onto the base line** (`room.py`, `field.py`): the area is the polygon that counts, one of its edges the base line. The field is the smallest rectangle aligned with the base line that holds the whole area: `x` runs along the base line from the left end of the rectangle to its right end, as seen from the area looking at the base line; `depth` from the base line to the point of the area farthest from it. Nothing of the area is cut off; parts of the rectangle outside the area stay 0. Why: the bridge does not know where and how the projection lies (a curtain, a floor); it hands over the area as it is, without distortion, and a patch turns and places it. The bridge never adapts to a patch.
 6. **Field** (`field.py`): the field covers the rectangle in square cells of about *Cell size* (0.1 m): one metre is the same number of cells in both directions. The cells shrink by up to a fifth so that the rows end exactly at the far side (the row count is a multiple of 15 for the status band). Occupancy = share of a cell covered by foreground surface; motion = how fast the occupancy changes, with a threshold against sensor noise and a fade. Why: projections should react to motion, not to "people"; a field carries any motion (an arm, a group, a run) without interpreting it.
-7. **Visibility** (`visibility.py`): per position and revolution, the seen region is, for each 0.5° direction, the distance up to the nearest point hit (without a return: the empty room's distance there, or 8 m), at most up to the first barrier, nothing outside the fan. Behind lies shadow. Several positions add up. A field cell counts as seen when its centre lies in a seen region. Why: a lidar sees only the first surface of each ray; the person setting up must see where the shadows are (a further sensor belongs there), and a patch must be able to tell "empty" from "not seen".
+7. **Visibility** (`visibility.py`): per position and revolution, the seen region is, for each 0.5° direction, the distance up to the nearest point hit (without a return: the empty room's distance there, or 8 m), at most up to the first barrier, nothing outside the fan. A direction that got no measurement in this turn (STL-19P: a point every 0.72°, so about a third of the 0.5° directions) takes the nearer of its two neighbours; otherwise it would fall back to the empty room and let the sensor see through a body in narrow stripes. Behind lies shadow. Several positions add up. A field cell counts as seen when its centre lies in a seen region. Why: a lidar sees only the first surface of each ray; the person setting up must see where the shadows are (a further sensor belongs there), and a patch must be able to tell "empty" from "not seen".
 8. **Send** (`field.py`, `spout_out.py`): the field is rendered as an RGBA image and shared as a Spout texture 30 times per second; motion fades between measurements, so the frames are smooth. A status band at the top counts up every frame, so a patch can tell a live field from a frozen one. Why a texture: a field is an image, and a texture is what Wire and Arena read natively. Any resolution, one frame per update, nothing to reassemble in the patch. Why not OSC: a list of numbers forces every patch to hard-wire the grid size and to rebuild the image. Why a band and not a pixel: everything that passes through Arena is resampled (clip resize, interpolation); a band of one sixteenth survives that, a single pixel does not.
 
 Foreground blobs are also merged into *objects* (`scene.py`) for the window (*Foreground points*). Patches do not get them; a tracker in fixed slots was tried and dropped, it is the wrong model for dancing.
 
-## Status (2026-11-22)
+## Status (2026-11-30)
+
+Second sensor model, STL-19P, tested on the show machine on 2026-11-30 (sensors on the desk, not mounted in a room):
+- Wiring checked against the datasheets (see Hardware) and by tracing the wires on a photo; then both sensors ran, one after the other, on the same CP2102 adapter with the same cable.
+- Reading, 30 s each: STL-27L 9.93 turns/s, about 2170 points per turn, 0 CRC errors; STL-19P 9.93 turns/s, about 504 points per turn (one every 0.71°), 0 CRC errors, 98 % of the points with a return. The STL-19P packets are the same as the STL-27L's (47 bytes, same CRC), at 230400 baud.
+- In the bridge: the status shows `STL-19P running, 0 CRC errors`, 9.9 rev/s, 495 points/rev, all green; *Find sensor* lists `COM19  STL-19P, 10 turns/s` after 3 s; the empty room learned from 50 turns covers 98 % (before the fix in "How it works", step 2: 95 %).
+- Swapping the sensor while the bridge runs (cable moved from the STL-19P to the STL-27L): the reader logged "no valid STL-19P data", listened at both baud rates while the motor started and took up the STL-27L 7 s after the swap.
+- Not tested yet: both sensors at the same time (only one USB adapter was at hand), a walk test with the STL-19P in a room, the STL-19P with Arena.
+- The LDROBOT board that came with the STL-19P (`LD_CONTROL_SPEED_BOARD_V1.0`, micro-USB, push button) powered the sensor but Windows saw no device on it with the micro-USB cable from the kit; its purpose is not documented anywhere we found. It is not needed: the CP2102 adapter reads both sensors.
 
 Output watch (#139), tested on the show machine on 2026-11-22 with the live sensor and Arena:
 - On 2026-11-22 the output once stopped without a trace: the process ran, Arena got a black texture, the window showed frames sent and the log was empty. The cause is not known yet.
@@ -67,7 +75,7 @@ Not tested:
 - Whether column 0 arrives at the left (needs an object at a known place).
 - Other composition sizes.
 - The archived Kinect tool once delivered 0 × 0 pixels during a performance, cause unknown; the status band would expose a frozen texture.
-- More than one physical sensor at the same time (only one sensor was available; several positions were tested by moving it).
+- More than one physical sensor at the same time (two sensors are there since 2026-11-30, but only one USB adapter; several positions were tested by moving one sensor).
 - Exclusions and barriers: corners and ends were not edited in the test of 2026-11-22 (the code is shared with the area).
 
 Learned the hard way (2026-11-15):
@@ -79,15 +87,30 @@ Learned the hard way (2026-11-15):
 
 ## Hardware
 
-- LDROBOT **STL-27L** 2D lidar (also sold as WayPonDEV FHL-LD19 Plus), 360°, 10 Hz, about 2160 points per turn, 0.03–25 m (black targets up to 10 m).
-- CP2102 USB adapter from the kit. Wiring of the kit cable (the colours do **not** follow the usual scheme):
+Two models work; the bridge finds out which one is on a port by itself.
 
-  | Sensor pin | Wire | Signal | Adapter |
-  |---|---|---|---|
-  | 1 | black | Tx (data, 3.3 V) | RXD |
-  | 2 | white | PWM | not connected (internal speed control) |
-  | 3 | green | GND | GND |
-  | 4 | red | +5 V | +5V |
+| | LDROBOT **STL-27L** (also sold as WayPonDEV FHL-LD19 Plus) | LDROBOT **STL-19P** |
+|---|---|---|
+| Range | 0.03–25 m (black targets up to 10 m) | 0.03–12 m (black targets up to 8 m) |
+| Measurements | 21600 per second: about 2160 per turn, every 0.17° | 5000 per second: about 500 per turn, every 0.72° |
+| Turns | 10 per second (6 to 13) | 10 per second (6 to 13) |
+| Serial | 921600 baud, 8N1, sends only | 230400 baud, 8N1, sends only |
+| Power | 5 V (4.5–5.5), 290 mA, 540 mA at start | 5 V (4.5–5.5), 290 mA |
+
+Sources: the LDROBOT datasheets (STL-27L V0.3, STL-19P), checked on 2026-11-30. Vendor wikis disagree with them in places (PWM, range); the datasheets count.
+
+Connector: ZH 1.5 mm, 4 pins, the same on both. Seen from the front of the connector with the dome up, pin 1 is on the left. Datasheet pinout and the kit cable of the STL-27L (black, white, green, red; traced on a photo on 2026-11-30, the colours do **not** follow the usual scheme):
+
+| Pin | Signal | Kit cable | CP2102 adapter |
+|---|---|---|---|
+| 1 | Tx (data out, 3.3 V) | black | RXD |
+| 2 | PWM (motor speed in) | white | GND, see below |
+| 3 | GND | green | GND |
+| 4 | +5 V | red | +5V |
+
+- **PWM**: both datasheets say: "When external speed control is not used, the PWM pin must be grounded." The kit cable has been used with PWM not connected (the adapter has only one GND pin); both sensors then ran at 10 turns/s. For lasting use, connect PWM to GND.
+- USB adapter: CP2102 module from the STL-27L kit (`CP2102 MODULES USB TO TTL`, pins 3V3, TXD, RXD, GND, +5V). It reads both models. The cable from the STL-27L kit fits the STL-19P too.
+- Each sensor needs its own adapter (or later its own ESP32) to run at the same time.
 
 - Mount the sensor at the height that should be detected, typically 1.2 to 1.5 m on a stand, with a free view, out of reach of people.
 
@@ -110,14 +133,14 @@ Learned the hard way (2026-11-15):
 | `visibility.py` | What each position sees (up to the first point of each ray, barriers, fan) and which field cells are seen |
 | `spout_out.py` | Spout sender around SpoutGL; counts only frames really sent, can recreate the sender; without SpoutGL the bridge runs and says so |
 | `spout_check.py` | Reads the bridge's own sender like Arena once per second and checks that the status band changes |
-| `port_scan.py` | *Find sensor*: lists the serial ports with their description and finds the ones that deliver STL-27L packets |
+| `port_scan.py` | *Find sensor*: lists the serial ports with their description and finds the ones that deliver lidar packets, with the model |
 | `calibration.py` | Guided measurement with countdown and tones: learn the empty room |
 | `quality.py` | Scan quality statistics and the optional CSV log |
 | `room.py` | Room map: sensor positions, fans, area with base line and corner editing, field rectangle, exclusions, barriers, reference snap, saving, conversion of older room files |
 | `scene.py` | Empty-room background (with the edge reference against flicker), foreground points, blobs, objects |
-| `stl27l.py` | Serial reader for the STL-27L (packets, CRC, revolutions, reconnect) |
+| `lidar.py` | Serial reader for the STL-27L and STL-19P (model by baud rate, packets, CRC, revolutions, reconnect) |
 | `requirements.txt` | Python packages with versions |
-| `tests/` | Unit tests with synthetic data (room map, field and texture, foreground at edges, settings, measurements, drafting, engine steps and undo, port scan) |
+| `tests/` | Unit tests with synthetic data (room map, field and texture, foreground at edges, empty room and visibility with the STL-19P's spacing, settings, measurements, drafting, engine steps and undo, reader and port scan with both models) |
 
 Created at runtime and not committed: `.venv/`, `settings.json` (detection and field settings), `rooms/<name>/` (one folder per room: `room.json` and a scan per position, `scan_<id>.npy`), `logs/` (`bridge.log` with what the bridge did and what failed, and the quality logs). On the first start an older `background.npy` and surface ends are taken over into the room `Default`. Older room files are converted when the room is loaded: before 2026-11-22 a front line, whose nearest area edge becomes the base line; before 2026-11-16 a screen, Depth Ranges and include areas (the first include area, or else the screen trapezoid, becomes the area, the screen its base line).
 
@@ -143,7 +166,7 @@ The window shows the room map on the left and the settings column on the right. 
 
 1. **Room**: pick a room or create one per venue. Everything below is saved in it.
 2. **Sensor**:
-   - Which port is the sensor? Click *Find sensor*. The bridge listens half a second on every serial port and then lists only the ports that deliver lidar data, e.g. `COM19  STL-27L, 10 turns/s`. Select it and click *Sensor is at selected position*. It only reads; nothing is sent to other devices. *Show all ports* lists every port with its Windows description.
+   - Which port is the sensor? Click *Find sensor*. The bridge listens half a second on every serial port and then lists only the ports that deliver lidar data, with the model, e.g. `COM19  STL-27L, 10 turns/s` or `COM19  STL-19P, 10 turns/s`. Select it and click *Sensor is at selected position*. It only reads; nothing is sent to other devices. *Show all ports* lists every port with its Windows description.
 3. **Sensor positions**:
    - *Learn empty room here*: set the countdown, click, leave the scan plane before the first tone and stay out until the second tone.
    - Another sensor place: put the sensor there, click *Sensor moved: new position* and learn the empty room again. The new position takes over the sensor; the old one keeps its scan.
@@ -176,7 +199,7 @@ Options (this run only, not saved): `--port COM19` (port of the position with th
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | Sensor | The lidar measures about 2160 distances per turn, 10 turns per second, in one plane at chest height. |
+| 1 | Sensor | The lidar measures about 2160 (STL-27L) or 500 (STL-19P) distances per turn, 10 turns per second, in one plane at chest height. |
 | 2 | Bridge | Foreground = everything clearly closer than the learned empty room, inside the area and not excluded. |
 | 3 | Bridge | The foreground is mapped onto the field rectangle at the base line: `x` 0..1 along the base line, `depth` 0..1 away from it into the area. |
 | 4 | Bridge | Per cell of the field: occupancy (how much is covered), motion (how fast that changes, fading out) and visibility (whether a sensor sees the cell or it lies in a shadow). |
@@ -240,7 +263,7 @@ All settings are made in the window. Detection and field settings are saved in `
 ## Troubleshooting
 
 - Anything odd: read `logs/bridge.log`; it says which room and readers were started and what failed.
-- Sensor not connected, no COM port: CP210x driver missing or USB cable. With a port but no data: check the wiring above; the motor must spin audibly.
+- Sensor not connected, no COM port: CP210x driver missing or USB cable. With a port but no data: check the wiring above; the motor must spin audibly. The log says which model the reader found on the port, or that it gets no lidar data at any baud rate.
 - Which port is it? *Find sensor* (step 2, Sensor). It finds nothing: no power, the motor does not spin, or another program holds the port (it then shows as an error in `logs/bridge.log`, `port scan:` lines).
 - Walls or furniture show up in the field: learn the empty room again, or raise *Tolerance*.
 - One body gives two rings: raise *Merge distance*. With two positions: align them better.
@@ -257,6 +280,7 @@ See [open issues for this tool](https://github.com/S-Mazu/WirePatches/issues?q=i
 
 ## Changelog
 
+- 2026-11-30: Second sensor model, the LDROBOT STL-19P. The reader (`lidar.py`, was `stl27l.py`) finds the model by its baud rate and finds it again when the data stop, so either sensor works on any port without a setting; *Find sensor* and the status show the model, and the status expects each model's number of points. The empty room counts a direction as "no return" against its own measurements, and a direction without a measurement in a turn takes its neighbours' reach, both needed for the STL-19P's 0.72° spacing. Hardware: both datasheets, the pinout and the PWM note. Tested with both sensors, one after the other, on the show machine (see Status).
 - 2026-11-22: Output watch (#139): only frames really sent count; a receiver in the bridge checks once per second that its sender can be read and the status band changes; errors in the engine loop and in threads go into the log, the loop keeps running; after 2 s of failure the sender is recreated; a minute line in the log; *Output* and a red line in the map say when nothing goes out. Tested with the live sensor and Arena (see Status); the cause of the stop on 2026-11-22 is not found yet.
 - 2026-11-22: Corners are added and deleted by double click in the view (on an edge: new corner, on a corner: deleted), undoable; the buttons are gone. The settings column can be closed (strip or F2) for the performance and is grouped in the order of the setup, each section with a line saying what it is for; view options are collected in *View*. Tested with the live sensor in the window.
 - 2026-11-22: The bridge window is a setup tool (#135). The front is replaced by a base line, one edge of the area (*Choose base line*); the field is the smallest rectangle along it that holds the whole area, with square cells, so nothing is cut off and one metre is the same in both directions. Corners can be added, deleted and dragged; Undo (Ctrl+Z) for every change to the shapes. The view shows the measured room as solid lines, the live scan as dots and the field as it is sent (red = occupied, green = moving); foreground points only with *Foreground points*. *Field* shows the texture as it is sent instead of three images. Points at the edges of fixed objects no longer flicker as foreground (comparison within ±1°). *Stand at left/right end* and *Area from front* are removed. Older rooms are converted. Tested with the live sensor, in the window and in Arena (see Status).

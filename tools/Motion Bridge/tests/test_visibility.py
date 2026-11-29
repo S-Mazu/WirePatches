@@ -54,6 +54,15 @@ class Reach(unittest.TestCase):
         self.assertTrue(seen(st, r, 2200.0, -200.0))          # before the barrier
         self.assertFalse(seen(st, r, 3000.0, -1000.0))        # behind it
 
+    def test_coarse_sensor_leaves_no_gaps_in_a_shadow(self):
+        _, st = make_room()
+        a = (0.31 + 0.714 * np.arange(504)) % 360.0           # STL-19P: one point every 0.714 degrees
+        d = np.where((a < 3.0) | (a > 357.0), 1000.0, 3000.0)  # a narrow obstacle straight ahead
+        r = reach(st, a, d)
+        behind = (CENTRES < 2.5) | (CENTRES > 357.5)
+        self.assertTrue(np.all(r[behind] <= 1000.0))          # every direction behind it is in the shadow
+        self.assertTrue(np.all(r[(CENTRES > 10.0) & (CENTRES < 350.0)] == 3000.0))
+
     def test_outside_the_fan_nothing_is_seen(self):
         _, st = make_room()
         st.fan_dir, st.fan_span = 0.0, 90.0
