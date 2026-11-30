@@ -6,26 +6,31 @@ HELP = {
     'room': 'A room holds everything measured and drawn for one venue: sensor positions, their scans, '
             'area with its base line, exclusions and barriers. Switch rooms here; each is kept in rooms/<name>/.',
     'new_room': 'Creates an empty room with one position. The connected sensor moves into it.',
-    'positions': 'Each position is one place where a sensor stood or stands and its scan of the empty room. '
-                 'The positions marked "sensor" deliver live data, all at the same time.\nClick a position to select it; its controls '
-                 'are below. In the view, drag the coloured square to move it.',
-    'learn': 'Learns what the empty room looks like from the selected position. Everything closer than '
-             'the empty room later counts as foreground.\nClick, leave the scan plane during the countdown and '
-             'stay out until the second tone (about 5 s).\nLearn again whenever the sensor or the room changes.',
-    'moved': 'You moved the sensor to another place: creates a new position that takes over the sensor, '
-             'placed 1 m next to the current one. Learn the empty room there, then align its scan with the '
-             'others (Align automatically, or drag, rotate, snap to the reference).',
-    'new_pos': 'One more sensor in the room: creates a position without a sensor, placed 1 m next to the '
-               'selected one. Then select its port under Sensor and click "Sensor is at selected position", '
-               'learn the empty room there and align its scan with the others (Align automatically). All '
-               'positions with a sensor deliver live data at the same time.',
+    'positions': 'Each position is a place where a sensor stands (marked "sensor") or stood (its scan of the '
+                 'empty room is kept, "no sensor"). All positions with a sensor deliver live data at the same '
+                 'time.\nClick a position to select it; its controls are below. In the view, drag the coloured '
+                 'square to move it.',
+    'learn': 'Learns what the empty room looks like, with all sensors at once. Everything closer than the '
+             'empty room later counts as foreground.\nClick, leave the scan planes of all sensors during the '
+             'countdown and stay out until the second tone (about 5 s). Then the positions are aligned with '
+             'each other by themselves (see Align automatically); a position that already fits keeps its '
+             'place.\nLearn again whenever a sensor or the room changes.',
+    'sensor_of': 'The sensor at the selected position. Change it when the sensors were put at other places, '
+                 'or choose "none" for a place where a sensor stood (its scan is kept). The position remembers '
+                 'the USB socket of the adapter, not the COM number, so it keeps its sensor when Windows '
+                 'renumbers the ports after replugging. Another position holding the same sensor gives it up.',
+    'moved': 'One sensor measured from several places: you moved the sensor to another place. Creates a new '
+             'position that takes over its sensor, placed 1 m next to the current one; the old position keeps '
+             'its scan. Then Learn empty room.',
     'remove_pos': 'Deletes the selected position and its scan.',
     'xy': 'Position in the room map, metres. Also by dragging the coloured square in the view.',
     'rotation': 'Turns the scan of this position until walls and objects lie on those of the other positions. '
                 'Degrees, counter-clockwise.',
     'align_auto': 'Places the selected position by itself: its scan of the empty room is turned and moved '
                   'until its walls and furniture lie on the scans of the other positions. Needs no starting '
-                  'point and takes a few seconds; Ctrl+Z undoes it.\nBoth positions must have learned the empty '
+                  'point and takes a few seconds; Ctrl+Z undoes it. Learn empty room does this for all positions by '
+                  'itself; use the button after moving a position by hand.\nThe positions must have learned '
+                  'the empty '
                   'room and must see some of the same walls. In a very regular room (a plain rectangle) another '
                   'placement can fit almost as well; the message then says so: check by eye.',
     'nudge': 'Turns the position in small steps.',
@@ -110,31 +115,30 @@ HELP = {
     'merge_mm': 'Blobs closer than this count as one object. Objects are shown in the view with "Foreground '
                 'points" on; the patches get the field, not objects.',
     'reset_adv': 'Restores the detection defaults.',
-    'port': 'Serial port of the lidar adapter (Silicon Labs CP210x). After "Find sensor" only ports with lidar '
-            'data are listed, with the rotation the sensor reports.',
-    'assign': 'The sensor on this port stands at the selected position. The position remembers the USB socket '
-              'the adapter is plugged into, not the COM number, so it keeps its sensor when Windows renumbers '
-              'the ports after replugging. Another position holding the socket gives it up. The bridge '
-              'reconnects by itself after a cable pull.',
-    'release': 'The selected position keeps its scan but gets no live data.',
     'log': 'Writes one line per revolution to logs/quality_*.csv (speed, points, valid share, CRC errors, objects).',
     'scale': 'Size of text and controls.',
     'fullscreen': 'Fullscreen on or off (also F11).',
     'fit': 'Shows the whole room: all scans, the area and the field.',
     'cancel': 'Stops the countdown or measurement.',
-    'find': 'Listens about half a second on every serial port at the baud rate of each sensor model and lists '
-            'only the ports that deliver lidar data (valid STL-27L or STL-19P packets), with the model. It only '
-            'reads: nothing is sent to any device. The port the bridge reads itself is not opened; it shows as '
-            '"in use". Ports that hang when opened (Bluetooth) are skipped after two seconds. All ports are '
-            'checked at the same time, so a search takes at most about 3 s.',
-    'show_all': 'Lists every serial port with its Windows description, also without a sensor.',
+    'find': 'Finds every sensor and gives each one that no position holds yet a position of its own: first '
+            'a position that has neither a sensor nor a scan (as in a new room), else a new one. Positions that '
+            'keep the scan of an earlier place are left alone. Then Learn empty room (step 3).\n'
+            'It listens about half a second on every serial port at the baud rate of each sensor model (valid '
+            'STL-27L or STL-19P packets) and only reads: nothing is sent to any device. Ports the bridge reads '
+            'itself are not opened. Ports that hang when opened (Bluetooth) are skipped after two seconds; a '
+            'search takes at most about 3 s.',
+    'show_all': 'Lists every serial port with its Windows description, also without a sensor, and offers them '
+                'all as the sensor of a position (for a sensor that is off during the search).',
     'st_sensor': 'Connection of each sensor: model, USB socket and the COM port it has now.\n'
                  'Green: data arrives.\n'
                  'Yellow: CRC errors are rising. These are damaged data packets; a few right after '
                  'plugging in are normal. If they keep rising, check the wiring and the cable.\n'
                  'Yellow "expected ...": another model arrives on this socket than before; the adapters were '
-                 'probably plugged into other USB sockets. Swap them back or assign the ports again.\n'
-                 'Red: no data. Check the USB cable, the port under "Sensor" and that the motor spins.',
+                 'probably plugged into other USB sockets. Swap them back, or choose the sensor of each '
+                 'position again (step 3, Sensor).\n'
+                 'Yellow "no sensor": a position without sensor and without scan, e.g. in a new room: Find '
+                 'and assign sensors (step 2), or remove it.\n'
+                 'Red: no data. Check the USB cable and that the motor spins.',
     'st_signal': 'Quality of the scan over the last 5 seconds. Green = fine, yellow = keep an eye on it, '
                  'red = act.\n\n'
                  'rev/s: turns of the sensor per second. 10 is normal (green 9 to 11). Lower or unsteady '
@@ -145,7 +149,7 @@ HELP = {
                  'points/rev: measurements per turn at 10 rev/s, about 2160 (STL-27L) or 500 (STL-19P). '
                  'Much less means data is lost on the way (cable, USB).\n\n'
                  'The grey line below sums up the whole run since the start.',
-    'st_room': 'The empty-room scan of the selected position is its reference: anything closer counts as '
+    'st_room': 'The empty-room scan of each position with a sensor is its reference: anything closer counts as '
                'foreground.\n\n'
                'coverage: share of directions in which the sensor sees a wall or an object. Open sides '
                'lower it; that is fine.\n'

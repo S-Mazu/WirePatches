@@ -16,6 +16,7 @@ that are replaced, not mutated, so reading them needs no lock.
 """
 import copy
 import logging
+import math
 import os
 import threading
 import time
@@ -44,6 +45,7 @@ HEAL_S = 2.0                 # sending or the check failing this long: the sende
 HEAL_GAP_S = 5.0             # at most one recreation per this time
 STOP_S = 1.0                 # no frame for this long: the output counts as stopped
 SAVE_DELAY_S = 1.0           # the room is written at most once per second while it is edited
+MOVED_MM, MOVED_DEG = 30.0, 0.5  # an alignment that changes less leaves the position as it is (the scans' 0.5 deg bins)
 UNDO_STEPS = 50              # shape edits that can be undone
 
 
@@ -59,7 +61,8 @@ class Engine(threading.Thread):
         self.readers: dict = {}             # connection -> LidarReader
         self._dirty_t = None                # time of the first unsaved room edit
         self._undo: list = []               # shapes before each edit, or ('pose', sid, x, y, rot); newest last
-        self._align = None                  # running alignment: {'sid', 'progress', 'cancel'}
+        self._align = None                  # running alignment: {'sids', 'progress', 'cancel'}
+        self._align_thread = None
         self._port_override = None          # (position, saved connection) while --port is in effect
         self._model_warned = set()          # (position, model) a mismatch was reported for
         if not Room.names(self.rooms_dir):
@@ -86,7 +89,7 @@ class Engine(threading.Thread):
         self._healed_t = 0.0
         self._minute_t, self._minute_frames = time.time(), 0   # the minute line in the log
         self._minute_revs = {}      # connection: revolutions counted at the last minute line
-        self.cal = Calibration(lambda: self.s['countdown_s'], self.notify, self.save_room)
+        self.cal = Calibration(lambda: self.s['countdown_s'], self.notify, self._learned)
         self.sim: list = []                 # simulated objects, [x_mm, y_mm] in the map
         self.running = True
         self.message = ('', 'info', 0.0)
@@ -118,13 +121,17 @@ class Engine(threading.Thread):
         log.info('room %s loaded', name)
 
     def new_room(self, name: str) -> bool:
-        """A new room with one position at the origin; the connected sensor moves into it."""
+        """A new room with one position per sensor of the current room (or one position at the origin);
+        the sensors move into it."""
         name = Room.safe_name(name)
         if not name or name in Room.names(self.rooms_dir):
             return False
-        live = self.live_station()
+        sensors = [(s.port, s.model) for s in self.room.stations if s.port] or [(DEFAULT_PORT, '')]
         room = Room(os.path.join(self.rooms_dir, name), name)
-        room.add_station(port=live.port if live else DEFAULT_PORT)
+        prev = None
+        for port, model in sensors:
+            prev = room.add_station(near=prev, port=port)
+            prev.model = model
         room.save()
         self.load_room(name)
         return True
@@ -267,12 +274,35 @@ class Engine(threading.Thread):
             self.save_room()
             self.sync_readers()
 
-    def new_position(self, near_sid):
-        """A position for another sensor: placed next to `near_sid`, without a sensor until one is assigned."""
+    def assign_sensors(self, found):
+        """Gives every sensor found that no position holds a position of its own (Find and assign sensors).
+
+        found: (port name, model) per sensor. A free sensor goes to the first position that has neither a
+        sensor nor a learned empty room (a new room's position, or one whose sensor was taken away before
+        it learned); otherwise a new position is made next to the last one. Positions that only keep the
+        scan of an earlier place are never given a sensor here: they are where a sensor stood, not where
+        one stands. Returns [(position, connection, new position?)] for the sensors assigned.
+        """
+        done = []
         with self.lock:
-            st = self.room.add_station(near=self.room.station(near_sid))
-            self.save_room()
-        return st
+            self._port_override = None
+            for device, model in found:
+                conn = connections.of_device(device)
+                if any(s.port == conn for s in self.room.stations):
+                    continue
+                st = next((s for s in self.room.stations
+                           if not s.port and (s.bg is None or not s.bg.ok)), None)
+                new = st is None
+                if new:
+                    st = self.room.add_station(near=self.room.stations[-1] if self.room.stations else None)
+                st.port, st.model = conn, model or ''
+                done.append((st.sid, conn, new))
+                log.info('sensor %s on %s assigned to position %s%s', model or '?', conn, st.sid,
+                         ' (new)' if new else '')
+            if done:
+                self.save_room()
+                self.sync_readers()
+        return done
 
     def add_position(self, from_sid):
         """The sensor was moved: a new position takes over its port, then learns the room there."""
@@ -303,10 +333,24 @@ class Engine(threading.Thread):
         return True
 
     # ------------------------------------------------ guided measurements
-    def request(self, kind: str, sid=None) -> None:
-        """kind: 'background' (learn the empty room at position sid). Starts the countdown."""
+    def request(self, kind: str, sids=None) -> bool:
+        """kind: 'background' (learn the empty room at the positions sids, default: every position with a
+        sensor, all at once). Starts the countdown; False if no position has a sensor."""
         with self.lock:
-            self.cal.request(kind, sid)
+            if sids is None:
+                sids = [s.sid for s in self.room.stations if s.port]
+            if not sids:
+                self.notify('No position has a sensor: Find and assign sensors (step 2) first.', 'error')
+                return False
+            self.cal.request(kind, sids)
+        return True
+
+    def _learned(self, sids) -> None:
+        """After the empty room was learned at sids: save, and align them when there is something to align
+        them to (align_positions keeps a placement that already fits)."""
+        self.save_room()
+        if sum(1 for s in self.room.stations if s.bg is not None and s.bg.ok) >= 2:
+            self.align_positions(sids)
 
     def cancel(self) -> None:
         with self.lock:
@@ -318,67 +362,100 @@ class Engine(threading.Thread):
         """(text, progress 0..1) for the window, or None."""
         task = self._align
         if task:
-            return f'Aligning {task["name"]} with the other positions', task['progress']
-        return self.cal.state(self.room, self.reader_of(self.cal.sid))
+            return f'Aligning {", ".join(task["sids"])} with the other positions', task['progress']
+        return self.cal.state(self.room, self.reader_of)
 
     # ------------------------------------------------ automatic alignment
-    def align_position(self, sid, wait=False) -> bool:
-        """Places position sid by matching its empty-room scan against the scans of the other positions
-        (align.py), in the background. False if it cannot start; the result comes as a message."""
+    def align_positions(self, sids, wait=False) -> bool:
+        """Places the positions sids, one after the other, by matching each one's empty-room scan against
+        the scans of the positions already placed (align.py), in the background. If none of the other
+        positions has a scan, the first of sids stays where it is and the others are placed against it.
+        False if it cannot start; the result comes as a message."""
         with self.lock:
             if self._align:
                 return False
-            st = self.room.station(sid)
-            others = [o for o in self.room.stations if o is not st and o.bg is not None and o.bg.ok]
-            if st is None or st.bg is None or not st.bg.ok:
-                self.notify('Learn the empty room at this position first (Learn empty room here).', 'error')
+            ok = {s.sid for s in self.room.stations if s.bg is not None and s.bg.ok}
+            todo = [sid for sid in sids if sid in ok]
+            if not todo:
+                self.notify('Learn the empty room at this position first (step 3, Learn empty room).', 'error')
                 return False
-            if not others:
+            if not ok - set(todo):
+                todo = todo[1:]                     # the first one is the reference
+            if not todo:
                 self.notify('No other position has learned the empty room yet: there is nothing to align to.',
                             'error')
                 return False
-            sx, sy = st.bg.xy()
-            moving = np.stack([-sx if st.flip else sx, sy], 1)
-            fixed = np.concatenate([np.stack(o.to_map(*o.bg.xy()), 1) for o in others])
-            names = ', '.join(o.sid for o in others)
-            task = self._align = {'sid': sid, 'name': st.name, 'progress': 0.0, 'cancel': False}
-        th = threading.Thread(target=self._run_align, args=(task, moving, fixed, names), daemon=True)
-        th.start()
+            task = self._align = {'sids': todo, 'progress': 0.0, 'cancel': False}
+            self._align_thread = threading.Thread(target=self._run_align, args=(task,), daemon=True)
+            self._align_thread.start()
         if wait:
-            th.join()
+            self._align_thread.join()
         return True
 
-    def _run_align(self, task, moving, fixed, names):
+    def align_position(self, sid, wait=False) -> bool:
+        return self.align_positions([sid], wait)
+
+    def _align_one(self, task, i, sid):
+        """Aligns one position of the task. Returns (text for the message, level), or (None, None)."""
+        with self.lock:
+            st = self.room.station(sid)
+            later = set(task['sids'][i + 1:])
+            others = [o for o in self.room.stations if o is not st and o.sid not in later
+                      and o.bg is not None and o.bg.ok]
+            if st is None or not others:
+                return None, None
+            sx, sy = st.bg.xy()
+            moving = np.stack([-sx if st.flip else sx, sy], 1)
+            fixed = [np.stack(o.to_map(*o.bg.xy()), 1) for o in others]     # one polyline per position
+            guess = (st.rot, st.x, st.y)
+        n = len(task['sids'])
         try:
-            res = align.align(moving, fixed, cancelled=lambda: task['cancel'],
-                              progress=lambda f: task.__setitem__('progress', f))
+            res = align.align(moving, fixed, guess=guess, cancelled=lambda: task['cancel'],
+                              progress=lambda f: task.__setitem__('progress', (i + f) / n))
         except Exception:
-            log.exception('alignment of %s failed', task['sid'])
+            log.exception('alignment of %s failed', sid)
             res = None
+        names = ', '.join(o.sid for o in others)
+        with self.lock:
+            st = self.room.station(sid)
+            if task['cancel'] or st is None:
+                return None, None
+            if res is None or not res.ok:
+                fit = f' (only {res.fit * 100:.0f} % of its points fit)' if res else ''
+                log.info('alignment of %s failed%s', sid, fit)
+                return (f'{sid} has too little in common with {names}{fit}: align it by hand, or learn the '
+                        'empty room again with the room clear.'), 'error'
+            turned = abs((res.rot - st.rot + 180) % 360 - 180)
+            moved = math.hypot(res.x - st.x, res.y - st.y) > MOVED_MM or turned > MOVED_DEG
+            if moved:
+                self._undo.append(('pose', st.sid, st.x, st.y, st.rot))
+                del self._undo[:-UNDO_STEPS]
+                st.x, st.y, st.rot = res.x, res.y, res.rot
+                self.room_changed()
+                task['moved'] = True
+            log.info('position %s aligned to %s: x %.0f, y %.0f, rotation %.2f, %.0f %% of the points fit%s%s',
+                     sid, names, res.x, res.y, res.rot, res.fit * 100, ', ambiguous' if res.ambiguous else '',
+                     '' if moved else ', unchanged')
+            what = 'aligned' if moved else 'already aligned'
+            if res.ambiguous:
+                return (f'{sid} {what}, but another placement fits almost as well (a very regular room): '
+                        'check that the walls match.'), 'warn'
+            return f'{sid} {what}: {res.fit * 100:.0f} % of its points lie on the other scans.', 'ok'
+
+    def _run_align(self, task):
+        texts, levels = [], []
+        for i, sid in enumerate(task['sids']):
+            text, level = self._align_one(task, i, sid)
+            if text:
+                texts.append(text)
+                levels.append(level)
         with self.lock:
             self._align = None
-            st = self.room.station(task['sid'])
-            if task['cancel'] or st is None:
+            if task['cancel']:
                 self.notify('Alignment cancelled.', 'info')
                 return
-            if res is None or not res.ok:
-                fit = f' (only {res.fit * 100:.0f} % of the points fit)' if res else ''
-                self.notify(f'{st.name}: its scan and the scans of {names} have too little in common to align '
-                            f'them{fit}. Align it by hand.', 'error')
-                log.info('alignment of %s failed%s', st.sid, fit)
-                return
-            self._undo.append(('pose', st.sid, st.x, st.y, st.rot))
-            del self._undo[:-UNDO_STEPS]
-            st.x, st.y, st.rot = res.x, res.y, res.rot
-            self.room_changed()
-            log.info('position %s aligned to %s: x %.0f, y %.0f, rotation %.2f, %.0f %% of the points fit%s',
-                     st.sid, names, res.x, res.y, res.rot, res.fit * 100, ', ambiguous' if res.ambiguous else '')
-            if res.ambiguous:
-                self.notify(f'{st.name} aligned, but another placement fits almost as well (a symmetric room). '
-                            'Check that the walls match; Ctrl+Z undoes it.', 'warn')
-            else:
-                self.notify(f'{st.name} aligned to {names}: {res.fit * 100:.0f} % of its points lie on the '
-                            'other scans. Ctrl+Z undoes it.', 'ok')
+            level = 'error' if 'error' in levels else ('warn' if 'warn' in levels else 'ok')
+            self.notify(' '.join(texts) + (' Ctrl+Z undoes it.' if task.get('moved') else ''), level)
 
     # ------------------------------------------------ main loop
     def run(self) -> None:
@@ -497,7 +574,7 @@ class Engine(threading.Thread):
             self.field.update(room, list(views.values()), [[o['x'], o['y']] for o in sim], t,
                               s['field_fade_s'], s['field_threshold'])
             self.field.vis = field_visibility(room, reaches, self.field.grid, self.field.cols, self.field.rows)
-            self.cal.step(room, self.reader_of(self.cal.sid), objects)
+            self.cal.step(room, self.reader_of, objects)
             self.snap = {
                 'views': views, 'objects': objects, 't': t,
                 'occ': self.field.occ.copy(), 'motion': self.field.motion.copy(), 'vis': self.field.vis.copy(),

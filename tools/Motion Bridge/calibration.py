@@ -13,6 +13,7 @@ from scene import Background
 log = logging.getLogger(__name__)
 
 CAL_REVS = 50                # revolutions for the empty room (5 s)
+CAL_TIMEOUT_S = 15.0         # a sensor that has not delivered CAL_REVS by then is left out
 
 
 def beep(kind: str) -> None:
@@ -31,11 +32,14 @@ def beep(kind: str) -> None:
 
 
 class Calibration:
-    """One measurement at a time.
+    """One measurement at a time: the empty room, learned at every position with a sensor at once.
 
+    All sensors measure the same 5 seconds, so the room has to be left only once, however many
+    sensors there are.
     countdown: callable -> seconds between the request and the measurement.
     notify(text, level): message for the window.
-    on_done(): called after the room was changed (the engine saves it).
+    on_done(sids): called with the positions whose empty room was learned (the engine saves the
+    room and aligns them).
     """
 
     def __init__(self, countdown, notify, on_done):
@@ -43,64 +47,81 @@ class Calibration:
         self.task: dict | None = None
 
     @property
-    def sid(self):
-        """Position of the running task, if it is about a position."""
-        return self.task.get('sid') if self.task else None
+    def sids(self):
+        """Positions of the running task."""
+        return list(self.task['sids']) if self.task else []
 
-    def request(self, kind: str, sid=None) -> None:
-        """kind: 'background' (learn the empty room at position sid)."""
-        self.task = {'kind': kind, 'sid': sid, 'phase': 'countdown', 'at': time.time() + float(self._countdown())}
-        if float(self._countdown()) <= 0:
-            self._start(None)
+    def request(self, kind: str, sids) -> None:
+        """kind: 'background' (learn the empty room at the positions sids, all at once)."""
+        self.task = {'kind': kind, 'sids': list(sids), 'phase': 'countdown',
+                     'at': time.time() + float(self._countdown())}
 
     def cancel(self) -> None:
         self.task = None
         self._notify('Cancelled.')
 
-    def _start(self, reader) -> None:
+    def _start(self, reader_of) -> None:
         beep('start')
-        self.task['phase'] = 'measure'
-        self.task['rev0'] = reader.rev_count if reader else 0
+        task = self.task
+        task['phase'], task['t0'] = 'measure', time.time()
+        task['rev0'] = {sid: (reader_of(sid).rev_count if reader_of(sid) else 0) for sid in task['sids']}
 
-    def step(self, room, reader, objects) -> None:
-        """One processing step. reader: the reader of the task's position, or None. objects: what counts now."""
+    def step(self, room, reader_of, objects) -> None:
+        """One processing step. reader_of(sid): the reader of a position, or None. objects: what counts now."""
         task = self.task
         if task is None:
             return
         if task['phase'] == 'countdown':
             if time.time() >= task['at']:
-                self._start(reader)
+                self._start(reader_of)
             return
-        self._step_background(room, reader)
+        self._step_background(room, reader_of)
 
-    def _step_background(self, room, reader) -> None:
+    def _count(self, sid, reader_of):
+        rd = reader_of(sid)
+        if rd is None or not rd.connected:
+            return None                                 # this sensor is gone
+        return rd.rev_count - self.task['rev0'].get(sid, 0)
+
+    def _step_background(self, room, reader_of) -> None:
         task = self.task
-        st = room.station(task['sid'])
-        if reader is None or not reader.connected or st is None:
-            self.task = None
-            beep('fail')
-            self._notify('No sensor at this position: cannot learn the room.', 'error')
-        elif reader.rev_count - task['rev0'] >= CAL_REVS:
-            bg = Background(room.scan_path(st.sid))
-            bg.learn(reader.latest(CAL_REVS))
+        counts = {sid: self._count(sid, reader_of) for sid in task['sids']}
+        waiting = [sid for sid, c in counts.items() if c is not None and c < CAL_REVS]
+        if waiting and time.time() - task['t0'] < CAL_TIMEOUT_S:
+            return
+        learned, failed = [], []
+        for sid, c in counts.items():
+            st = room.station(sid)
+            if st is None or c is None or c < CAL_REVS:
+                failed.append(sid)
+                continue
+            bg = Background(room.scan_path(sid))
+            bg.learn(reader_of(sid).latest(CAL_REVS))
             bg.save()
             st.bg = bg
-            self.task = None
-            beep('done')
-            cover = bg.stats()[0]
-            log.info('empty room learned at %s: %.0f %% coverage', st.name, cover)
-            self._notify(f'Empty room learned at {st.name} ({cover:.0f} % coverage).', 'ok')
+            learned.append(sid)
+            log.info('empty room learned at %s: %.0f %% coverage', st.name, bg.stats()[0])
+        self.task = None
+        beep('done' if learned and not failed else 'fail')
+        cover = ', '.join(f'{sid} {room.station(sid).bg.stats()[0]:.0f} %' for sid in learned)
+        if failed:
+            log.warning('empty room not learned at %s: no data from the sensor', ', '.join(failed))
+            text = (f'Empty room learned at {cover}. ' if learned else '') +                    f'Not learned at {", ".join(failed)}: no data from its sensor.'
+            self._notify(text, 'error')
+        else:
+            self._notify(f'Empty room learned at {cover} (coverage).', 'ok')
+        if learned:
+            self._on_done(learned)
 
-    def state(self, room, reader):
+    def state(self, room, reader_of):
         """(text, progress 0..1) for the window, or None."""
         task = self.task
         if task is None:
             return None
-        st = room.station(task.get('sid'))
-        name = f'Learning the empty room at {st.name if st else "?"}'
+        name = f'Learning the empty room at {", ".join(task["sids"])}'
         if task['phase'] == 'countdown':
             left = max(0.0, task['at'] - time.time())
             total = max(float(self._countdown()), 1e-3)
-            return f'{name}: leave the scan plane - {left:.0f} s', 1.0 - left / total
-        done = (reader.rev_count - task['rev0']) / CAL_REVS if reader else 0.0
-        return f'{name}: measuring, keep the room still', min(1.0, done)
+            return f'{name}: leave the scan planes - {left:.0f} s', 1.0 - left / total
+        counts = [self._count(sid, reader_of) or 0 for sid in task['sids']]
+        return f'{name}: measuring, keep the room still', min(1.0, min(counts) / CAL_REVS)

@@ -8,7 +8,7 @@ import numpy as np
 import connections
 import port_scan
 from room import Room
-from settings import ADVANCED, DEFAULT_PORT, FIELD, LIMITS
+from settings import ADVANCED, FIELD, LIMITS
 
 from .help import tip
 from .theme import BAD, BAR_C, DIM, EXCL_C, OK
@@ -29,7 +29,8 @@ class Panel:
         self.panel_w = panel_w
         self._ports = port_scan.list_ports()        # PortInfo per serial port
         self._scanner = None                        # port_scan.Scanner while a scan runs
-        self._scanned = False                       # a scan has finished: the list can show only sensors
+        self._choices = {}                          # sensor choices of the selected position: label -> port
+        self._combo_key = None                      # what the sensor choices were built for
         self._build()
 
     def _sel(self):
@@ -57,35 +58,26 @@ class Panel:
                 dpg.add_input_text(tag='new_room_name', hint='name of a new room', width=220)
                 tip(dpg.add_button(label='New room', callback=self._on_new_room), 'new_room')
 
-        with self._section('2  Sensor', 'Which serial port the lidar is on, and which position it stands at.'):
-            live = eng.live_station()
-            tip(dpg.add_combo(self._port_items(), tag='port', default_value=self._label_of(connections.resolve(live.port)
-                                                                                           if live else DEFAULT_PORT),
-                              width=-1), 'port')
-            with dpg.group(horizontal=True):
-                tip(dpg.add_button(label='Find sensor', tag='find_sensor', callback=self._on_find_sensor), 'find')
-                tip(dpg.add_checkbox(label='Show all ports', tag='show_all', callback=self._fill_ports), 'show_all')
-            dpg.add_text('Find sensor listens briefly on every port and lists those that deliver lidar data.',
-                         tag='scan_text', color=DIM, wrap=w - 30)
-            with dpg.group(horizontal=True):
-                tip(dpg.add_button(label='Sensor is at selected position', callback=self._on_assign), 'assign')
-                tip(dpg.add_button(label='Release', callback=self._on_release_port), 'release')
+        with self._section('2  Sensors', 'Which sensors this room uses. Each sensor gets a position of its own.'):
+            tip(dpg.add_button(label='Find and assign sensors', tag='find_sensor', width=-1,
+                               callback=self._on_find_sensor), 'find')
+            dpg.add_text('Listens briefly on every serial port; each sensor found that no position holds yet '
+                         'gets a position.', tag='scan_text', color=DIM, wrap=w - 30)
+            tip(dpg.add_checkbox(label='Show all ports', tag='show_all', callback=self._fill_ports), 'show_all')
+            dpg.add_text('', tag='all_ports', color=DIM, wrap=w - 30, show=False)
             tip(dpg.add_checkbox(label='Write quality log (CSV)', default_value=bool(eng.s['log_quality']),
                                  callback=self._on_setting, user_data='log_quality'), 'log')
             dpg.add_text('', tag='log_path', color=DIM, wrap=w - 30)
 
-        with self._section('3  Sensor positions', 'Learn the empty room at each place the sensor stands, then '
-                                                  'align the scans so that they lie on each other.'):
-            tip(dpg.add_radio_button([], tag='pos_list', callback=self._on_select), 'positions')
+        with self._section('3  Positions', 'Learn the empty room with all sensors at once; the positions are '
+                                           'then aligned so that their scans lie on each other.'):
             self._slider('countdown_s', 'Countdown', '%.0f s')
-            tip(dpg.add_button(label='Learn empty room here', width=-1,
-                               callback=lambda: eng.request('background', self._sel().sid)), 'learn')
-            with dpg.group(horizontal=True):
-                tip(dpg.add_button(label='Sensor moved: new position', callback=self._on_moved), 'moved')
-                tip(dpg.add_button(label='Remove', callback=self._on_remove_pos), 'remove_pos')
-            tip(dpg.add_button(label='New position for another sensor', width=-1, callback=self._on_new_pos),
-                'new_pos')
+            tip(dpg.add_button(label='Learn empty room (all sensors)', width=-1,
+                               callback=lambda: eng.request('background')), 'learn')
+            tip(dpg.add_radio_button([], tag='pos_list', callback=self._on_select), 'positions')
             dpg.add_text('', tag='sel_title', color=DIM)
+            tip(dpg.add_combo([], tag='sensor_of', label='Sensor', width=-70, callback=self._on_sensor_of),
+                'sensor_of')
             with dpg.group(horizontal=True):
                 tip(dpg.add_input_float(label='X', tag='pos_x', width=110, step=0, format='%.2f m',
                                         on_enter=True, callback=self._on_xy, user_data='x'), 'xy')
@@ -107,6 +99,9 @@ class Panel:
             with dpg.group(horizontal=True):
                 tip(dpg.add_button(label='Place marker', callback=lambda: self.draft.start('ref')), 'ref_place')
                 tip(dpg.add_button(label='Snap position to marker', callback=self._on_snap), 'ref_snap')
+            with dpg.group(horizontal=True):
+                tip(dpg.add_button(label='Sensor moved: new position', callback=self._on_moved), 'moved')
+                tip(dpg.add_button(label='Remove position', callback=self._on_remove_pos), 'remove_pos')
 
         with self._section('4  Area and base line', 'The area is what counts; its base line is row 0 of the '
                                                     'texture. In the view: drag a corner to move it, double-click '
@@ -209,14 +204,7 @@ class Panel:
         new = self.eng.add_position(self._sel().sid)
         self.state.sel = new.sid
         self.state.rebuild = True
-        self.eng.notify(f'{new.name} created and holds the sensor. Learn the empty room there, then align it.', 'ok')
-
-    def _on_new_pos(self):
-        new = self.eng.new_position(self._sel().sid)
-        self.state.sel = new.sid
-        self.state.rebuild = True
-        self.eng.notify(f'{new.name} created. Assign its sensor (step 2, Sensor is at selected position), '
-                        'learn the empty room there, then align it.', 'ok')
+        self.eng.notify(f'{new.name} created and holds the sensor. Learn the empty room (step 3).', 'ok')
 
     def _on_remove_pos(self):
         if self.eng.remove_position(self._sel().sid):
@@ -289,29 +277,51 @@ class Panel:
         for k in ADVANCED:
             dpg.set_value(k, self.eng.s[k])
 
-    def _on_assign(self):
-        port = port_scan.device_of(dpg.get_value('port'))
-        if port:
-            self.eng.set_port(self._sel().sid, port)
-            self.state.rebuild = True
+    # ------------------------------------------------ the sensors: search, assignment, the sensor of a position
+    NONE = 'none'
 
-    # ------------------------------------------------ the port list and the sensor search
-    def _label_of(self, device):
-        p = next((p for p in self._ports if p.device == device), None)
-        return p.label() if p else (device or '')
+    @staticmethod
+    def _sensor_label(conn, device, model):
+        """'STL-27L on USB 1-3 (COM21)': what the sensor is and where it is plugged in."""
+        return f'{model or "sensor"} on {connections.describe(conn, device or "not connected")}'
 
-    def _port_items(self):
-        """Only ports with a sensor after a scan, else all ports with their description."""
-        found = [p.label() for p in self._ports if p.sensor]
-        if self._scanned and found and not (dpg.does_item_exist('show_all') and dpg.get_value('show_all')):
-            return found
-        return [p.label() for p in self._ports] or [DEFAULT_PORT]
+    def _sensor_items(self, st):
+        """Choices for the sensor of position st, as {label: port name or None}: none, its own sensor, the
+        sensors found by the last search, and every port when Show all ports is ticked."""
+        show_all = dpg.does_item_exist('show_all') and dpg.get_value('show_all')
+        choices = {self.NONE: None}
+        own = self._own_label(st)
+        if st.port:
+            choices[own] = ''                                   # already its sensor: choosing it changes nothing
+        for p in self._ports:
+            if p.sensor:
+                choices.setdefault(self._sensor_label(connections.of_device(p.device), p.device, p.model), p.device)
+            elif show_all:
+                choices.setdefault(p.label(), p.device)
+        return choices
+
+    def _own_label(self, st):
+        if not st.port:
+            return self.NONE
+        rd = self.eng.readers.get(st.port)
+        return self._sensor_label(st.port, rd.device if rd and rd.connected else None, st.model)
+
+    def _on_sensor_of(self, sender, value):
+        st = self._sel()
+        device = self._choices.get(value)
+        if value == self.NONE:
+            self.eng.set_port(st.sid, None)
+        elif device:
+            self.eng.set_port(st.sid, device)
+        self.state.rebuild = True
 
     def _fill_ports(self, *_):
-        current = port_scan.device_of(dpg.get_value('port'))
-        items = self._port_items()
-        dpg.configure_item('port', items=items)
-        dpg.set_value('port', next((i for i in items if port_scan.device_of(i) == current), items[0]))
+        show = dpg.get_value('show_all')
+        dpg.configure_item('all_ports', show=show)
+        if show:
+            self._ports = self._ports or port_scan.list_ports()
+            dpg.set_value('all_ports', '\n'.join(p.label() for p in self._ports) or 'No serial ports.')
+        self._sensor_combo(force=True)
 
     def _on_find_sensor(self):
         if self._scanner and not self._scanner.done:
@@ -330,22 +340,30 @@ class Panel:
             dpg.set_value('scan_text', f'Listening on {sc.current or "the ports"} ...')
             return
         self._scanner = None
-        self._scanned = True
         dpg.configure_item('find_sensor', enabled=True)
         found = sc.found
-        if found:
-            names = ', '.join(p.device for p in found)
-            dpg.set_value('scan_text', f'Sensor data on {names}. Select the port and assign it to a position.')
-        else:
-            dpg.set_value('scan_text', f'No lidar data on {len(sc.ports)} ports. Check that the sensor has power '
-                                       'and spins, and the USB cable. All ports are listed.')
+        if not found:
+            dpg.set_value('scan_text', f'No lidar data on {len(sc.ports)} ports. Check that each sensor has power '
+                                       'and spins, and its USB cable (Show all ports lists every port).')
+            self._fill_ports()
+            return
+        done = self.eng.assign_sensors([(p.device, p.model) for p in found if p.state == 'sensor'])
+        held = {s.port: s.sid for s in self.eng.room.stations if s.port}
+        lines = []
+        for p in found:
+            conn = connections.of_device(p.device)
+            new = next((n for _, c, n in done if c == conn), None)
+            how = ' (new position)' if new else (' (assigned now)' if new is False else '')
+            lines.append(f'{held.get(conn, "?")}: {self._sensor_label(conn, p.device, p.model)}{how}')
+        lines.sort()
+        dpg.set_value('scan_text', f'{len(found)} sensor{"" if len(found) == 1 else "s"}:\n' + '\n'.join(lines)
+                      + ('\nNext: Learn empty room (step 3).' if done else ''))
+        if done:
+            self.state.sel = done[-1][0]
+            self.state.rebuild = True
+            self.eng.notify(f'{len(done)} sensor{"" if len(done) == 1 else "s"} assigned. Next: Learn empty room '
+                            '(step 3), with everyone out of the scan planes.', 'ok')
         self._fill_ports()
-        if len(found) == 1:
-            dpg.set_value('port', found[0].label())
-
-    def _on_release_port(self):
-        self.eng.set_port(self._sel().sid, None)
-        self.state.rebuild = True
 
     def _on_scale(self, sender, value):
         dpg.set_global_font_scale(value)
@@ -354,7 +372,7 @@ class Panel:
     # ------------------------------------------------ lists that depend on the room
     def rebuild(self):
         r = self.eng.room
-        names = [f'{s.sid}  {s.name}' + ('  (sensor)' if s.port else '') for s in r.stations]
+        names = [f'{s.sid}  {s.name}' + ('  (sensor)' if s.port else '  (no sensor)') for s in r.stations]
         cur = self._sel()
         dpg.configure_item('pos_list', items=names)
         dpg.set_value('pos_list', next((n for n in names if n.split(' ', 1)[0] == cur.sid), names[0]))
@@ -374,7 +392,8 @@ class Panel:
     def frame(self):
         self._scan_frame()
         st = self._sel()
-        dpg.set_value('sel_title', f'Selected: {st.sid}  {st.name}' + ('  (sensor)' if st.port else '  (scan only)'))
+        dpg.set_value('sel_title', f'Selected: {st.sid}  {st.name}')
+        self._sensor_combo()
         for tag, val in (('pos_x', st.x / 1000.0), ('pos_y', st.y / 1000.0), ('rot', st.rot),
                          ('fan', st.fan_span), ('flip', st.flip)):
             if not dpg.is_item_active(tag):
@@ -387,6 +406,19 @@ class Panel:
         frames = f' {sp.frames} frames sent.' if sp is not None else ''
         dpg.set_value('spout_text', text + '.' + frames)
         dpg.configure_item('spout_text', color=OK if ok else BAD)
+
+    def _sensor_combo(self, force=False):
+        """The sensor choice shows the selected position's sensor; rebuilt when the selection or ports change."""
+        st = self._sel()
+        rd = self.eng.readers.get(st.port) if st.port else None
+        key = (st.sid, st.port, st.model, rd.device if rd else None, rd.connected if rd else None,
+               tuple(p.label() for p in self._ports),
+               bool(dpg.get_value('show_all')))
+        if (force or key != self._combo_key) and not dpg.is_item_active('sensor_of'):
+            self._combo_key = key
+            self._choices = self._sensor_items(st)
+            dpg.configure_item('sensor_of', items=list(self._choices))
+            dpg.set_value('sensor_of', self._own_label(st))
 
     def show(self, snap):
         """The texture as it was last sent, row 0 (on the base line) at the bottom, with its true proportions."""

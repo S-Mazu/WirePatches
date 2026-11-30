@@ -104,14 +104,18 @@ class StatusLines:
         rq = eng.quality.recent()
         live = rd is not None and rd.connected and rq and rq['age'] < LIVE_S
         sensors = [(st, eng.readers.get(st.port)) for st in eng.room.stations if st.port]
+        empty = [st for st in eng.room.stations if not st.port and (st.bg is None or not st.bg.ok)]
         if not sensors:
-            self._set('st_sensor', BAD, 'Sensor: no position holds a port (see Sensor)')
+            self._set('st_sensor', BAD, 'Sensor: no position has a sensor. Step 2: Find and assign sensors.')
         else:
             lines, cols = [], []
             for st, r in sensors:
                 text, col = self._sensor_line(st, r)
                 lines.append(text)
                 cols.append(col)
+            for st in empty:                    # a position that is neither a sensor's place nor a scan
+                lines.append(f'Position {st.sid}: no sensor. Step 2: Find and assign sensors, or remove it.')
+                cols.append(WARN)
             self._set('st_sensor', BAD if BAD in cols else (WARN if WARN in cols else OK), '\n'.join(lines))
         if live:
             exp_pts = RATE.get(rd.model, RATE['STL-27L']) / max(rq['hz'], 0.1)   # expected points per turn
@@ -130,14 +134,19 @@ class StatusLines:
         dpg.set_value('log_path', f"Log: logs/{os.path.basename(eng.quality.log_path)}" if eng.quality.log else '')
 
     def _room(self):
-        st = self.state.selected(self.eng)
-        if st.bg is not None and st.bg.ok:
-            cover, n_med, _ = st.bg.stats()
-            when = time.strftime('%d.%m. %H:%M', time.localtime(st.bg.learned_at)) if st.bg.learned_at else '?'
-            self._set('st_room', OK, f'{st.sid}: empty room learned {when}, {cover:.0f} % coverage, '
-                                     f'noise {n_med:.1f} mm')
-        else:
-            self._set('st_room', WARN, f'{st.sid}: empty room not learned (step 3)')
+        """One line per position with a sensor: when its empty room was learned, or that it is missing."""
+        stations = [st for st in self.eng.room.stations if st.port] or [self.state.selected(self.eng)]
+        lines, missing = [], []
+        for st in stations:
+            if st.bg is not None and st.bg.ok:
+                cover, n_med, _ = st.bg.stats()
+                when = time.strftime('%d.%m. %H:%M', time.localtime(st.bg.learned_at)) if st.bg.learned_at else '?'
+                lines.append(f'{st.sid}: empty room learned {when}, {cover:.0f} % coverage, noise {n_med:.1f} mm')
+            else:
+                missing.append(st.sid)
+        if missing:
+            lines.append(f'Empty room not learned at {", ".join(missing)}. Step 3: Learn empty room.')
+        self._set('st_room', WARN if missing else OK, '\n'.join(lines))
 
     def _map(self):
         r = self.eng.room
