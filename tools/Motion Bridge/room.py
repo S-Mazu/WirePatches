@@ -38,17 +38,20 @@ def _rot(x, y, deg):
 class Station:
     """One sensor position: where it stands, where it looks, what it watches."""
 
-    def __init__(self, sid, name, x=0.0, y=0.0, rot=0.0, flip=False, fan_dir=0.0, fan_span=360.0, port=None):
+    def __init__(self, sid, name, x=0.0, y=0.0, rot=0.0, flip=False, fan_dir=0.0, fan_span=360.0, port=None,
+                 model=''):
         self.sid, self.name = sid, name
         self.x, self.y, self.rot = float(x), float(y), float(rot)   # mm, degrees counter-clockwise
         self.flip = bool(flip)                                       # sensor mounted mirrored
         self.fan_dir = float(fan_dir)          # sensor degrees (0 = front, clockwise)
         self.fan_span = float(fan_span)        # degrees, 360 = all around
-        self.port = port                       # serial port while the sensor stands here
+        self.port = port                       # connection of the sensor while it stands here (connections.py)
+        self.model = model                     # model of that sensor, learned from its data ('' = not yet)
         self.bg = None                         # Background, set by Room
 
     def to_dict(self):
-        return {k: getattr(self, k) for k in ('sid', 'name', 'x', 'y', 'rot', 'flip', 'fan_dir', 'fan_span', 'port')}
+        return {k: getattr(self, k) for k in ('sid', 'name', 'x', 'y', 'rot', 'flip', 'fan_dir', 'fan_span', 'port',
+                                              'model')}
 
     def to_map(self, sx, sy):
         """Sensor frame -> map frame (arrays or scalars, mm)."""

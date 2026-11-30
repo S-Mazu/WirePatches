@@ -17,6 +17,8 @@ from collections import deque
 import numpy as np
 import serial
 
+import connections
+
 log = logging.getLogger(__name__)
 
 PKT_LEN = 47
@@ -101,6 +103,8 @@ class Revolution:
 class LidarReader(threading.Thread):
     """Reads the serial port in the background and collects full revolutions.
 
+    `port` is a connection (connections.py): a USB socket or a port name. It is resolved to the
+    COM port it has now each time the reader (re)connects, so renumbered ports are followed.
     Finds the model first (detect) and finds it again when no valid packet arrives for SILENT_S.
     Reconnects on its own when the port disappears (cable pulled, adapter reset).
     """
@@ -108,7 +112,8 @@ class LidarReader(threading.Thread):
     def __init__(self, port, keep=200, models=MODELS, opener=None):
         super().__init__(daemon=True)
         self.port, self.models = port, models
-        self.opener = opener or (lambda: serial.Serial(self.port, models[0][1], timeout=0.1))
+        self.opener = opener or self._open
+        self.device = None          # COM port the connection had when last opened
         self.model = ''             # name of the sensor found on the port, '' while unknown
         self.revs = deque(maxlen=keep)
         self.lock = threading.Lock()
@@ -123,6 +128,13 @@ class LidarReader(threading.Thread):
         self._a, self._d, self._i, self._spd = [], [], [], []
         self._last_angle = None
 
+    def _open(self):
+        device = connections.resolve(self.port)
+        if device is None:
+            raise serial.SerialException(f'{connections.describe(self.port)}: no adapter there')
+        self.device = device
+        return serial.Serial(device, self.models[0][1], timeout=0.1)
+
     def stop(self):
         self.running = False
 
@@ -134,7 +146,7 @@ class LidarReader(threading.Thread):
         while self.running:
             try:
                 with self.opener() as s:
-                    log.info('sensor on %s connected', self.port)
+                    log.info('sensor on %s connected (%s)', self.port, self.device or self.port)
                     self.connected, self.last_error = True, ''
                     while self.running:
                         self._find_model(s)
