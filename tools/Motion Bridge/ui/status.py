@@ -4,6 +4,7 @@ import time
 
 import dearpygui.dearpygui as dpg
 
+import connections
 from field import Grid
 from lidar import RATE
 
@@ -15,11 +16,13 @@ LIVE_S = 1.0                # data younger than this counts as live
 HZ_OK, HZ_WARN = (9.0, 11.0), (7.0, 13.0)
 VALID_OK, VALID_WARN = 90.0, 70.0
 POINTS_OK, POINTS_WARN = 0.93, 0.8
+CRC_RISING_S = 5.0        # a CRC error in this time counts as rising
 
 
 class StatusLines:
     def __init__(self, eng, state, draft, on_finish, panel_w):
         self.eng, self.state, self.draft, self.on_finish = eng, state, draft, on_finish
+        self._crc = {}              # connection: (CRC errors last seen, time they last rose)
         self._build(panel_w)
 
     def _build(self, panel_w):
@@ -72,32 +75,54 @@ class StatusLines:
             dpg.set_value('task_text', ts[0])
             dpg.set_value('task_bar', ts[1])
 
+    def _sensor_line(self, st, rd):
+        """One line per position with a sensor: where it is plugged in, the model, whether data arrive."""
+        where = connections.describe(st.port, rd.device if rd else None)
+        if rd is None:
+            return f'Sensor at {st.sid}: {where}, not started', BAD
+        rev = rd.latest(1)
+        if rd.connected and rev and time.time() - rev[0].t < LIVE_S:
+            mismatch = st.model and rd.model and st.model != rd.model
+            now = time.time()
+            seen, t_rose = self._crc.get(st.port, (rd.crc_bad, 0.0))
+            if rd.crc_bad > seen:
+                t_rose = now
+            self._crc[st.port] = (rd.crc_bad, t_rose)
+            rising = now - t_rose < CRC_RISING_S
+            text = (f'Sensor at {st.sid}: {rd.model} on {where}, running, {rd.crc_bad} CRC errors'
+                    + (' (rising)' if rising else ''))
+            if mismatch:
+                return text + f' - expected {st.model}', WARN
+            return text, WARN if rising else OK
+        state = 'connected, no data' if rd.connected else 'not connected'
+        err = f' ({rd.last_error[:60]})' if rd.last_error and not rd.connected else ''
+        return f'Sensor at {st.sid}: {where}, {state}{err}', BAD
+
     def _sensor_and_signal(self):
         eng = self.eng
         rd = eng.reader
         rq = eng.quality.recent()
-        live_st = eng.live_station()
-        port = live_st.port if live_st else None
         live = rd is not None and rd.connected and rq and rq['age'] < LIVE_S
-        if rd is None:
+        sensors = [(st, eng.readers.get(st.port)) for st in eng.room.stations if st.port]
+        if not sensors:
             self._set('st_sensor', BAD, 'Sensor: no position holds a port (see Sensor)')
-            self._set('st_signal', DIM, 'Signal: no data')
-        elif live:
-            crc_col = WARN if rq['crc_new'] > 0 else OK
-            self._set('st_sensor', crc_col, f'Sensor {port} at {live_st.sid}: {rd.model} running, '
-                      f'{rd.crc_bad} CRC errors' + (' (rising)' if rq['crc_new'] > 0 else ''))
+        else:
+            lines, cols = [], []
+            for st, r in sensors:
+                text, col = self._sensor_line(st, r)
+                lines.append(text)
+                cols.append(col)
+            self._set('st_sensor', BAD if BAD in cols else (WARN if WARN in cols else OK), '\n'.join(lines))
+        if live:
             exp_pts = RATE.get(rd.model, RATE['STL-27L']) / max(rq['hz'], 0.1)   # expected points per turn
             c_hz = OK if HZ_OK[0] <= rq['hz'] <= HZ_OK[1] else (WARN if HZ_WARN[0] <= rq['hz'] <= HZ_WARN[1] else BAD)
             c_val = OK if rq['valid'] >= VALID_OK else (WARN if rq['valid'] >= VALID_WARN else BAD)
             ratio = rq['points'] / exp_pts
             c_pts = OK if ratio >= POINTS_OK else (WARN if ratio >= POINTS_WARN else BAD)
             worst = BAD if BAD in (c_hz, c_val, c_pts) else (WARN if WARN in (c_hz, c_val, c_pts) else OK)
-            self._set('st_signal', worst, f"Signal: {rq['hz']:.1f} rev/s, valid {rq['valid']:.0f} %, "
-                                          f"{rq['points']:.0f} points/rev")
+            self._set('st_signal', worst, f"Signal ({eng.live_station().sid}): {rq['hz']:.1f} rev/s, "
+                                          f"valid {rq['valid']:.0f} %, {rq['points']:.0f} points/rev")
         else:
-            self._set('st_sensor', BAD, f'Sensor {port} at {live_st.sid}: '
-                      + ('connected, no data' if rd.connected else 'not connected')
-                      + (f' ({rd.last_error[:60]})' if rd.last_error and not rd.connected else ''))
             self._set('st_signal', DIM, 'Signal: no data')
         q = eng.quality.summary()
         dpg.set_value('st_session', f"Since start: {q['minutes']:.0f} min, {q['revs']} revolutions, "

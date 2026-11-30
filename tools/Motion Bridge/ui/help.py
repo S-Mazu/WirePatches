@@ -103,8 +103,10 @@ HELP = {
     'reset_adv': 'Restores the detection defaults.',
     'port': 'Serial port of the lidar adapter (Silicon Labs CP210x). After "Find sensor" only ports with lidar '
             'data are listed, with the rotation the sensor reports.',
-    'assign': 'The sensor on this port stands at the selected position. Another position holding the port '
-              'gives it up. The bridge reconnects by itself after a cable pull.',
+    'assign': 'The sensor on this port stands at the selected position. The position remembers the USB socket '
+              'the adapter is plugged into, not the COM number, so it keeps its sensor when Windows renumbers '
+              'the ports after replugging. Another position holding the socket gives it up. The bridge '
+              'reconnects by itself after a cable pull.',
     'release': 'The selected position keeps its scan but gets no live data.',
     'log': 'Writes one line per revolution to logs/quality_*.csv (speed, points, valid share, CRC errors, objects).',
     'scale': 'Size of text and controls.',
@@ -117,10 +119,12 @@ HELP = {
             '"in use". Ports that hang when opened (Bluetooth) are skipped after two seconds. All ports are '
             'checked at the same time, so a search takes at most about 3 s.',
     'show_all': 'Lists every serial port with its Windows description, also without a sensor.',
-    'st_sensor': 'Connection to the lidar.\n'
+    'st_sensor': 'Connection of each sensor: model, USB socket and the COM port it has now.\n'
                  'Green: data arrives.\n'
                  'Yellow: CRC errors are rising. These are damaged data packets; a few right after '
                  'plugging in are normal. If they keep rising, check the wiring and the cable.\n'
+                 'Yellow "expected ...": another model arrives on this socket than before; the adapters were '
+                 'probably plugged into other USB sockets. Swap them back or assign the ports again.\n'
                  'Red: no data. Check the USB cable, the port under "Sensor" and that the motor spins.',
     'st_signal': 'Quality of the scan over the last 5 seconds. Green = fine, yellow = keep an eye on it, '
                  'red = act.\n\n'

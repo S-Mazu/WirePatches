@@ -1,7 +1,8 @@
 """Motion Bridge engine: sensors -> room map -> foreground -> field -> Spout texture.
 
 Threads:
-- One LidarReader per serial port finds the sensor model and collects revolutions (lidar.py).
+- One LidarReader per sensor connection (a USB socket, connections.py) finds the sensor model and
+  collects revolutions (lidar.py).
 - The Engine thread (this module) takes the newest revolution of every position, builds
   the foreground, the objects and the field (10 Hz, with the sensor), renders the field
   texture at FRAME_HZ and sends it over Spout (spout_out.py), and keeps a snapshot for
@@ -19,6 +20,7 @@ import os
 import threading
 import time
 
+import connections
 from calibration import Calibration
 from field import Field
 from quality import Quality
@@ -51,10 +53,11 @@ class Engine(threading.Thread):
         port_override = overrides.pop('port', None)
         self.s = Settings(os.path.join(folder, 'settings.json'), overrides)
         self.lock = threading.RLock()
-        self.readers: dict = {}             # port -> LidarReader
+        self.readers: dict = {}             # connection -> LidarReader
         self._dirty_t = None                # time of the first unsaved room edit
         self._undo: list = []               # shapes before each edit, newest last
-        self._port_override = None          # (position, saved port) while --port is in effect
+        self._port_override = None          # (position, saved connection) while --port is in effect
+        self._model_warned = set()          # (position, model) a mismatch was reported for
         if not Room.names(self.rooms_dir):
             create_default(self.rooms_dir, self.s.raw, os.path.join(folder, 'background.npy'))
         names = Room.names(self.rooms_dir)
@@ -63,7 +66,7 @@ class Engine(threading.Thread):
         if port_override:
             live = self.live_station() or self.room.stations[0]
             self._port_override = (live.sid, live.port)
-            live.port = port_override       # this run only, see save_room
+            live.port = connections.of_device(port_override)    # this run only, see save_room
             self.sync_readers()
         self.field = Field()
         self.quality = Quality(os.path.join(folder, 'logs'))
@@ -104,6 +107,8 @@ class Engine(threading.Thread):
             self._port_override = None
             self.room = Room.load(os.path.join(self.rooms_dir, name))
             self._undo = []
+            self._model_warned = set()
+            self._upgrade_ports()
             self.sync_readers()
         self.s.set('room', name)
         log.info('room %s loaded', name)
@@ -179,6 +184,35 @@ class Engine(threading.Thread):
             with self.lock:
                 self.save_room()
 
+    def _upgrade_ports(self) -> None:
+        """Rooms from before 2026-12-01 hold a COM number: it becomes the USB socket that port has now."""
+        changed = False
+        for st in self.room.stations:
+            if st.port and not st.port.startswith(connections.USB):
+                conn = connections.of_device(st.port)
+                if conn != st.port:
+                    log.info('position %s: %s is now held as %s', st.sid, st.port, conn)
+                    st.port, changed = conn, True
+        if changed:
+            self.save_room()
+
+    def check_models(self, pairs) -> None:
+        """Each position remembers the model of its sensor; a different model at its connection means
+        the sensors were swapped between USB sockets. Reported once, not corrected."""
+        for st, rd in pairs:
+            if rd is None or not rd.model:
+                continue
+            if not st.model:
+                with self.lock:
+                    st.model = rd.model
+                    self.room_changed()
+            elif st.model != rd.model and (st.sid, rd.model) not in self._model_warned:
+                self._model_warned.add((st.sid, rd.model))
+                text = (f'Position {st.sid} expects a {st.model} but {connections.describe(st.port, rd.device)} '
+                        f'delivers a {rd.model}: were the sensors plugged into other USB sockets?')
+                log.warning(text)
+                self.notify(text, 'warn')
+
     def live_station(self):
         return next((s for s in self.room.stations if s.port), None)
 
@@ -209,7 +243,9 @@ class Engine(threading.Thread):
         return self.readers.get(st.port) if st and st.port else None
 
     def set_port(self, sid, port) -> None:
-        """Assigns a serial port to a position; another position holding it gives it up."""
+        """Assigns a serial port to a position, held as its connection (the USB socket); another
+        position holding it gives it up. The position learns the model again from the sensor."""
+        port = connections.of_device(port) if port else None
         with self.lock:
             self._port_override = None
             for s in self.room.stations:
@@ -217,7 +253,7 @@ class Engine(threading.Thread):
                     s.port = None
             st = self.room.station(sid)
             if st:
-                st.port = port or None
+                st.port, st.model = port or None, ''
             self.save_room()
             self.sync_readers()
 
@@ -226,10 +262,11 @@ class Engine(threading.Thread):
         with self.lock:
             self._port_override = None      # moving the sensor makes its port part of the room
             src = self.room.station(from_sid)
-            port = src.port if src else None
+            port, model = (src.port, src.model) if src else (None, '')
             if src:
-                src.port = None
+                src.port, src.model = None, ''
             st = self.room.add_station(near=src, port=port)
+            st.model = model
             self.save_room()
             self.sync_readers()
         return st
@@ -240,10 +277,10 @@ class Engine(threading.Thread):
             if len(self.room.stations) <= 1:
                 return False
             st = self.room.station(sid)
-            port = st.port if st else None
+            port, model = (st.port, st.model) if st else (None, '')
             self.room.remove_station(sid)
             if port and not self.live_station():
-                self.room.stations[-1].port = port
+                self.room.stations[-1].port, self.room.stations[-1].model = port, model
             self.save_room()
             self.sync_readers()
         return True
@@ -293,6 +330,7 @@ class Engine(threading.Thread):
         with self.lock:
             pairs = [(st, self.readers.get(st.port)) for st in self.room.stations if st.port]
             primary = self.reader
+        self.check_models(pairs)
         new, revs = False, {}
         for st, rd in pairs:
             if rd is None:

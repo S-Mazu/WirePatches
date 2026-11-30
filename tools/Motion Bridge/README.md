@@ -34,8 +34,10 @@ Second sensor model, STL-19P, tested on the show machine on 2026-11-30 (sensors 
 - Reading, 30 s each: STL-27L 9.93 turns/s, about 2170 points per turn, 0 CRC errors; STL-19P 9.93 turns/s, about 504 points per turn (one every 0.71°), 0 CRC errors, 98 % of the points with a return. The STL-19P packets are the same as the STL-27L's (47 bytes, same CRC), at 230400 baud.
 - In the bridge: the status shows `STL-19P running, 0 CRC errors`, 9.9 rev/s, 495 points/rev, all green; *Find sensor* lists `COM19  STL-19P, 10 turns/s` after 3 s; the empty room learned from 50 turns covers 98 % (before the fix in "How it works", step 2: 95 %).
 - Swapping the sensor while the bridge runs (cable moved from the STL-19P to the STL-27L): the reader logged "no valid STL-19P data", listened at both baud rates while the motor started and took up the STL-27L 7 s after the swap.
-- Not tested yet: both sensors at the same time (only one USB adapter was at hand), a walk test with the STL-19P in a room, the STL-19P with Arena.
-- The LDROBOT board that came with the STL-19P (`LD_CONTROL_SPEED_BOARD_V1.0`, micro-USB, push button) powered the sensor but Windows saw no device on it with the micro-USB cable from the kit; its purpose is not documented anywhere we found. It is not needed: the CP2102 adapter reads both sensors.
+- The LDROBOT board that came with the STL-19P (`LD_CONTROL_SPEED_BOARD_V1.0`, micro-USB, push button) is a CP2102 USB adapter too. At the first try Windows saw no device on it (cause unknown); later it appeared as a second CP210x port and reads the STL-19P like the red adapter.
+- Both sensors at the same time, each on its own adapter, 20 cm apart at the same height, facing the same way: 30 s each alone and together. Together nothing changed: 0 CRC errors, the same turns/s, valid share and noise per direction; stray points 1.13 % vs 1.09 % (STL-19P) and 0.60 % vs 0.43 % (STL-27L), within the scatter between runs.
+- Sensor identity: both adapters report the same serial number (`0001`), and Windows numbers them in the order they are plugged in. Replugged in reverse order, the STL-27L moved from COM20 to COM19 and the STL-19P from COM19 to COM21; each position kept its sensor (it holds the USB socket), the room file was not touched and no model warning came. An older room with COM numbers was converted on loading (`position A: COM19 is now held as usb@1-3`).
+- Not tested yet: both sensors as two positions of one room, aligned, with objects; a walk test with the STL-19P in a room; the STL-19P with Arena.
 
 Output watch (#139), tested on the show machine on 2026-11-22 with the live sensor and Arena:
 - On 2026-11-22 the output once stopped without a trace: the process ran, Arena got a black texture, the window showed frames sent and the log was empty. The cause is not known yet.
@@ -128,6 +130,7 @@ Connector: ZH 1.5 mm, 4 pins, the same on both. Seen from the front of the conne
 | `bridge.py` | Start here: command-line options, logging, window or `--headless` |
 | `ui/` | The window: `window.py` (layout, frame loop), `view.py` (room map, handles, live points), `panel.py` (controls), `status.py` (status lines), `drafting.py` (drawing shapes with clicks), `help.py` (all help texts), `theme.py` |
 | `engine.py` | Processing thread: readers per position, foreground, objects, field, texture frames, room and port management |
+| `connections.py` | Where a sensor is connected: a position holds the USB socket of its adapter (`usb@1-3`), not the COM number, which can change on replugging |
 | `settings.py` | Detection and field settings: defaults, limits, `settings.json`, command-line overrides |
 | `field.py` | The grid over the field rectangle; occupancy, motion and visibility, and the texture with the status band |
 | `visibility.py` | What each position sees (up to the first point of each ray, barriers, fan) and which field cells are seen |
@@ -140,7 +143,7 @@ Connector: ZH 1.5 mm, 4 pins, the same on both. Seen from the front of the conne
 | `scene.py` | Empty-room background (with the edge reference against flicker), foreground points, blobs, objects |
 | `lidar.py` | Serial reader for the STL-27L and STL-19P (model by baud rate, packets, CRC, revolutions, reconnect) |
 | `requirements.txt` | Python packages with versions |
-| `tests/` | Unit tests with synthetic data (room map, field and texture, foreground at edges, empty room and visibility with the STL-19P's spacing, settings, measurements, drafting, engine steps and undo, reader and port scan with both models) |
+| `tests/` | Unit tests with synthetic data (room map, field and texture, foreground at edges, empty room and visibility with the STL-19P's spacing, settings, measurements, drafting, engine steps and undo, reader and port scan with both models, positions held by USB socket with swapped COM numbers) |
 
 Created at runtime and not committed: `.venv/`, `settings.json` (detection and field settings), `rooms/<name>/` (one folder per room: `room.json` and a scan per position, `scan_<id>.npy`), `logs/` (`bridge.log` with what the bridge did and what failed, and the quality logs). On the first start an older `background.npy` and surface ends are taken over into the room `Default`. Older room files are converted when the room is loaded: before 2026-11-22 a front line, whose nearest area edge becomes the base line; before 2026-11-16 a screen, Depth Ranges and include areas (the first include area, or else the screen trapezoid, becomes the area, the screen its base line).
 
@@ -166,7 +169,7 @@ The window shows the room map on the left and the settings column on the right. 
 
 1. **Room**: pick a room or create one per venue. Everything below is saved in it.
 2. **Sensor**:
-   - Which port is the sensor? Click *Find sensor*. The bridge listens half a second on every serial port and then lists only the ports that deliver lidar data, with the model, e.g. `COM19  STL-27L, 10 turns/s` or `COM19  STL-19P, 10 turns/s`. Select it and click *Sensor is at selected position*. It only reads; nothing is sent to other devices. *Show all ports* lists every port with its Windows description.
+   - Which port is the sensor? Click *Find sensor*. The bridge listens half a second on every serial port and then lists only the ports that deliver lidar data, with the model, e.g. `COM19  STL-27L, 10 turns/s` or `COM19  STL-19P, 10 turns/s`. Select it and click *Sensor is at selected position*. The position remembers the USB socket the adapter is plugged into, not the COM number: Windows may give other numbers after replugging, but as long as each adapter goes back into the same socket, each position keeps its sensor. It only reads; nothing is sent to other devices. *Show all ports* lists every port with its Windows description.
 3. **Sensor positions**:
    - *Learn empty room here*: set the countdown, click, leave the scan plane before the first tone and stay out until the second tone.
    - Another sensor place: put the sensor there, click *Sensor moved: new position* and learn the empty room again. The new position takes over the sensor; the old one keeps its scan.
@@ -258,12 +261,13 @@ All settings are made in the window. Detection and field settings are saved in `
 - Room: positions, rotation, fan, area with base line, exclusions, barriers, reference: see Usage.
 - *Field*: Cell size (100 mm), Motion fade (0.5 s), Motion threshold (0.3, recommended). *Reset to recommended* restores them.
 - Advanced detection, with tooltips: Tolerance (150 mm), Blob gap (250 mm), Min points (6), Merge distance (450 mm). *Reset to defaults* restores them.
-- *Sensor*: the port of the position with the sensor (COM19), *Find sensor*, *Show all ports*; quality log (off). *View*: UI scale (1.0). The settings column remembers whether it was open.
+- *Sensor*: the USB socket of each position's sensor (shown with its current COM port, e.g. `USB 1-3 (COM19)`), *Find sensor*, *Show all ports*; quality log (off). *View*: UI scale (1.0). The settings column remembers whether it was open.
 
 ## Troubleshooting
 
 - Anything odd: read `logs/bridge.log`; it says which room and readers were started and what failed.
 - Sensor not connected, no COM port: CP210x driver missing or USB cable. With a port but no data: check the wiring above; the motor must spin audibly. The log says which model the reader found on the port, or that it gets no lidar data at any baud rate.
+- Status says `expected STL-19P` (or the other model): the adapters were plugged into other USB sockets, so a position reads the other sensor. Plug them back into their sockets, or assign the ports again (*Find sensor*, *Sensor is at selected position*). `USB 1-3 (not plugged in)`: nothing is plugged into the socket the position remembers.
 - Which port is it? *Find sensor* (step 2, Sensor). It finds nothing: no power, the motor does not spin, or another program holds the port (it then shows as an error in `logs/bridge.log`, `port scan:` lines).
 - Walls or furniture show up in the field: learn the empty room again, or raise *Tolerance*.
 - One body gives two rings: raise *Merge distance*. With two positions: align them better.
@@ -280,6 +284,7 @@ See [open issues for this tool](https://github.com/S-Mazu/WirePatches/issues?q=i
 
 ## Changelog
 
+- 2026-11-30: Sensor identity: a position holds the USB socket of its sensor's adapter (`connections.py`), not the COM number, so replugging with swapped COM numbers no longer swaps the sensors, for any number of sensors, also of one model. Older rooms are converted on loading. Each position remembers its sensor's model; if another model arrives on its socket, the status and the log warn once. The status shows one line per sensor with model, socket and COM port. Tested on the show machine with both sensors and swapped COM numbers; two sensors side by side do not disturb each other (see Status).
 - 2026-11-30: Second sensor model, the LDROBOT STL-19P. The reader (`lidar.py`, was `stl27l.py`) finds the model by its baud rate and finds it again when the data stop, so either sensor works on any port without a setting; *Find sensor* and the status show the model, and the status expects each model's number of points. The empty room counts a direction as "no return" against its own measurements, and a direction without a measurement in a turn takes its neighbours' reach, both needed for the STL-19P's 0.72° spacing. Hardware: both datasheets, the pinout and the PWM note. Tested with both sensors, one after the other, on the show machine (see Status).
 - 2026-11-22: Output watch (#139): only frames really sent count; a receiver in the bridge checks once per second that its sender can be read and the status band changes; errors in the engine loop and in threads go into the log, the loop keeps running; after 2 s of failure the sender is recreated; a minute line in the log; *Output* and a red line in the map say when nothing goes out. Tested with the live sensor and Arena (see Status); the cause of the stop on 2026-11-22 is not found yet.
 - 2026-11-22: Corners are added and deleted by double click in the view (on an edge: new corner, on a corner: deleted), undoable; the buttons are gone. The settings column can be closed (strip or F2) for the performance and is grouped in the order of the setup, each section with a line saying what it is for; view options are collected in *View*. Tested with the live sensor in the window.

@@ -5,6 +5,7 @@ import logging
 import dearpygui.dearpygui as dpg
 import numpy as np
 
+import connections
 import port_scan
 from room import Room
 from settings import ADVANCED, DEFAULT_PORT, FIELD, LIMITS
@@ -58,8 +59,8 @@ class Panel:
 
         with self._section('2  Sensor', 'Which serial port the lidar is on, and which position it stands at.'):
             live = eng.live_station()
-            tip(dpg.add_combo(self._port_items(), tag='port', default_value=self._label_of(live.port if live
-                                                                                           else DEFAULT_PORT),
+            tip(dpg.add_combo(self._port_items(), tag='port', default_value=self._label_of(connections.resolve(live.port)
+                                                                                           if live else DEFAULT_PORT),
                               width=-1), 'port')
             with dpg.group(horizontal=True):
                 tip(dpg.add_button(label='Find sensor', tag='find_sensor', callback=self._on_find_sensor), 'find')
@@ -305,7 +306,7 @@ class Panel:
         if self._scanner and not self._scanner.done:
             return
         self._ports = port_scan.list_ports()
-        in_use = {port: rd.model if rd.packets > 0 else '' for port, rd in list(self.eng.readers.items())}
+        in_use = {rd.device: rd.model if rd.packets > 0 else '' for rd in list(self.eng.readers.values()) if rd.device}
         self._scanner = port_scan.Scanner(self._ports, in_use)
         self._scanner.start()
         dpg.configure_item('find_sensor', enabled=False)
