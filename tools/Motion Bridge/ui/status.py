@@ -62,7 +62,7 @@ class StatusLines:
         text, level, t_msg = eng.message
         if text and now - t_msg < MESSAGE_S:
             dpg.set_value('st_msg', text)
-            dpg.configure_item('st_msg', color={'ok': OK, 'error': BAD}.get(level, (220, 220, 220)))
+            dpg.configure_item('st_msg', color={'ok': OK, 'warn': WARN, 'error': BAD}.get(level, (220, 220, 220)))
         else:
             dpg.set_value('st_msg', '')
         dpg.configure_item('mode_group', show=self.draft.active)

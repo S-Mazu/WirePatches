@@ -20,6 +20,9 @@ import os
 import threading
 import time
 
+import numpy as np
+
+import align
 import connections
 from calibration import Calibration
 from field import Field
@@ -55,7 +58,8 @@ class Engine(threading.Thread):
         self.lock = threading.RLock()
         self.readers: dict = {}             # connection -> LidarReader
         self._dirty_t = None                # time of the first unsaved room edit
-        self._undo: list = []               # shapes before each edit, newest last
+        self._undo: list = []               # shapes before each edit, or ('pose', sid, x, y, rot); newest last
+        self._align = None                  # running alignment: {'sid', 'progress', 'cancel'}
         self._port_override = None          # (position, saved connection) while --port is in effect
         self._model_warned = set()          # (position, model) a mismatch was reported for
         if not Room.names(self.rooms_dir):
@@ -81,7 +85,7 @@ class Engine(threading.Thread):
         self.loop_errors = 0
         self._healed_t = 0.0
         self._minute_t, self._minute_frames = time.time(), 0   # the minute line in the log
-        self._minute_revs = 0
+        self._minute_revs = {}      # connection: revolutions counted at the last minute line
         self.cal = Calibration(lambda: self.s['countdown_s'], self.notify, self.save_room)
         self.sim: list = []                 # simulated objects, [x_mm, y_mm] in the map
         self.running = True
@@ -155,7 +159,13 @@ class Engine(threading.Thread):
             if not self._undo:
                 return False
             r = self.room
-            r.area, r.base, r.exclusions, r.barriers, r.ref = self._undo.pop()
+            entry = self._undo.pop()
+            if entry[0] == 'pose':
+                st = r.station(entry[1])
+                if st:
+                    st.x, st.y, st.rot = entry[2:]
+            else:
+                r.area, r.base, r.exclusions, r.barriers, r.ref = entry
             self.room_changed()
         return True
 
@@ -257,6 +267,13 @@ class Engine(threading.Thread):
             self.save_room()
             self.sync_readers()
 
+    def new_position(self, near_sid):
+        """A position for another sensor: placed next to `near_sid`, without a sensor until one is assigned."""
+        with self.lock:
+            st = self.room.add_station(near=self.room.station(near_sid))
+            self.save_room()
+        return st
+
     def add_position(self, from_sid):
         """The sensor was moved: a new position takes over its port, then learns the room there."""
         with self.lock:
@@ -294,10 +311,74 @@ class Engine(threading.Thread):
     def cancel(self) -> None:
         with self.lock:
             self.cal.cancel()
+            if self._align:
+                self._align['cancel'] = True
 
     def task_state(self):
         """(text, progress 0..1) for the window, or None."""
+        task = self._align
+        if task:
+            return f'Aligning {task["name"]} with the other positions', task['progress']
         return self.cal.state(self.room, self.reader_of(self.cal.sid))
+
+    # ------------------------------------------------ automatic alignment
+    def align_position(self, sid, wait=False) -> bool:
+        """Places position sid by matching its empty-room scan against the scans of the other positions
+        (align.py), in the background. False if it cannot start; the result comes as a message."""
+        with self.lock:
+            if self._align:
+                return False
+            st = self.room.station(sid)
+            others = [o for o in self.room.stations if o is not st and o.bg is not None and o.bg.ok]
+            if st is None or st.bg is None or not st.bg.ok:
+                self.notify('Learn the empty room at this position first (Learn empty room here).', 'error')
+                return False
+            if not others:
+                self.notify('No other position has learned the empty room yet: there is nothing to align to.',
+                            'error')
+                return False
+            sx, sy = st.bg.xy()
+            moving = np.stack([-sx if st.flip else sx, sy], 1)
+            fixed = np.concatenate([np.stack(o.to_map(*o.bg.xy()), 1) for o in others])
+            names = ', '.join(o.sid for o in others)
+            task = self._align = {'sid': sid, 'name': st.name, 'progress': 0.0, 'cancel': False}
+        th = threading.Thread(target=self._run_align, args=(task, moving, fixed, names), daemon=True)
+        th.start()
+        if wait:
+            th.join()
+        return True
+
+    def _run_align(self, task, moving, fixed, names):
+        try:
+            res = align.align(moving, fixed, cancelled=lambda: task['cancel'],
+                              progress=lambda f: task.__setitem__('progress', f))
+        except Exception:
+            log.exception('alignment of %s failed', task['sid'])
+            res = None
+        with self.lock:
+            self._align = None
+            st = self.room.station(task['sid'])
+            if task['cancel'] or st is None:
+                self.notify('Alignment cancelled.', 'info')
+                return
+            if res is None or not res.ok:
+                fit = f' (only {res.fit * 100:.0f} % of the points fit)' if res else ''
+                self.notify(f'{st.name}: its scan and the scans of {names} have too little in common to align '
+                            f'them{fit}. Align it by hand.', 'error')
+                log.info('alignment of %s failed%s', st.sid, fit)
+                return
+            self._undo.append(('pose', st.sid, st.x, st.y, st.rot))
+            del self._undo[:-UNDO_STEPS]
+            st.x, st.y, st.rot = res.x, res.y, res.rot
+            self.room_changed()
+            log.info('position %s aligned to %s: x %.0f, y %.0f, rotation %.2f, %.0f %% of the points fit%s',
+                     st.sid, names, res.x, res.y, res.rot, res.fit * 100, ', ambiguous' if res.ambiguous else '')
+            if res.ambiguous:
+                self.notify(f'{st.name} aligned, but another placement fits almost as well (a symmetric room). '
+                            'Check that the walls match; Ctrl+Z undoes it.', 'warn')
+            else:
+                self.notify(f'{st.name} aligned to {names}: {res.fit * 100:.0f} % of its points lie on the '
+                            'other scans. Ctrl+Z undoes it.', 'ok')
 
     # ------------------------------------------------ main loop
     def run(self) -> None:
@@ -370,13 +451,19 @@ class Engine(threading.Thread):
             sp.recreate()
         if now - self._minute_t >= 60.0:
             frames = sp.frames - self._minute_frames
-            rd = self.reader
-            revs = (rd.rev_count if rd else 0) - self._minute_revs
-            log.info('minute: %d frames sent (%.1f/s), check %s, sensor %d revolutions (%s), %d recreations, '
-                     '%d loop errors', frames, frames / (now - self._minute_t), ck.state if ck else '-', revs,
-                     'connected' if rd and rd.connected else 'not connected', sp.recreations, self.loop_errors)
+            with self.lock:
+                pairs = [(st, self.readers.get(st.port)) for st in self.room.stations if st.port]
+            sensors = []
+            for st, rd in pairs:
+                n = rd.rev_count if rd else 0
+                state = 'connected' if rd and rd.connected else 'not connected'
+                sensors.append(f'{st.sid} {n - self._minute_revs.get(st.port, n if rd is None else 0)} '
+                               f'revolutions ({state})')
+                self._minute_revs[st.port] = n
+            log.info('minute: %d frames sent (%.1f/s), check %s, sensor %s, %d recreations, %d loop errors',
+                     frames, frames / (now - self._minute_t), ck.state if ck else '-',
+                     ', '.join(sensors) or 'none', sp.recreations, self.loop_errors)
             self._minute_t, self._minute_frames = now, sp.frames
-            self._minute_revs = rd.rev_count if rd else 0
 
     def stop(self) -> None:
         self.running = False
