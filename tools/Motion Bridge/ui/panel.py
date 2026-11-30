@@ -83,12 +83,16 @@ class Panel:
             with dpg.group(horizontal=True):
                 tip(dpg.add_button(label='Sensor moved: new position', callback=self._on_moved), 'moved')
                 tip(dpg.add_button(label='Remove', callback=self._on_remove_pos), 'remove_pos')
+            tip(dpg.add_button(label='New position for another sensor', width=-1, callback=self._on_new_pos),
+                'new_pos')
             dpg.add_text('', tag='sel_title', color=DIM)
             with dpg.group(horizontal=True):
                 tip(dpg.add_input_float(label='X', tag='pos_x', width=110, step=0, format='%.2f m',
                                         on_enter=True, callback=self._on_xy, user_data='x'), 'xy')
                 tip(dpg.add_input_float(label='Y', tag='pos_y', width=110, step=0, format='%.2f m',
                                         on_enter=True, callback=self._on_xy, user_data='y'), 'xy')
+            tip(dpg.add_button(label='Align automatically', width=-1,
+                               callback=lambda: self.eng.align_position(self._sel().sid)), 'align_auto')
             tip(dpg.add_slider_float(label='Rotation', tag='rot', min_value=-180, max_value=180,
                                      format='%.1f deg', callback=lambda s, v: self._set_rotation(v)), 'rotation')
             with dpg.group(horizontal=True):
@@ -206,6 +210,13 @@ class Panel:
         self.state.sel = new.sid
         self.state.rebuild = True
         self.eng.notify(f'{new.name} created and holds the sensor. Learn the empty room there, then align it.', 'ok')
+
+    def _on_new_pos(self):
+        new = self.eng.new_position(self._sel().sid)
+        self.state.sel = new.sid
+        self.state.rebuild = True
+        self.eng.notify(f'{new.name} created. Assign its sensor (step 2, Sensor is at selected position), '
+                        'learn the empty room there, then align it.', 'ok')
 
     def _on_remove_pos(self):
         if self.eng.remove_position(self._sel().sid):

@@ -7,18 +7,27 @@ HELP = {
             'area with its base line, exclusions and barriers. Switch rooms here; each is kept in rooms/<name>/.',
     'new_room': 'Creates an empty room with one position. The connected sensor moves into it.',
     'positions': 'Each position is one place where a sensor stood or stands and its scan of the empty room. '
-                 'The position marked "sensor" delivers live data.\nClick a position to select it; its controls '
+                 'The positions marked "sensor" deliver live data, all at the same time.\nClick a position to select it; its controls '
                  'are below. In the view, drag the coloured square to move it.',
     'learn': 'Learns what the empty room looks like from the selected position. Everything closer than '
              'the empty room later counts as foreground.\nClick, leave the scan plane during the countdown and '
              'stay out until the second tone (about 5 s).\nLearn again whenever the sensor or the room changes.',
     'moved': 'You moved the sensor to another place: creates a new position that takes over the sensor, '
              'placed 1 m next to the current one. Learn the empty room there, then align its scan with the '
-             'others (drag, rotate, or snap to the reference).',
+             'others (Align automatically, or drag, rotate, snap to the reference).',
+    'new_pos': 'One more sensor in the room: creates a position without a sensor, placed 1 m next to the '
+               'selected one. Then select its port under Sensor and click "Sensor is at selected position", '
+               'learn the empty room there and align its scan with the others (Align automatically). All '
+               'positions with a sensor deliver live data at the same time.',
     'remove_pos': 'Deletes the selected position and its scan.',
     'xy': 'Position in the room map, metres. Also by dragging the coloured square in the view.',
     'rotation': 'Turns the scan of this position until walls and objects lie on those of the other positions. '
                 'Degrees, counter-clockwise.',
+    'align_auto': 'Places the selected position by itself: its scan of the empty room is turned and moved '
+                  'until its walls and furniture lie on the scans of the other positions. Needs no starting '
+                  'point and takes a few seconds; Ctrl+Z undoes it.\nBoth positions must have learned the empty '
+                  'room and must see some of the same walls. In a very regular room (a plain rectangle) another '
+                  'placement can fit almost as well; the message then says so: check by eye.',
     'nudge': 'Turns the position in small steps.',
     'pivot': 'Turns the position around the reference marker instead of around the sensor. Use it after '
              'snapping: the reference stays in place while the walls swing into line.',
