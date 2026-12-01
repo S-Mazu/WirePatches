@@ -5,6 +5,7 @@ import time
 import dearpygui.dearpygui as dpg
 
 import connections
+import drift
 from field import Grid
 from lidar import RATE
 
@@ -22,6 +23,8 @@ CRC_RISING_S = 5.0        # a CRC error in this time counts as rising
 class StatusLines:
     def __init__(self, eng, state, draft, on_finish, panel_w):
         self.eng, self.state, self.draft, self.on_finish = eng, state, draft, on_finish
+        self._moved_key = None
+        self.panel_w = panel_w
         self._crc = {}              # connection: (CRC errors last seen, time they last rose)
         self._build(panel_w)
 
@@ -33,6 +36,7 @@ class StatusLines:
                     tip(dpg.add_text('', tag=key, wrap=panel_w - 60), key)
                 if key == 'st_signal':
                     tip(dpg.add_text('', tag='st_session', color=DIM, indent=22, wrap=panel_w - 60), 'st_signal')
+            dpg.add_group(tag='moved_box')          # sensors moved since they were measured, each with Correct
             dpg.add_text('', tag='st_msg', wrap=panel_w - 30)
             with dpg.group(tag='mode_group', show=False):
                 dpg.add_text('', tag='mode_text', color=WARN, wrap=panel_w - 30)
@@ -49,9 +53,29 @@ class StatusLines:
         dpg.set_value(tag, text)
         dpg.configure_item(tag + '_dot', color=color)
 
+    def _moved(self):
+        """One line and a Correct button per sensor that was moved since its room was measured. The lines are
+        built only when a sensor joins or leaves the list; the text changes in place, so nothing jumps while
+        a sensor is being turned."""
+        moved = dict(self.eng.drift.moved)
+        key = tuple(sorted(moved))
+        if key != self._moved_key:
+            self._moved_key = key
+            dpg.delete_item('moved_box', children_only=True)
+            for sid in key:
+                with dpg.group(horizontal=True, parent='moved_box'):
+                    dpg.add_text('●', color=WARN)
+                    dpg.add_text('', tag=f'moved_{sid}', color=WARN, wrap=self.panel_w - 160)
+                    tip(dpg.add_button(label=f'Correct {sid}', callback=lambda s, a, u: self.eng.correct_sensor(u),
+                                       user_data=sid), 'correct')
+        for sid, est in moved.items():
+            if dpg.does_item_exist(f'moved_{sid}'):
+                dpg.set_value(f'moved_{sid}', f'Sensor {sid} was moved: {drift.describe(*est[:3])}.')
+
     def frame(self, n_sim, n_objects):
         eng = self.eng
         now = time.time()
+        self._moved()
         self._sensor_and_signal()
         self._room()
         self._map()

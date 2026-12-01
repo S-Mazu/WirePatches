@@ -1,6 +1,7 @@
 """Start and stop of a performance: the check list and the summary, with a stand-in engine. No hardware."""
 import os
 import sys
+import types
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -43,6 +44,9 @@ class Eng:
         self.align_info = {'B': ('aligned', 'ok')}
         self.spout, self.loop_errors = Spout(), 0
         self.output = (True, 'Output: ok')
+        self.drift = types.SimpleNamespace(moved={})
+        self.moves = {}
+        self.auto_corrections = {}
 
     def output_status(self):
         return self.output
@@ -66,6 +70,13 @@ class Check(unittest.TestCase):
         for part in ('Sensor B: no data', 'not measured at A', 'Sensor B not aligned', 'No area', 'STOPPED'):
             self.assertIn(part, text)
         self.assertNotIn('ok', [lv for lv, _ in performance.check(eng, now=100.2)])
+
+    def test_a_moved_sensor_is_named(self):
+        eng = Eng(100.0)
+        eng.drift.moved['B'] = (3.0, 0.0, 0.0, 0.8, 0.3)
+        lines = performance.check(eng, now=100.2)
+        self.assertIn(('warn', 'Sensor B was moved (turned 3.0 degrees to the left): correct it in the status at '
+                               'the top.'), lines)
 
     def test_no_sensor(self):
         eng = Eng(100.0)
@@ -101,9 +112,11 @@ class Summary(unittest.TestCase):
             eng.output = (False, 'Output NOT READABLE') if 60 <= t < 70 else (True, 'Output: ok')
             perf.tick(eng, now=float(t))
         b.drops, b.crc_bad = 1, 40
+        eng.moves['B'] = 1
+        eng.drift.moved['B'] = (3.0, 0.0, 0.0, 0.8, 0.3)
         eng.spout.recreations, eng.loop_errors = 1, 2
         text = ' '.join(t for _, t in perf.stop(eng, now=120.0))
-        for part in ('Sensor A: ran throughout', 'Sensor B: dropped out 1x, no data for 15 s, 40 CRC errors',
+        for part in ('Sensor A: ran throughout', 'Sensor B: dropped out 1x, no data for 15 s, 40 CRC errors (check the cable), moved 1x, not corrected',
                      'did not reach Arena for 10 s, sender recreated 1x', '2 errors in the processing'):
             self.assertIn(part, text)
 

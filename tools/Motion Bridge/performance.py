@@ -10,6 +10,8 @@ No dearpygui here, so it can be tested with a stand-in engine.
 import logging
 import time
 
+import drift
+
 log = logging.getLogger(__name__)
 
 LIVE_S = 1.0                # a sensor whose newest turn is older than this has no data
@@ -44,6 +46,8 @@ def check(eng, now=None):
                 out.append(('bad', f'Sensor {st.sid} {text}: step 3.'))
             elif level == 'warn':
                 out.append(('warn', f'Sensor {st.sid} {text}.'))
+    for sid, est in sorted(eng.drift.moved.items()):
+        out.append(('warn', f'Sensor {sid} was moved ({drift.describe(*est[:3])}): correct it in the status at the top.'))
     if not room.ready():
         out.append(('bad', 'No area or no base line: a black field is sent (step 4).'))
     ok, text = eng.output_status()
@@ -76,6 +80,7 @@ class Performance:
         self._dark, self._out_bad = {}, 0.0
         sp = eng.spout
         self._base = {'frames': sp.frames if sp else 0, 'recreations': sp.recreations if sp else 0,
+                      'moves': dict(eng.moves), 'auto': dict(eng.auto_corrections),
                       'loop_errors': eng.loop_errors,
                       'readers': {st.sid: (rd.drops, rd.crc_bad, rd.rev_count)
                                   for st in eng.room.stations if st.port
@@ -123,6 +128,11 @@ class Performance:
                 notes.append(f'no data for {dark:.0f} s')
             if crc >= CRC_NOTE:
                 notes.append(f'{crc} CRC errors (check the cable)')
+            moves = eng.moves.get(sid, 0) - self._base['moves'].get(sid, 0)
+            if moves:
+                auto = eng.auto_corrections.get(sid, 0) - self._base['auto'].get(sid, 0)
+                notes.append(f'moved {moves}x' + (f', corrected automatically {auto}x' if auto else '')
+                             + (', not corrected' if sid in eng.drift.moved else ''))
             if notes:
                 lines.append(('bad' if drops or dark >= 1.0 else 'warn', f'Sensor {sid}: ' + ', '.join(notes) + '.'))
             else:

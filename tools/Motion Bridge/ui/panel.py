@@ -166,6 +166,8 @@ class Panel:
             self._main_button('Start performance', 'perf_btn', self._on_perf, 'perf')
             dpg.add_text('', tag='perf_time', color=DIM)
             dpg.add_group(tag='perf_lines')
+            tip(dpg.add_checkbox(label='Auto-correct moved sensors', default_value=bool(eng.s['auto_correct']),
+                                 callback=self._on_setting, user_data='auto_correct'), 'auto_correct')
             tip(dpg.add_button(label='Open log folder', callback=self._on_logs), 'logs')
             tip(dpg.add_text('', tag='spout_text', wrap=w - 30), 'spout')
             with self._advanced():

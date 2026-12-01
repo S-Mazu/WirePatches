@@ -99,17 +99,24 @@ def run_window(eng, snapshot=None, sim=0, sim_paths=(), sim_speed=None, sim_paus
             log.warning('--sim-path needs a room with area and base line; ignored')
     last_snap = None
     t_start = time.time()
+    ui_errors = 0
     while dpg.is_dearpygui_running():
-        if state.rebuild or state.room_name != eng.room.name:
-            rebuild()
-        view.frame()
-        panel.frame()
-        snap = eng.snapshot()
-        status.frame(view.sim_count, len(snap['objects']) if snap else 0)
-        if snap is not None and snap is not last_snap:
-            last_snap = snap
-            view.show(snap)
-            panel.show(snap)
+        try:
+            if state.rebuild or state.room_name != eng.room.name or view.stale():
+                rebuild()
+            view.frame()
+            panel.frame()
+            snap = eng.snapshot()
+            status.frame(view.sim_count, len(snap['objects']) if snap else 0)
+            if snap is not None and snap is not last_snap:
+                last_snap = snap
+                view.show(snap)
+                panel.show(snap)
+        except Exception:                           # a glitch in the window must never end the bridge
+            ui_errors += 1
+            if ui_errors <= 20:
+                log.exception('window frame failed (%d so far); rebuilding the window items', ui_errors)
+            state.rebuild = True
         dpg.render_dearpygui_frame()
         if snapshot and time.time() - t_start > SNAPSHOT_AFTER_S:
             dpg.output_frame_buffer(file=snapshot)

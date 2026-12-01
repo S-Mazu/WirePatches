@@ -133,6 +133,16 @@ HELP = {
             'Steps 1 to 4 are hidden and the map cannot be edited until you stop.\nStop after the show: a few '
             'lines say what stood out: sensors that dropped out or had no data, CRC errors, time the output did '
             'not reach Arena, errors. The same goes into logs/bridge.log.',
+    'correct': 'The sensor was turned or shifted since the room was measured (someone bumped into it): its live '
+               'walls lie on the measured ones only after turning and shifting them. Correct follows it: its '
+               'position in the map and its measurement turn and shift with it, without measuring again; the '
+               'walls of the venue stay where they are. Checked every few seconds, also with people in the room; '
+               'reported when two checks in a row agree. If the sensor is put back by hand, the report goes away.',
+    'auto_correct': 'A sensor that was turned or shifted is corrected without a click, as with its Correct '
+                    'button. Stricter than the report: three checks in a row must agree, and after correcting '
+                    'most of its live walls must lie on the measured ones; a moved piece of furniture does not '
+                    'pass, it stays a report with a button. Each correction shows in the status, goes into the '
+                    'log and into the summary of the performance. Saved; off by default.',
     'logs': 'Opens the folder with bridge.log (what the bridge did and what failed) and the quality logs.',
     'reset_room': 'Starts this venue over: forgets where the sensors stand, their measurements, where they look, '
                   'the area, base line, exclusions, barriers and circles. Keeps which sensor is plugged in where. '

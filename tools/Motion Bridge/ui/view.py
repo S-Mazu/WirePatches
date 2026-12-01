@@ -68,6 +68,7 @@ class RoomView:
         self.handles = {}           # tag -> (get(room) -> (x, y) m, set(room, x, y))
         self.last_set = {}          # tag -> last value given to or read from dearpygui
         self.dynamic = []           # item tags that are rebuilt with the room
+        self.built = None           # what the plot items were built for (_layout)
         self.sim_points = []        # (tag of A, tag of B) per simulated object
         self.sim_move = False       # objects walk between A and B
         self.sim_speed_mps = 1.0
@@ -157,6 +158,7 @@ class RoomView:
                 dpg.delete_item(tag)
         self.dynamic, self.handles, self.last_set = [], {}, {}
         r = self.eng.room
+        self.built = self._layout(r)
         self.handles_for_draft = self.draft.active
         locked = self.eng.performance.running                            # the setup is locked during a performance
         edit = dpg.get_value('edit_points') and not self.draft.active and not locked  # handles would take a draft's clicks
@@ -211,7 +213,21 @@ class RoomView:
                                  c, f'sensor {h["sid"]} here' if h.get('sid') else 'a sensor here')
 
     # ------------------------------------------------ every frame
+    @staticmethod
+    def _layout(r):
+        """What the plot items were built for: the room, its positions, circles and shapes."""
+        return (r.name, tuple(s.sid for s in r.stations), len(r.hints), len(r.exclusions), len(r.barriers),
+                r.has_area() and len(r.area))
+
+    def stale(self):
+        """The room changed since the plot items were built (a callback of the window runs in its own thread:
+        a venue may be loaded in the middle of a frame); then nothing is drawn until they are rebuilt."""
+        return self._layout(self.eng.room) != self.built
+
     def frame(self):
+        if self.stale():
+            self.state.rebuild = True
+            return
         if self.unlock > 0:
             self.unlock -= 1
             if self.unlock == 0:
@@ -404,6 +420,8 @@ class RoomView:
 
     def show(self, snap):
         """Live points of all positions with a sensor, what they see, and the field."""
+        if self.stale():
+            return
         self._draw_overlays(snap)
         diag = dpg.get_value('show_fg')
         px, py, fx, fy, gx, gy, ox, oy = [], [], [], [], [], [], [], []

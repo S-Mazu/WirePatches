@@ -26,6 +26,7 @@ import numpy as np
 
 import align
 import connections
+import drift
 from calibration import Calibration
 from field import Field
 from performance import Performance
@@ -90,6 +91,9 @@ class Engine(threading.Thread):
         self.check = None                   # SpoutCheck: reads the sender like Arena does
         self.loop_errors = 0
         self.performance = Performance()  # the running performance and the summary of the last one
+        self.drift = drift.Watch()          # sensors moved since their empty room was measured
+        self.moves = {}                     # sid -> moves noticed since the start (for the performance summary)
+        self.auto_corrections = {}          # sid -> moves corrected by Auto-correct since the start
         self._healed_t = 0.0
         self._minute_t, self._minute_frames = time.time(), 0   # the minute line in the log
         self._minute_revs = {}      # connection: revolutions counted at the last minute line
@@ -536,6 +540,64 @@ class Engine(threading.Thread):
             level = 'error' if 'error' in levels else ('warn' if 'warn' in levels else 'ok')
             self.notify(' '.join(texts) + (' Ctrl+Z undoes it.' if task.get('moved') else ''), level)
 
+    # ------------------------------------------------ moved sensors (drift.py)
+    def _watch_drift(self) -> None:
+        """Checks every sensor now and then for a move, in its own thread (a check takes up to a second)."""
+        while self.running:
+            try:
+                self._drift_once(time.time())
+            except Exception:
+                log.exception('moved-sensor check failed')
+            time.sleep(0.5)
+
+    def _drift_once(self, now) -> None:
+        if self.cal.task or self._align:
+            return                                  # measuring or aligning: the scans are about to change
+        with self.lock:
+            todo = [(st.sid, st.bg, self.readers.get(st.port)) for st in self.room.stations
+                    if st.port and st.bg is not None and st.bg.ok and self.drift.due(st.sid, now)]
+        for sid, bg, rd in todo:
+            if rd is None or not rd.connected:
+                continue
+            est = drift.estimate(drift.live_points(rd.latest(drift.LIVE_REVS)), bg)
+            with self.lock:
+                st = self.room.station(sid)
+                if st is None or st.bg is not bg:   # measured again meanwhile: this check is void
+                    self.drift.forget(sid)
+                    continue
+                if self.drift.update(sid, est, now):
+                    self.moves[sid] = self.moves.get(sid, 0) + 1
+                    text = drift.describe(*est[:3])
+                    log.warning('sensor %s moved: %s (%.0f %% of its live view fits after correcting, %.0f %% '
+                                'as it stands)', sid, text, est[3] * 100, est[4] * 100)
+                    if not self.s['auto_correct']:
+                        self.notify(f'Sensor {sid} was moved: {text}. Correct it in the status at the top.', 'warn')
+            if self.s['auto_correct'] and self.drift.sure(sid):
+                self.correct_sensor(sid, auto=True)
+
+    def correct_sensor(self, sid, auto=False) -> bool:
+        """Follows a moved sensor: its position and its measurement turn and shift with it. auto: done by
+        Auto-correct, not by a click."""
+        with self.lock:
+            est = self.drift.moved.get(sid)
+            st = self.room.station(sid)
+            if est is None or st is None or st.bg is None:
+                return False
+            rot, x, y = est[:3]
+            st.x, st.y, st.rot = drift.moved_pose(st, rot, x, y)
+            st.bg.dist, st.bg.noise = drift.moved_background(st.bg, rot, x, y)
+            st.bg._edges = None
+            st.bg.save()
+            self.drift.forget(sid)
+            self.room_changed()
+            if auto:
+                self.auto_corrections[sid] = self.auto_corrections.get(sid, 0) + 1
+        log.info('sensor %s corrected%s: %s; position now x %.0f, y %.0f, rotation %.2f', sid,
+                 ' automatically' if auto else '', drift.describe(rot, x, y), st.x, st.y, st.rot)
+        self.notify(f'Sensor {sid} {"was moved and corrected automatically" if auto else "corrected"} '
+                    f'({drift.describe(rot, x, y)}).', 'warn' if auto else 'ok')
+        return True
+
     def start_performance(self):
         """Checks what a performance needs and starts counting. Returns the check list [(level, text)]."""
         return self.performance.start(self)
@@ -555,6 +617,7 @@ class Engine(threading.Thread):
         self.spout = SpoutOut()
         self.check = SpoutCheck(self.spout.name)
         self.check.start()
+        threading.Thread(target=self._watch_drift, daemon=True).start()     # moved sensors, see drift.py
         self._loop_state = {'seen': {}, 'last_tick': 0.0, 'last_frame': 0.0}
         while self.running:
             try:

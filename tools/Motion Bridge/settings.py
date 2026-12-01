@@ -24,6 +24,7 @@ DEFAULTS = {
     'log_quality': False,
     'ui_scale': 1.0,
     'panel_open': True,                 # the settings column is open (closed during a performance)
+    'auto_correct': False,              # a moved sensor is corrected without a click (drift.py, stricter)
 }
 
 # Numeric settings are clamped to these ranges when set; the window's sliders use the same.

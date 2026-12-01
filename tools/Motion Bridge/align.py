@@ -35,7 +35,7 @@ CELL_MM = 50.0              # grid of the global search
 REACH_MM = 12000.0          # half size of the search grid: points farther away are ignored
 STEP_DEG = 1.0              # rotation step of the global search
 CANDIDATES = 4              # distinct candidates refined by ICP
-ICP_ITER = 60
+ICP_ITER = 150             # steps at most; a slow turn along a wall needs many (it stops when settled)
 LINK_MM = 400.0             # neighbouring scan points closer than this lie on one wall segment
 SIMPLIFY_MM = 10.0          # points this close to a straight line through their neighbours join one segment
 NEAR_MM = 50.0              # a point "fits" when another scan has a wall this close
@@ -44,6 +44,7 @@ NEAR_FIELD_MM = 1000.0      # points this close to their own sensor are left out
 MIN_FIT = 0.3               # below this share the scans have too little in common
 AMBIGUOUS = 0.9             # a different placement with this share of the best fit makes it ambiguous
 KEEP = 0.97                 # the refined current placement is kept with this share of the best fit
+TIE_FIT = 0.02              # fits this close count as equal; then the smaller distance to the walls wins
 DIFFERENT_DEG, DIFFERENT_MM = 15.0, 500.0
 
 
@@ -176,7 +177,20 @@ def _icp(moving, segs, deg, t):
         if abs(da) < 1e-3 and np.hypot(*(rm @ qc + step - qc)) < 0.1 and it > ICP_ITER // 3:
             break
     d, _ = _nearest(_rot(moving, deg) + t, segs)
-    return (deg + 180.0) % 360.0 - 180.0, float(t[0]), float(t[1]), float(np.mean(d < NEAR_MM))
+    on = d < SHARED_MM
+    residual = float(np.median(d[on])) if on.any() else float('inf')
+    return (deg + 180.0) % 360.0 - 180.0, float(t[0]), float(t[1]), float(np.mean(d < NEAR_MM)), residual
+
+
+def best_of(results):
+    """The best of ICP results (rot, x, y, fit, residual): the highest fit; fits within TIE_FIT of it count
+    as equal, and of those the one whose points lie closest to the walls wins. Why: the share within 5 cm
+    hardly tells two nearby placements apart, the distance to the walls does."""
+    results = list(results)
+    if not results:
+        return None
+    top = max(r[3] for r in results)
+    return min((r for r in results if r[3] >= top - TIE_FIT), key=lambda r: r[4])
 
 
 def far(points):
@@ -261,7 +275,7 @@ def align(moving, fixed, guess=None, region=None, cancelled=lambda: False, progr
         r = _icp(moving, segs, deg, t)
         if _inside(r, region, slack=1.2):        # refining may move it a little beyond the circle
             refined.append(r)
-    best = max(refined, key=lambda r: r[3], default=None)
+    best = best_of(refined)
     if guess is not None and _inside(guess, region) and not cancelled():
         current = _icp(moving, segs, guess[0], (guess[1], guess[2]))
         if best is None or current[3] >= KEEP * best[3]:     # kept when it fits about as well
