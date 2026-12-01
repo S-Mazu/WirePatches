@@ -15,10 +15,18 @@ and a wrong one could win.
 2. ICP (iterative closest point, to the nearest point on a segment) refines the best candidates to
    millimetres and tenths of a degree.
 
-The result says how well it fits (share of points within 5 cm of the other scans' walls) and whether
-another, clearly different placement fits nearly as well (a symmetric room): then the user should check
-by eye. The current placement (`guess`) is refined too and kept when it fits about as well as the best
-one, so aligning again never throws away a placement that was right, e.g. in a symmetric room.
+Everything within NEAR_FIELD_MM of a sensor is left out: next to the sensors stand their own stands,
+cables and the other sensors, and each sensor sees those from another side, so they can never lie on each
+other and would only pull the placement aside.
+
+A hint (`region`: a circle the user drew where the sensor stands) limits the search to placements whose
+sensor lies inside it. That rules out most wrong placements, also the mirror images in regular rooms.
+
+The result says how well it fits for the user (`shared`: share of its view that lies on walls the others
+see too; `offset_mm`: how far apart those walls are) and whether another, clearly different placement fits
+nearly as well (a symmetric room): then the user should check by eye. The current placement (`guess`) is
+refined too and kept when it fits about as well as the best one, so aligning again never throws away a
+placement that was right, e.g. in a symmetric room.
 Only numpy; the scans have about 700 to 2000 points each.
 """
 import numpy as np
@@ -31,6 +39,8 @@ ICP_ITER = 60
 LINK_MM = 400.0             # neighbouring scan points closer than this lie on one wall segment
 SIMPLIFY_MM = 10.0          # points this close to a straight line through their neighbours join one segment
 NEAR_MM = 50.0              # a point "fits" when another scan has a wall this close
+SHARED_MM = 100.0           # a point lies on a wall the others see too when it is this close to it
+NEAR_FIELD_MM = 1000.0      # points this close to their own sensor are left out (see above)
 MIN_FIT = 0.3               # below this share the scans have too little in common
 AMBIGUOUS = 0.9             # a different placement with this share of the best fit makes it ambiguous
 KEEP = 0.97                 # the refined current placement is kept with this share of the best fit
@@ -169,11 +179,19 @@ def _icp(moving, segs, deg, t):
     return (deg + 180.0) % 360.0 - 180.0, float(t[0]), float(t[1]), float(np.mean(d < NEAR_MM))
 
 
+def far(points):
+    """The points of a scan (sensor frame) without the close range around the sensor (NEAR_FIELD_MM)."""
+    p = _clean(points)
+    return p[np.hypot(p[:, 0], p[:, 1]) >= NEAR_FIELD_MM]
+
+
 class Result:
-    def __init__(self, rot, x, y, fit, ambiguous):
+    def __init__(self, rot, x, y, fit, ambiguous, shared=0.0, offset_mm=0.0):
         self.rot, self.x, self.y = rot, x, y       # pose of the position in the map (degrees, mm)
         self.fit = fit                              # share of its points within NEAR_MM of the other scans
         self.ambiguous = ambiguous                  # another placement fits nearly as well
+        self.shared = shared                        # share of its points on walls the others see too
+        self.offset_mm = offset_mm                  # median distance of those points to those walls
 
     @property
     def ok(self):
@@ -184,12 +202,18 @@ def _different(a, b):
     return abs((a[0] - b[0] + 180) % 360 - 180) > DIFFERENT_DEG or np.hypot(a[1] - b[1], a[2] - b[2]) > DIFFERENT_MM
 
 
-def align(moving, fixed, guess=None, cancelled=lambda: False, progress=lambda f: None):
+def _inside(pose, region, slack=1.0):
+    return region is None or np.hypot(pose[1] - region[0], pose[2] - region[1]) <= region[2] * slack
+
+
+def align(moving, fixed, guess=None, region=None, cancelled=lambda: False, progress=lambda f: None):
     """moving: Nx2 points of the scan to place, in its sensor frame and ordered by angle (mirrored already
     if the position is). fixed: the placed scans in the map, one Mx2 array per position, each ordered by
-    angle (a single array is one scan). guess: the current placement (rot, x, y) or None.
-    Returns a Result, or None without enough points or when cancelled."""
-    moving = _clean(moving)
+    angle (a single array is one scan), without their close range (far()). guess: the current placement
+    (rot, x, y) or None. region: (x, y, radius) in the map where the sensor stands, or None.
+    Returns a Result, or None without enough points, without a placement inside the region, or when
+    cancelled."""
+    moving = far(moving)
     moving = moving[np.hypot(moving[:, 0], moving[:, 1]) < REACH_MM]
     if isinstance(fixed, np.ndarray) and fixed.ndim == 2:
         fixed = [fixed]
@@ -203,6 +227,7 @@ def align(moving, fixed, guess=None, cancelled=lambda: False, progress=lambda f:
     n = int(2 * REACH_MM / CELL_MM)
     gf = np.fft.rfft2(_grid(f, n))
     lines = _densify([moving])
+    shift_1d = np.where(np.arange(n) < n // 2, np.arange(n), np.arange(n) - n) * CELL_MM
     cand = []
     steps = np.arange(0.0, 360.0, STEP_DEG)
     for i, deg in enumerate(steps):
@@ -212,6 +237,12 @@ def align(moving, fixed, guess=None, cancelled=lambda: False, progress=lambda f:
         r = _rot(lines, deg)
         mean = r.mean(0)                            # centred, so any shift within the grid is found
         cc = np.fft.irfft2(gf * np.conj(np.fft.rfft2(_grid(r - mean, n))), s=(n, n))
+        if region is not None:              # the sensor (shift - mean + centre) must lie in the region
+            ox = shift_1d - mean[0] + centre[0] - region[0]
+            oy = shift_1d - mean[1] + centre[1] - region[1]
+            cc = np.where(ox[:, None] ** 2 + oy[None, :] ** 2 <= region[2] ** 2, cc, -np.inf)
+            if not np.isfinite(cc.max()):
+                continue
         k = np.unravel_index(np.argmax(cc), cc.shape)
         shift = np.array([(k[j] if k[j] < n // 2 else k[j] - n) * CELL_MM for j in range(2)])
         cand.append((cc[k], deg, shift - mean + centre))     # r - mean + shift lies on fixed - centre
@@ -227,13 +258,19 @@ def align(moving, fixed, guess=None, cancelled=lambda: False, progress=lambda f:
         if cancelled():
             return None
         progress(0.7 + 0.3 * i / (len(picked) + (guess is not None)))
-        refined.append(_icp(moving, segs, deg, t))
-    refined.sort(key=lambda r: -r[3])
-    best = refined[0]
-    if guess is not None and not cancelled():
+        r = _icp(moving, segs, deg, t)
+        if _inside(r, region, slack=1.2):        # refining may move it a little beyond the circle
+            refined.append(r)
+    best = max(refined, key=lambda r: r[3], default=None)
+    if guess is not None and _inside(guess, region) and not cancelled():
         current = _icp(moving, segs, guess[0], (guess[1], guess[2]))
-        if current[3] >= KEEP * best[3]:
+        if best is None or current[3] >= KEEP * best[3]:     # kept when it fits about as well
             best = current
             refined.append(current)
+    if best is None:
+        return None
     ambiguous = any(r[3] >= AMBIGUOUS * best[3] and _different(r, best) for r in refined)
-    return Result(best[0], best[1], best[2], best[3], ambiguous)
+    d, _ = _nearest(_rot(moving, best[0]) + (best[1], best[2]), segs)
+    on = d < SHARED_MM
+    return Result(best[0], best[1], best[2], best[3], ambiguous, float(on.mean()),
+                  float(np.median(d[on])) if on.any() else 0.0)

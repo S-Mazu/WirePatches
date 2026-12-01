@@ -10,6 +10,7 @@ import time
 import dearpygui.dearpygui as dpg
 import numpy as np
 
+import connections
 from field import Grid
 from simpath import path_position
 from visibility import seen
@@ -26,10 +27,18 @@ SIM_AHEAD_MM = 1500.0       # a new simulated object is put this far into the ar
 SIM_PATH_MM = 2000.0        # its second point B lies this far to the right of A, along the base line
 CLICK_PX = 5                # press and release closer than this is a click, not a drag
 PICK_PX = 14                # a double click this close to a corner or an edge (screen pixels) edits it
+SENSOR_PX = 30              # the mouse this close to a sensor (screen pixels) names it; a click shows it alone
 OVERLAY_PX = 240            # resolution of the seen and field images over the visible part of the map
 SEEN_RGBA = (0.55, 0.75, 1.0, 0.16)     # tint of what the sensors see; shadows stay dark
 FIELD_ALPHA = 0.8           # opacity of the field image where a cell is fully taken or moving
 SCAN_GAP_MM, SCAN_GAP_SHARE = 200.0, 0.035  # the room line breaks where neighbouring scan points lie further apart
+HINT_C = (200, 200, 210)    # a circle where a sensor stands, not yet known which
+
+
+def circle(x, y, r, n=48):
+    """Outline of a circle in metres from map millimetres."""
+    a = np.linspace(0.0, 2.0 * np.pi, n + 1)
+    return [list((x + r * np.cos(a)) / 1000.0), list((y + r * np.sin(a)) / 1000.0)]
 
 
 def scan_line(mx, my, sx, sy):
@@ -99,6 +108,10 @@ class RoomView:
                 dpg.add_scatter_series([], [], tag='s_sim')
         dpg.add_plot_annotation(tag='ann_output', parent='plot', default_value=(0.0, 0.0), label='',
                                 offset=(10, 10), color=(200, 40, 40, 255), clamped=True, show=False)
+        dpg.add_plot_annotation(tag='ann_hover', parent='plot', default_value=(0.0, 0.0), label='',
+                                offset=(16, 16), color=(40, 40, 50, 235), show=False)
+        dpg.add_plot_annotation(tag='ann_solo', parent='plot', default_value=(0.0, 0.0), label='',
+                                offset=(10, 34), color=(60, 60, 75, 255), clamped=True, show=False)
         dpg.add_plot_annotation(tag='ann_left', parent='plot', default_value=(0.0, 0.0), label='0',
                                 offset=(-12, 12), color=BASE_C + (255,), show=False)
         for tag, color, size in [('s_out', OUT_C, 1.5), ('s_pts', SCAN_C, 1.5), ('s_fg', FG_C, 2.5),
@@ -175,7 +188,7 @@ class RoomView:
                              lambda room, sid=st.sid: (room.station(sid).x / 1000.0, room.station(sid).y / 1000.0),
                              lambda room, x, y, sid=st.sid: (setattr(room.station(sid), 'x', x * 1000.0),
                                                              setattr(room.station(sid), 'y', y * 1000.0)),
-                             c, st.sid + (' (sensor)' if st.port else ''), select=st.sid)
+                             c, st.sid, select=st.sid)
             if st.fan_span < 360.0:
                 self._add_handle(f'h_fan_{st.sid}',
                                  lambda room, sid=st.sid: self._m(room.station(sid).fan_handle(FAN_HANDLE_MM)),
@@ -184,6 +197,13 @@ class RoomView:
         if r.ref:
             self._add_handle('h_ref', lambda room: self._m(room.ref),
                              lambda room, x, y: setattr(room, 'ref', [x * 1000.0, y * 1000.0]), REF_C, 'ref')
+        for i, h in enumerate(r.hints):
+            c = station_color(r, h['sid']) if r.station(h.get('sid')) else HINT_C
+            self._add_series(f'hint_{i}', 'line', c, 1.5)
+            if edit:
+                self._add_handle(f'h_hint_{i}', lambda room, i=i: self._m((room.hints[i]['x'], room.hints[i]['y'])),
+                                 lambda room, x, y, i=i: room.hints[i].update(x=x * 1000.0, y=y * 1000.0),
+                                 c, f'sensor {h["sid"]} here' if h.get('sid') else 'a sensor here')
 
     # ------------------------------------------------ every frame
     def frame(self):
@@ -203,6 +223,45 @@ class RoomView:
         self._draw_draft()
         self._move_sim()
         self._draw_output_warning()
+        self._draw_hover()
+
+    # ------------------------------------------------ sensors under the mouse, one sensor alone
+    def _sensor_at(self, px, py):
+        """The position whose sensor is within SENSOR_PX of the plot point (metres), or None."""
+        (x0, x1), w = dpg.get_axis_limits('xaxis'), max(dpg.get_item_rect_size('plot')[0], 1.0)
+        pick = SENSOR_PX * (x1 - x0) / w
+        best = min(self.eng.room.stations, key=lambda s: math.hypot(s.x / 1000.0 - px, s.y / 1000.0 - py),
+                   default=None)
+        if best is not None and math.hypot(best.x / 1000.0 - px, best.y / 1000.0 - py) <= pick:
+            return best
+        return None
+
+    def describe(self, st):
+        """'A: STL-27L on USB 1-3 (COM19), reference' for the label under the mouse."""
+        rd = self.eng.readers.get(st.port) if st.port else None
+        where = connections.describe(st.port, rd.device if rd and rd.connected else 'not connected') if st.port else 'no sensor'
+        extra = ', reference' if st.sid == self.eng.room.primary_sid() else ''
+        return f'{st.sid}: {st.model or "sensor"} on {where}{extra}' if st.port else f'{st.sid}: {where}{extra}'
+
+    def _draw_hover(self):
+        st = self._sensor_at(*dpg.get_plot_mouse_pos()) if self._over_plot() else None
+        if st is None:
+            dpg.configure_item('ann_hover', show=False)
+        else:
+            dpg.configure_item('ann_hover', default_value=(st.x / 1000.0, st.y / 1000.0), label=self.describe(st),
+                               show=True)
+        solo = self.eng.room.station(self.state.solo)
+        if solo is None:
+            self.state.solo = None
+            dpg.configure_item('ann_solo', show=False)
+        else:
+            x0, _ = dpg.get_axis_limits('xaxis')
+            _, y1 = dpg.get_axis_limits('yaxis')
+            dpg.configure_item('ann_solo', default_value=(x0, y1), show=True,
+                               label=f'Only {solo.sid} shown: click an empty spot to show all')
+
+    def _shown(self, sid):
+        return self.state.solo is None or sid == self.state.solo
 
     def _draw_output_warning(self):
         """A red line in the top left corner of the map when the output is not reaching receivers, so it is seen
@@ -268,10 +327,12 @@ class RoomView:
         cur = self.state.selected(self.eng)
         all_scans = dpg.get_value('show_scans')
         for st in r.stations:
+            shown = self._shown(st.sid)
             if dpg.does_item_exist(f'scan_{st.sid}'):
-                dpg.set_value(f'scan_{st.sid}', self._scan_lines(r, st) if all_scans or st.sid == cur.sid else [[], []])
+                dpg.set_value(f'scan_{st.sid}', self._scan_lines(r, st) if shown and (all_scans or st.sid == cur.sid)
+                              else [[], []])
             fx, fy = st.fan_outline(FAN_HANDLE_MM if st.fan_span < 360.0 else FAN_RING_MM)
-            dpg.set_value(f'fan_{st.sid}', [[v / 1000.0 for v in fx], [v / 1000.0 for v in fy]])
+            dpg.set_value(f'fan_{st.sid}', [[v / 1000.0 for v in fx], [v / 1000.0 for v in fy]] if shown else [[], []])
             hx, hy = st.to_map(np.array([0.0, 0.0]), np.array([0.0, HEAD_MM]))
             dpg.set_value(f'head_{st.sid}', [list(hx / 1000.0), list(hy / 1000.0)])
         if r.has_area() and dpg.does_item_exist('l_area'):
@@ -284,6 +345,9 @@ class RoomView:
             if dpg.does_item_exist(f'excl_{i}'):
                 pts = e + e[:1]
                 dpg.set_value(f'excl_{i}', [[p[0] / 1000.0 for p in pts], [p[1] / 1000.0 for p in pts]])
+        for i, h in enumerate(r.hints):
+            if dpg.does_item_exist(f'hint_{i}'):
+                dpg.set_value(f'hint_{i}', circle(h['x'], h['y'], h['r']))
         for i, b in enumerate(r.barriers):
             if dpg.does_item_exist(f'bar_{i}'):
                 dpg.set_value(f'bar_{i}', [[b[0][0] / 1000.0, b[1][0] / 1000.0], [b[0][1] / 1000.0, b[1][1] / 1000.0]])
@@ -312,6 +376,11 @@ class RoomView:
                 pts = pts + [[mp[0] * 1000.0, mp[1] * 1000.0]]
             dpg.set_value('l_draft', [[p[0] / 1000.0 for p in pts], [p[1] / 1000.0 for p in pts]])
             dpg.set_value('s_draft', [[p[0] / 1000.0 for p in d], [p[1] / 1000.0 for p in d]])
+        elif self.draft.mode == 'hint' and d and dpg.is_item_hovered('plot'):
+            mp = dpg.get_plot_mouse_pos()                   # the circle follows the mouse until the second click
+            dpg.set_value('l_draft', circle(d[0][0], d[0][1], math.hypot(mp[0] * 1000.0 - d[0][0],
+                                                                         mp[1] * 1000.0 - d[0][1])))
+            dpg.set_value('s_draft', [[d[0][0] / 1000.0], [d[0][1] / 1000.0]])
         elif self.draft.active and d:
             dpg.set_value('l_draft', [[d[0][0] / 1000.0], [d[0][1] / 1000.0]])
             dpg.set_value('s_draft', [[p[0] / 1000.0 for p in d], [p[1] / 1000.0 for p in d]])
@@ -324,7 +393,9 @@ class RoomView:
         self._draw_overlays(snap)
         diag = dpg.get_value('show_fg')
         px, py, fx, fy, gx, gy, ox, oy = [], [], [], [], [], [], [], []
-        for v in snap['views'].values():
+        for sid, v in snap['views'].items():
+            if not self._shown(sid):
+                continue
             ok = v['valid']
             a = ok & ~v['fg'] & v['keep']           # background that counts: grey
             b = ok & v['fg'] & v['keep']            # foreground that counts: red (diagnosis)
@@ -358,7 +429,7 @@ class RoomView:
         gx, gy = np.meshgrid(xs, ys[::-1])              # texture row 0 is the top of the image
         room = self.eng.room
 
-        reaches = {sid: v['reach'] for sid, v in snap['views'].items() if 'reach' in v}
+        reaches = {sid: v['reach'] for sid, v in snap['views'].items() if 'reach' in v and self._shown(sid)}
         if dpg.get_value('show_seen') and reaches:
             mask = np.zeros(gx.shape, bool)
             for sid, r in reaches.items():
@@ -389,9 +460,18 @@ class RoomView:
             dpg.configure_item('field_img', bounds_min=(0.0, 0.0), bounds_max=(0.0, 0.0))
 
     # ------------------------------------------------ mouse
+    @staticmethod
+    def _over_plot():
+        """The mouse is over the plot area, also over a drag handle (a handle takes the plot's hover)."""
+        if not dpg.is_item_shown('plot'):
+            return False
+        (x0, y0), (w, h) = dpg.get_item_rect_min('plot'), dpg.get_item_rect_size('plot')
+        mx, my = dpg.get_mouse_pos(local=False)
+        return x0 <= mx < x0 + w and y0 <= my < y0 + h
+
     def on_press(self):
         self.before = self.eng.shapes()             # also on a drag handle, which takes the plot's hover
-        if dpg.is_item_hovered('plot'):
+        if self._over_plot():
             self.press = (dpg.get_mouse_pos(local=False), dpg.get_plot_mouse_pos())
         else:
             self.press = None
@@ -400,13 +480,20 @@ class RoomView:
         self.check_undo = True                      # a drag may have changed a shape: compared next frame
         pr = self.press
         self.press = None
-        if pr is None or not dpg.is_item_hovered('plot'):
+        if pr is None or not self._over_plot():
             return
         m = dpg.get_mouse_pos(local=False)
         if math.hypot(m[0] - pr[0][0], m[1] - pr[0][1]) < CLICK_PX:
             x_m, y_m = pr[1]
-            if self.draft.click(x_m * 1000.0, y_m * 1000.0):
-                self.finish()
+            if self.draft.active:
+                if self.draft.click(x_m * 1000.0, y_m * 1000.0):
+                    self.finish()
+                return
+            st = self._sensor_at(x_m, y_m)             # a click on a sensor shows it alone, elsewhere all again
+            if st is not None:
+                self.state.sel, self.state.solo = st.sid, st.sid
+            else:
+                self.state.solo = None
 
     def on_double_click(self):
         """Double click on a corner of the area or an exclusion deletes it; on an edge adds a corner there."""

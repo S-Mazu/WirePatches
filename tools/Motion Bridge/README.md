@@ -2,7 +2,7 @@
 
 Motion Bridge is a tool: it reads a 2D lidar (LDROBOT STL-27L or STL-19P) and sends patches a Spout texture, 30 times per second, that says where in a defined area something is and where something moves. In Arena the texture is a clip, and a patch sits on that clip as a clip effect.
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 
 ## Purpose
 
@@ -27,7 +27,7 @@ Patches using it: [Motion Bridge - Autumn Wind](../../effects/Motion%20Bridge%20
 
 Foreground blobs are also merged into *objects* (`scene.py`) for the window (*Foreground points*). Patches do not get them; a tracker in fixed slots was tried and dropped, it is the wrong model for dancing.
 
-## Status (2026-11-30)
+## Status (2026-12-01)
 
 Second sensor model, STL-19P, tested on the show machine on 2026-11-30 (sensors on the desk, not mounted in a room):
 - Wiring checked against the datasheets (see Hardware) and by tracing the wires on a photo; then both sensors ran, one after the other, on the same CP2102 adapter with the same cable.
@@ -38,7 +38,9 @@ Second sensor model, STL-19P, tested on the show machine on 2026-11-30 (sensors 
 - Both sensors at the same time, each on its own adapter, 20 cm apart at the same height, facing the same way: 30 s each alone and together. Together nothing changed: 0 CRC errors, the same turns/s, valid share and noise per direction; stray points 1.13 % vs 1.09 % (STL-19P) and 0.60 % vs 0.43 % (STL-27L), within the scatter between runs.
 - Sensor identity: both adapters report the same serial number (`0001`), and Windows numbers them in the order they are plugged in. Replugged in reverse order, the STL-27L moved from COM20 to COM19 and the STL-19P from COM19 to COM21; each position kept its sensor (it holds the USB socket), the room file was not touched and no model warning came. An older room with COM numbers was converted on loading (`position A: COM19 is now held as usb@1-3`).
 - Two sensors in one room (about 0.95 m apart, the most the USB cables allowed): both learned the empty room at once (98 % coverage, 3 mm noise each). *Align automatically* placed B from three wrong starting points, and from the window, at the same spot (x 0.67 m, y 0.65 m, -115.8°) in about 6 s; 73 % of B's wall points lie within 5 cm of A's, the rest is room only B sees. Walk test, 60 s: where both sensors saw the body, their two centres lay 81 mm apart (median, 90 % below 134 mm: each sees another side of the body) and always merged into one object; in 72 turns only B saw it (shadow of A).
-- Not tested yet: a long run with both sensors, Arena with both sensors, the STL-19P alone in a walk test.
+- Alignment check with the scans of 2026-11-30 (two sensors about 1 m apart): walls both sensors see lie 1 to 3 cm apart (median 1.3 cm at 3 to 5 m); the 65 % "fit" shown then mixed in room only one sensor sees and the clutter right next to the sensors (stands, cables, the other sensor), which each sensor sees from another side (median 8 cm apart at under 1 m). Now the 1 m around each sensor is left out and the message says what matters: 81 % of B's view shared, shared walls 1.1 cm apart. A circle drawn at the wrong place is refused (10 % fit) instead of placing the sensor wrongly.
+- Setup along the work at a venue (2026-12-01, show machine, people moving in the room, so nothing was measured): the sensors were detected at start, one step open at a time, hover names a sensor, a click shows it alone with its shadows, Fireflies in Arena on the floor with *Show Field* received the field of both sensors.
+- Not tested yet: measuring with the new steps in an empty room, *Reset* and *Delete* from the window (covered by unit tests), a long run with both sensors.
 
 Output watch (#139), tested on the show machine on 2026-11-22 with the live sensor and Arena:
 - On 2026-11-22 the output once stopped without a trace: the process ran, Arena got a black texture, the window showed frames sent and the log was empty. The cause is not known yet.
@@ -137,11 +139,11 @@ Connector: ZH 1.5 mm, 4 pins, the same on both. Seen from the front of the conne
 | `visibility.py` | What each position sees (up to the first point of each ray, barriers, fan) and which field cells are seen |
 | `spout_out.py` | Spout sender around SpoutGL; counts only frames really sent, can recreate the sender; without SpoutGL the bridge runs and says so |
 | `spout_check.py` | Reads the bridge's own sender like Arena once per second and checks that the status band changes |
-| `port_scan.py` | *Find and assign sensors*: lists the serial ports with their description and finds the ones that deliver lidar packets, with the model |
+| `port_scan.py` | *Detect sensors*: lists the serial ports with their description and finds the ones that deliver lidar packets, with the model |
 | `calibration.py` | Guided measurement with countdown and tones: learn the empty room |
 | `quality.py` | Scan quality statistics and the optional CSV log |
-| `align.py` | *Align automatically*: places a position by matching its empty-room scan against the others' walls (scans as line segments; search over all turns by FFT, then ICP to the nearest wall), with the share of points that fit; keeps the current placement when it fits as well |
-| `room.py` | Room map: sensor positions, fans, area with base line and corner editing, field rectangle, exclusions, barriers, reference snap, saving, conversion of older room files |
+| `align.py` | Alignment: places a position by matching its empty-room scan against the others' walls (scans as line segments, without the 1 m around each sensor; search over all turns by FFT, inside a circle if one is drawn, then ICP to the nearest wall); says how much of its view is shared and how far apart the shared walls are; keeps the current placement when it fits as well |
+| `room.py` | Room map: sensor positions, reference position, circles where sensors stand, fans, area with base line and corner editing, field rectangle, exclusions, barriers, reference snap, saving, conversion of older room files |
 | `scene.py` | Empty-room background (with the edge reference against flicker), foreground points, blobs, objects |
 | `lidar.py` | Serial reader for the STL-27L and STL-19P (model by baud rate, packets, CRC, revolutions, reconnect) |
 | `requirements.txt` | Python packages with versions |
@@ -167,33 +169,25 @@ Created at runtime and not committed: `.venv/`, `settings.json` (detection and f
 .venv\Scripts\python.exe bridge.py
 ```
 
-The window shows the room map on the left and the settings column on the right. The thin strip between them (or F2) closes the column: during the performance the map fills the window, the bridge keeps sending. The column is grouped in the order of the setup (steps 1 to 6), then *View*, *Simulation* and *Advanced detection*; each section says in one line what it is for, and every control explains itself when you hover over it; `(?) the view` explains the picture. F11 or the button switches fullscreen; the mouse wheel zooms the view, right-drag pans it, left-drag moves handles.
+The window shows the room map on the left and the settings column on the right. The thin strip between them (or F2) closes the column: during the performance the map fills the window, the bridge keeps sending. The column follows the work at a venue in five steps; only one step is open at a time. A step that is one action has a wide blue main button; what a step rarely needs is folded under *Advanced* in it. Below the steps, *Advanced and tests* holds the view options, the simulation and the detection settings. Every control explains itself when you hover over it; `(?) the view` explains the picture. F11 or the button switches fullscreen; the mouse wheel zooms the map, right-drag pans it, left-drag moves handles.
 
-1. **Room**: pick a room or create one per venue. Everything below is saved in it.
-2. **Sensors**:
-   - Click *Find and assign sensors*. The bridge listens half a second on every serial port (it only reads; nothing is sent to any device) and gives every sensor found that no position holds yet a position of its own: first a position that has neither a sensor nor a scan (as in a new room), else a new one. Positions that keep the scan of an earlier place are left alone. The text below the button lists each sensor with its position, model and USB socket, e.g. `B: STL-19P on USB 1-1.2 (COM19)`. *Show all ports* lists every port with its Windows description.
-   - A position remembers the USB socket its adapter is plugged into, not the COM number: Windows may give other numbers after replugging, but as long as each adapter goes back into the same socket, each position keeps its sensor.
-3. **Positions**:
-   - *Learn empty room (all sensors)*: set the countdown, click, leave the scan planes of all sensors before the first tone and stay out until the second tone. All sensors measure at once. A sensor that delivers nothing is left out and named in the message.
-   - Afterwards the positions are aligned with each other by themselves (see *Align automatically* below); a position that already fits keeps its place.
-   - The sensor of the selected position: *Sensor* (choose another one when the sensors were put at other places, or `none` for a place where a sensor stood; its scan is kept).
-   - One sensor measured from several places: put the sensor there, click *Sensor moved: new position* and learn the empty room again. The new position takes over the sensor; the old one keeps its scan.
-   - *Align automatically* aligns the selected position again, e.g. after moving it by hand. After a few seconds its walls lie on those of the other positions; the message says how many of its points fit (and warns when the room is so regular that another placement fits almost as well: then check by eye). Ctrl+Z undoes it. By hand: drag the coloured square, set *Rotation* (buttons for fine steps).
-   - With a reference object (a free-standing pole or tube, 10 cm or more, standing in the room while each position learns): *Place marker* and click it in an aligned scan, select the other position, *Snap position to marker*, tick *Turn around reference* and turn until the walls match. Afterwards remove the object and learn the empty room of the live position again.
-   - *Fan*: how wide this position looks (360 = all around); point it with the round handle in the view. Tick *Mirrored* if the map shows the room mirrored.
-4. **Area and base line** (done once per venue, before the show):
-   - *Draw area*: click the corners, then *Finish* or click the first corner. The edge from the first to the second corner becomes the base line.
-   - *Choose base line*: click another edge of the area. The white line is the base line, `0` marks its left end (seen from the area), the arrow points into the area; the thin grey outline is the texture rectangle.
-   - Edit afterwards in the view: drag a corner (*Move corners* on), double-click an edge to add a corner, double-click a corner to delete it. *Undo* or Ctrl+Z takes back each change to the shapes.
-   - Without area and base line, a black field is sent. The status line says what is missing, and gives the field size, the cell size and the texture size.
-   - After changing the area or the cell size, reload the Spout clip in Arena (Usage, "In Arena", step 2): the texture has a new size.
-5. **Exclusions and barriers** (optional):
-   - *Draw exclusion*: nothing inside counts.
-   - *Draw barrier*: two clicks; sensors do not look through it.
-   - Esc cancels drawing. Each shape can be removed in the list. Exclusion corners are added, deleted and dragged like the area's.
-6. **Field**: the texture as it is sent, cell size and motion settings (see Configuration). *Advanced detection* fine-tunes detection for the room.
-7. **Shadows**: *Show what the sensors see* (View) tints, live, what each position with a sensor sees. Everything that stays dark is shadow: behind people and objects, behind barriers, outside the fans. Walk through the area and watch where your shadow falls; where shadows matter, a further sensor position helps (step 3). The blue channel of the texture preview (*Field*) shows the same per cell.
-8. **Check**: the status lines should be green (yellow = keep an eye on it, red = act); hover over a line to see what it means and which values are good. The view shows the measured room as solid lines, the live scan as dots and the field as it is sent: red = occupied, green = moving, yellow = both. *Field* shows the texture as it is sent, enlarged, base line at the bottom. *Foreground points* (View) shows the single foreground points and objects instead, for diagnosis. *Output (Spout)* shows the sender name, the texture size and the frame rate.
+In the map, the mouse over a sensor names it (`A: STL-27L on USB 1-3 (COM19), reference`). A click on a sensor selects it and shows it alone: only its scan, its live points and what it sees, so you can judge where it stands and what it cannot see. A click on an empty spot shows all again.
+
+1. **Sensors**: the bridge detects the sensors when it starts; *Detect sensors* does it again, e.g. after plugging one in. It listens half a second on every serial port (it only reads; nothing is sent to any device) and gives every sensor found that no position holds yet a position of its own: first a position that has neither a sensor nor a scan (as in a new venue), else a new one. The text below lists each sensor with its position, model and USB socket, e.g. `B: STL-19P on USB 1-1.2 (COM22)`. A position remembers the USB socket of its adapter, not the COM number: as long as each adapter goes back into the same socket, each position keeps its sensor. *Advanced*: *Show all ports*, the sensor of the selected position (change it when the sensors were put at other places, or `none` for a place where a sensor stood), the quality log.
+2. **Venue**: pick a venue or create one (*New venue* takes over the sensors). *Reset this venue* starts it over: it forgets where the sensors stand, their measurements, where they look, the area, base line, exclusions, barriers and circles, and keeps which sensor is plugged in where. *Delete this venue* removes it. Both ask for a second click.
+3. **Measure room**: set the countdown, click *Measure room, then leave it*, leave the scan planes of all sensors before the first tone and stay out until the second tone. All sensors measure at once; then they are aligned with each other by themselves. One line per sensor says when it was measured and how well it fits, e.g. `B: measured 30.11. 20:35, aligned, 81 % of its view shared, walls 1.1 cm apart`. A sensor that delivers nothing is left out and named.
+   - *Mark where a sensor stands (optional)*: click where another sensor stands and click again at the edge of a circle around it (roughly is enough). The sensor is then searched for only inside the circle, which rules out most wrong placements, also the mirror images of a very regular room. Which sensor stands there is found out by the alignment; it can also be chosen in the list. Circles can be drawn before or after measuring.
+   - *Advanced*: the positions; *Reference* (the position the others are aligned to; it never moves; default A); *Align again* (aligns the selected position's measurement with the others again, e.g. after moving it by hand; it does not follow a sensor that was moved in the room: measure again); the position by hand (X, Y, *Rotation*, fine steps, *Mirrored*); a reference object (*Place marker*, *Snap position to marker*, *Turn around reference*); *Sensor moved: new position* (one sensor measured from several places) and *Remove position*.
+4. **Set up room**:
+   - a) Where each sensor looks: click it in the map, set its *Fan* (360 = all around) and point it with the round handle in the map.
+   - b) *Draw area*: click the corners, then *Finish* or click the first corner. The edge from the first to the second corner becomes the base line.
+   - c) *Choose base line*: click another edge of the area. The white line is the base line, `0` marks its left end (seen from the area), the arrow points into the area; the thin grey outline is the texture rectangle.
+   - Edit afterwards in the map: drag a corner, double-click an edge to add a corner, double-click a corner to delete it. *Undo* or Ctrl+Z takes back each change.
+   - Without area and base line, a black field is sent; the status says what is missing. After changing the area or the cell size, reload the Spout clip in Arena (Usage, "In Arena", step 2): the texture has a new size.
+   - *Advanced*: *Remove area*, *Move corners*, exclusions (nothing inside counts) and barriers (sensors do not look through them), each removable in the list; cell size and motion settings (see Configuration).
+5. **Performance**: what goes to Arena: the output state and the texture as it is sent, enlarged, base line at the bottom. (Start and stop of a performance with a check list and a summary are planned.)
+
+**Check**: the status lines at the top should be green (yellow = keep an eye on it, red = act); hover over a line to see what it means and which values are good. They also say per position what is missing (`Position B: no sensor. Step 1: Detect sensors`, `Empty room not learned at B. Step 3: Measure room`). The map shows the measured room as solid lines, the live scan as dots and the field as it is sent: red = occupied, green = moving, yellow = both; with *Show what the sensors see* (on by default) everything that stays dark is shadow: behind people and objects, behind barriers, outside the fans.
 
 **Simulation**: *Add object* creates a yellow point in the view that you drag with the mouse. It counts like real foreground and appears in the field, also without a sensor, so patches can be developed and checked anywhere.
 
@@ -263,21 +257,22 @@ The interface to the patches is one Spout texture. This is the contract; patches
 All settings are made in the window. Detection and field settings are saved in `settings.json`, the room in `rooms/<name>/`:
 
 - Countdown (default 10 s): time between a click and the measurement.
-- Room: positions, rotation, fan, area with base line, exclusions, barriers, reference: see Usage.
+- Venue: positions, rotation, fan, area with base line, exclusions, barriers, reference marker, reference position, circles: see Usage.
 - *Field*: Cell size (100 mm), Motion fade (0.5 s), Motion threshold (0.3, recommended). *Reset to recommended* restores them.
-- Advanced detection, with tooltips: Tolerance (150 mm), Blob gap (250 mm), Min points (6), Merge distance (450 mm). *Reset to defaults* restores them.
-- *Sensors*: *Find and assign sensors*, *Show all ports*; quality log (off). *Positions*: the sensor of each position (its USB socket, shown with its current COM port, e.g. `STL-27L on USB 1-3 (COM21)`). *View*: UI scale (1.0). The settings column remembers whether it was open.
+- *Advanced and tests*, *Detection*, with tooltips: Tolerance (150 mm), Blob gap (250 mm), Min points (6), Merge distance (450 mm). *Reset to defaults* restores them.
+- *Sensors*: *Detect sensors* (also at start), *Advanced*: *Show all ports*, the sensor of each position (its USB socket, shown with its current COM port, e.g. `STL-27L on USB 1-3 (COM21)`), quality log (off). *Measure room*: the reference position and the circles where sensors stand are saved with the venue. *View*: UI scale (1.0). The settings column remembers whether it was open.
 
 ## Troubleshooting
 
 - Anything odd: read `logs/bridge.log`; it says which room and readers were started and what failed.
 - Sensor not connected, no COM port: CP210x driver missing or USB cable. With a port but no data: check the wiring above; the motor must spin audibly. The log says which model the reader found on the port, or that it gets no lidar data at any baud rate.
-- Status says `expected STL-19P` (or the other model): the adapters were plugged into other USB sockets, so a position reads the other sensor. Plug them back into their sockets, or choose the sensor of each position again (step 3, *Sensor*). `USB 1-3 (not plugged in)`: nothing is plugged into the socket the position remembers.
-- Status says `Position B: no sensor`: *Find and assign sensors* (step 2), or remove the position. `Empty room not learned at B`: *Learn empty room* (step 3).
-- Which port is it? *Find and assign sensors* (step 2). It finds nothing: no power, the motor does not spin, or another program holds the port (it then shows as an error in `logs/bridge.log`, `port scan:` lines).
+- Status says `expected STL-19P` (or the other model): the adapters were plugged into other USB sockets, so a position reads the other sensor. Plug them back into their sockets, or choose the sensor of each position again (step 1, *Advanced*). `USB 1-3 (not plugged in)`: nothing is plugged into the socket the position remembers.
+- Status says `Position B: no sensor`: *Detect sensors* (step 1), or remove the position. `Empty room not learned at B`: *Measure room* (step 3).
+- Which port is it? *Detect sensors* (step 1). It finds nothing: no power, the motor does not spin, or another program holds the port (it then shows as an error in `logs/bridge.log`, `port scan:` lines).
 - Walls or furniture show up in the field: learn the empty room again, or raise *Tolerance*.
 - One body gives two rings: raise *Merge distance*. With two positions: align them better (*Align automatically*).
-- *Align automatically* says the scans have too little in common: the positions see too few of the same walls; learn the empty room again with the room clear, or align by hand.
+- The alignment says a position has too little in common with the others (or nothing fits inside its circle): the positions see too few of the same walls, or the circle is wrong; measure again with the room clear, move the circle, or align by hand.
+- A sensor was moved or turned in the room: measure the room again (step 3). *Align again* only aligns the stored measurements; following a moved sensor from the live scan is planned.
 - The field appears in the wrong place or mirrored in the patch: check the base line (*Choose base line*; the `0` marks column 0) and *Mirrored* of the position; the patch turns the field as it needs.
 - *Output* is red: SpoutGL is not installed (`pip install SpoutGL` in the venv) or the sender failed; the log says which.
 - *Output STOPPED* or *Output NOT READABLE* (also as a red line in the map): the bridge makes no frames, cannot send them, or its own check cannot read them. It recreates the sender by itself; `logs/bridge.log` says when it began and what happened (minute lines, tracebacks). If it stays red, restart the bridge and report the log.
@@ -291,6 +286,7 @@ See [open issues for this tool](https://github.com/S-Mazu/WirePatches/issues?q=i
 
 ## Changelog
 
+- 2026-12-01: The window follows the work at a venue: 1 Sensors (detected at start; *Detect sensors*), 2 Venue (*Reset this venue*, *Delete this venue*, both with a second click), 3 Measure room, 4 Set up room (a) fans, b) area, c) base line), 5 Performance (output); one step open at a time, a main button where a step is one action, the rest under *Advanced*; view, simulation and detection under *Advanced and tests*. In the map the mouse over a sensor names it and a click shows it alone. Alignment: the 1 m around each sensor is left out, the message says how much is shared and how far apart the shared walls are, circles where sensors stand limit the search, and a reference position never moves.
 - 2026-11-30: Setting up several sensors in fewer steps: *Find and assign sensors* gives each sensor found its own position; *Learn empty room* measures with all sensors at once and then aligns the positions by itself; the sensor of a position is chosen in its controls (*Sensor is at selected position*, *Release* and *New position for another sensor* are gone); *New room* takes over every sensor; the status says per position what is missing. *Align automatically* measures against the other scans' walls (line segments) instead of single points, so sparse walls seen at a flat angle no longer favour a wrong placement, and keeps the current placement when it fits as well (symmetric rooms). Tested on the show machine with both sensors: find and assign, learning at once, alignment (B 65 % fit, A unchanged on aligning again). Fitting, edge smoothing and the transition from motion to stillness are still to be improved.
 - 2026-11-30: Two sensors in one room: *New position for another sensor* adds a position without moving the sensor; *Align automatically* places a position from its empty-room scan (`align.py`), undoable with Ctrl+Z; the minute line in the log counts each sensor; messages can be yellow (warnings). Tested on the show machine with the STL-27L and the STL-19P (see Status).
 - 2026-11-30: Sensor identity: a position holds the USB socket of its sensor's adapter (`connections.py`), not the COM number, so replugging with swapped COM numbers no longer swaps the sensors, for any number of sensors, also of one model. Older rooms are converted on loading. Each position remembers its sensor's model; if another model arrives on its socket, the status and the log warn once. The status shows one line per sensor with model, socket and COM port. Tested on the show machine with both sensors and swapped COM numbers; two sensors side by side do not disturb each other (see Status).

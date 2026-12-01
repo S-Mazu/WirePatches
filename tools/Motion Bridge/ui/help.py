@@ -5,7 +5,7 @@ import dearpygui.dearpygui as dpg
 HELP = {
     'room': 'A room holds everything measured and drawn for one venue: sensor positions, their scans, '
             'area with its base line, exclusions and barriers. Switch rooms here; each is kept in rooms/<name>/.',
-    'new_room': 'Creates an empty room with one position. The connected sensor moves into it.',
+    'new_room': 'Creates a new venue with one position per sensor; the sensors move into it.',
     'positions': 'Each position is a place where a sensor stands (marked "sensor") or stood (its scan of the '
                  'empty room is kept, "no sensor"). All positions with a sensor deliver live data at the same '
                  'time.\nClick a position to select it; its controls are below. In the view, drag the coloured '
@@ -21,14 +21,22 @@ HELP = {
                  'renumbers the ports after replugging. Another position holding the same sensor gives it up.',
     'moved': 'One sensor measured from several places: you moved the sensor to another place. Creates a new '
              'position that takes over its sensor, placed 1 m next to the current one; the old position keeps '
-             'its scan. Then Learn empty room.',
+             'its scan. Then Measure room.',
     'remove_pos': 'Deletes the selected position and its scan.',
+    'hint': 'Optional help for the alignment: click where another sensor stands and click again at the edge of '
+            'a circle around it (roughly is enough). The sensor is then searched for only inside the circle, '
+            'which rules out most wrong placements, also the mirror images in regular rooms. Which sensor '
+            'stands there is found out by the alignment; you can also choose it in the list. Drag the circle by '
+            'its centre; remove it in the list. Draw circles before or after learning the empty room; '
+            'Align automatically uses them.',
+    'primary': 'The reference position: it stays where it is, the others are aligned to it. The area and the '
+               'base line are drawn in its map.',
     'xy': 'Position in the room map, metres. Also by dragging the coloured square in the view.',
     'rotation': 'Turns the scan of this position until walls and objects lie on those of the other positions. '
                 'Degrees, counter-clockwise.',
     'align_auto': 'Places the selected position by itself: its scan of the empty room is turned and moved '
                   'until its walls and furniture lie on the scans of the other positions. Needs no starting '
-                  'point and takes a few seconds; Ctrl+Z undoes it. Learn empty room does this for all positions by '
+                  'point and takes a few seconds; Ctrl+Z undoes it. Measure room does this for all positions by '
                   'itself; use the button after moving a position by hand.\nThe positions must have learned '
                   'the empty '
                   'room and must see some of the same walls. In a very regular room (a plain rectangle) another '
@@ -120,9 +128,14 @@ HELP = {
     'fullscreen': 'Fullscreen on or off (also F11).',
     'fit': 'Shows the whole room: all scans, the area and the field.',
     'cancel': 'Stops the countdown or measurement.',
-    'find': 'Finds every sensor and gives each one that no position holds yet a position of its own: first '
+    'reset_room': 'Starts this venue over: forgets where the sensors stand, their measurements, where they look, '
+                  'the area, base line, exclusions, barriers and circles. Keeps which sensor is plugged in where. '
+                  'Click twice. Then Measure room (step 3).',
+    'delete_room': 'Deletes this venue with its measurements. Click twice.',
+    'find': 'Finds every sensor (also by itself when the bridge starts) and gives each one that no position '
+            'holds yet a position of its own: first '
             'a position that has neither a sensor nor a scan (as in a new room), else a new one. Positions that '
-            'keep the scan of an earlier place are left alone. Then Learn empty room (step 3).\n'
+            'keep the scan of an earlier place are left alone. Then Measure room (step 3).\n'
             'It listens about half a second on every serial port at the baud rate of each sensor model (valid '
             'STL-27L or STL-19P packets) and only reads: nothing is sent to any device. Ports the bridge reads '
             'itself are not opened. Ports that hang when opened (Bluetooth) are skipped after two seconds; a '
@@ -135,9 +148,9 @@ HELP = {
                  'plugging in are normal. If they keep rising, check the wiring and the cable.\n'
                  'Yellow "expected ...": another model arrives on this socket than before; the adapters were '
                  'probably plugged into other USB sockets. Swap them back, or choose the sensor of each '
-                 'position again (step 3, Sensor).\n'
-                 'Yellow "no sensor": a position without sensor and without scan, e.g. in a new room: Find '
-                 'and assign sensors (step 2), or remove it.\n'
+                 'position again (step 1, Advanced).\n'
+                 'Yellow "no sensor": a position without sensor and without scan, e.g. in a new room: Detect '
+                 'sensors (step 1), or remove it.\n'
                  'Red: no data. Check the USB cable and that the motor spins.',
     'st_signal': 'Quality of the scan over the last 5 seconds. Green = fine, yellow = keep an eye on it, '
                  'red = act.\n\n'

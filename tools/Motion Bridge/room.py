@@ -189,6 +189,9 @@ class Room:
         self.exclusions = []                    # [[[x, y], ...], ...] polygons inside which nothing counts
         self.barriers = []                      # [[[x, y], [x, y]], ...]
         self.ref = None                         # reference marker [x, y] (e.g. a pole)
+        self.primary = None                     # sid of the position the others are aligned to (None: the first)
+        self.hints = []                         # [{'x', 'y', 'r', 'sid'}]: circles where a sensor stands (mm);
+                                                # sid None until known, then the position it belongs to
 
     # ------------------------------------------------ files
     @staticmethod
@@ -220,6 +223,8 @@ class Room:
             room.base = cls._base_from_front(room.area, front)
         room.barriers = d.get('barriers', [])
         room.ref = d.get('ref')
+        room.primary = d.get('primary')
+        room.hints = d.get('hints', [])
         for st in room.stations:
             st.bg = Background(room.scan_path(st.sid))
             st.bg.load()
@@ -257,7 +262,8 @@ class Room:
     def save(self) -> None:
         os.makedirs(self.folder, exist_ok=True)
         d = {'stations': [s.to_dict() for s in self.stations], 'area': self.area, 'base': self.base,
-             'exclusions': self.exclusions, 'barriers': self.barriers, 'ref': self.ref}
+             'exclusions': self.exclusions, 'barriers': self.barriers, 'ref': self.ref,
+             'primary': self.primary, 'hints': self.hints}
         tmp = os.path.join(self.folder, 'room.json.tmp')
         with open(tmp, 'w') as f:
             json.dump(d, f, indent=2)
@@ -278,8 +284,17 @@ class Room:
         self.stations.append(st)
         return st
 
+    def primary_sid(self):
+        """The position the others are aligned to: the one chosen, else the first."""
+        if self.station(self.primary) is not None:
+            return self.primary
+        return self.stations[0].sid if self.stations else None
+
     def remove_station(self, sid):
         self.stations = [s for s in self.stations if s.sid != sid]
+        for h in self.hints:
+            if h.get('sid') == sid:
+                h['sid'] = None
         p = self.scan_path(sid)
         if os.path.exists(p):
             os.remove(p)

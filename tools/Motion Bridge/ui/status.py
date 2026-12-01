@@ -106,7 +106,7 @@ class StatusLines:
         sensors = [(st, eng.readers.get(st.port)) for st in eng.room.stations if st.port]
         empty = [st for st in eng.room.stations if not st.port and (st.bg is None or not st.bg.ok)]
         if not sensors:
-            self._set('st_sensor', BAD, 'Sensor: no position has a sensor. Step 2: Find and assign sensors.')
+            self._set('st_sensor', BAD, 'Sensor: no sensor yet. Step 1: Detect sensors.')
         else:
             lines, cols = [], []
             for st, r in sensors:
@@ -114,7 +114,7 @@ class StatusLines:
                 lines.append(text)
                 cols.append(col)
             for st in empty:                    # a position that is neither a sensor's place nor a scan
-                lines.append(f'Position {st.sid}: no sensor. Step 2: Find and assign sensors, or remove it.')
+                lines.append(f'Position {st.sid}: no sensor. Step 1: Detect sensors, or remove it.')
                 cols.append(WARN)
             self._set('st_sensor', BAD if BAD in cols else (WARN if WARN in cols else OK), '\n'.join(lines))
         if live:
@@ -145,7 +145,7 @@ class StatusLines:
             else:
                 missing.append(st.sid)
         if missing:
-            lines.append(f'Empty room not learned at {", ".join(missing)}. Step 3: Learn empty room.')
+            lines.append(f'Empty room not learned at {", ".join(missing)}. Step 3: Measure room.')
         self._set('st_room', WARN if missing else OK, '\n'.join(lines))
 
     def _map(self):
