@@ -3,6 +3,7 @@
 import time
 import contextlib
 import logging
+import os
 
 import dearpygui.dearpygui as dpg
 import numpy as np
@@ -23,6 +24,7 @@ FIELD_SLIDERS = [('cell_mm', 'Cell size', '%.0f mm'),
                  ('field_fade_s', 'Motion fade', '%.2f s'), ('field_threshold', 'Motion threshold', '%.2f')]
 NUDGES = (-5.0, -1.0, -0.1, 0.1, 1.0, 5.0)
 MAIN_C, MAIN_HOVER_C, MAIN_ACTIVE_C = (40, 100, 180), (55, 125, 215), (30, 80, 150)   # main buttons
+STOP_C, STOP_HOVER_C, STOP_ACTIVE_C = (170, 50, 45), (200, 65, 55), (140, 40, 35)    # Stop performance
 AUTO_DETECT_S = 3.0         # after start, the sensors are detected once the readers had time to open their ports
 CONFIRM_S = 4.0             # a delete or reset waits this long for the second click
 SLIDER_LABEL_W = 150        # room right of a slider for its label
@@ -42,6 +44,7 @@ class Panel:
         self._t0 = time.monotonic()
         self._auto_detected = False
         self._confirm = {}                          # button tag -> time of the first click
+        self._was_running = False                   # the performance state the panel was last set up for
         self._build()
 
     def _sel(self):
@@ -64,6 +67,7 @@ class Panel:
         w = self.panel_w
         eng = self.eng
         self._main_theme = self._make_main_theme()
+        self._stop_theme = self._make_main_theme(STOP_C, STOP_HOVER_C, STOP_ACTIVE_C)
 
         with self._phase('ph_sensors', '1  Sensors', 'Which sensors are plugged in, and whether they run. They are '
                                                      'detected when the bridge starts; detect again after plugging '
@@ -157,14 +161,22 @@ class Panel:
                     self._slider(key, label, fmt)
                 tip(dpg.add_button(label='Reset to recommended', callback=self._on_reset_fields), 'reset_fields')
 
-        with self._phase('ph_perf', '5  Performance', 'What goes to Arena.'):
+        with self._phase('ph_perf', '5  Performance', 'Before the show: the bridge checks everything and locks '
+                                                      'the setup. After it: a summary of what stood out.'):
+            self._main_button('Start performance', 'perf_btn', self._on_perf, 'perf')
+            dpg.add_text('', tag='perf_time', color=DIM)
+            dpg.add_group(tag='perf_lines')
+            tip(dpg.add_button(label='Open log folder', callback=self._on_logs), 'logs')
             tip(dpg.add_text('', tag='spout_text', wrap=w - 30), 'spout')
-            tip(dpg.add_text('Texture as sent (bottom = base line):', tag='tex_title', color=DIM), 'field')
-            with dpg.texture_registry():
-                dpg.add_dynamic_texture(1, 1, [0.0, 0.0, 0.0, 1.0], tag='tex_prev')
-            self._prev_size = (1, 1)
-            dpg.add_group(tag='tex_holder')
-            dpg.add_image('tex_prev', parent='tex_holder', tag='tex_img', width=1, height=1)
+            with self._advanced():
+                tip(dpg.add_text('Texture as sent (bottom = base line):', tag='tex_title', color=DIM), 'field')
+                with dpg.texture_registry():
+                    dpg.add_dynamic_texture(1, 1, [0.0, 0.0, 0.0, 1.0], tag='tex_prev')
+                self._prev_size = (1, 1)
+                dpg.add_group(tag='tex_holder')
+                dpg.add_image('tex_prev', parent='tex_holder', tag='tex_img', width=1, height=1)
+        dpg.add_text('The setup is locked during the performance: stop it to change something.', tag='locked_text',
+                     color=WARN, wrap=w - 30, show=False)
 
         dpg.add_spacer(height=6)
         with dpg.collapsing_header(label='Advanced and tests', tag='ph_tests'):
@@ -225,12 +237,12 @@ class Panel:
         dpg.bind_item_theme(tag, self._main_theme)
 
     @staticmethod
-    def _make_main_theme():
+    def _make_main_theme(c=None, hover=None, active=None):
         with dpg.theme() as th:
             with dpg.theme_component(dpg.mvButton):
-                dpg.add_theme_color(dpg.mvThemeCol_Button, MAIN_C)
-                dpg.add_theme_color(dpg.mvThemeCol_ButtonHovered, MAIN_HOVER_C)
-                dpg.add_theme_color(dpg.mvThemeCol_ButtonActive, MAIN_ACTIVE_C)
+                dpg.add_theme_color(dpg.mvThemeCol_Button, c or MAIN_C)
+                dpg.add_theme_color(dpg.mvThemeCol_ButtonHovered, hover or MAIN_HOVER_C)
+                dpg.add_theme_color(dpg.mvThemeCol_ButtonActive, active or MAIN_ACTIVE_C)
                 dpg.add_theme_style(dpg.mvStyleVar_FrameRounding, 4)
             with dpg.theme_component(dpg.mvButton, enabled_state=False):
                 dpg.add_theme_color(dpg.mvThemeCol_Button, (70, 70, 80))
@@ -301,6 +313,52 @@ class Panel:
                 self.state.sel = None
                 self.state.rebuild = True
                 self.view.fit()
+
+    # ------------------------------------------------ the performance
+    LOCKED = ('ph_sensors', 'ph_venue', 'ph_measure', 'ph_setup')
+
+    def _on_perf(self):
+        perf = self.eng.performance
+        if perf.running:
+            self._show_lines(self.eng.stop_performance())
+        else:
+            self.draft.cancel()
+            self._show_lines(self.eng.start_performance())
+        self._perf_state(force=True)
+        self.state.rebuild = True                   # handles off while it runs, on again after
+
+    def _show_lines(self, lines):
+        """The check list or the summary, one coloured line each."""
+        dpg.delete_item('perf_lines', children_only=True)
+        colours = {'ok': OK, 'warn': WARN, 'bad': BAD}
+        for level, text in lines:
+            dpg.add_text(text, parent='perf_lines', color=colours.get(level, DIM), wrap=self.panel_w - 40)
+
+    def _perf_state(self, force=False):
+        """While a performance runs: steps 1 to 4 hidden, step 5 open, the button stops it."""
+        running = self.eng.performance.running
+        if running:
+            secs = int(time.time() - self.eng.performance.t0)
+            dpg.set_value('perf_time', f'Running for {secs // 60}:{secs % 60:02d} min.')
+        elif force:
+            dpg.set_value('perf_time', '')
+        if not force and running == self._was_running:
+            return
+        self._was_running = running
+        for tag in self.LOCKED:
+            dpg.configure_item(tag, show=not running)
+        dpg.configure_item('locked_text', show=running)
+        dpg.configure_item('perf_btn', label='Stop performance' if running else 'Start performance')
+        dpg.bind_item_theme('perf_btn', self._stop_theme if running else self._main_theme)
+        if running:
+            dpg.set_value('ph_perf', True)
+
+    def _on_logs(self):
+        path = self.eng.quality.log_dir
+        try:
+            os.startfile(path)                      # Windows: opens the folder in the Explorer
+        except (AttributeError, OSError) as e:
+            self.eng.notify(f'Cannot open {path}: {e}', 'error')
 
     def _on_select(self, sender, value):
         self.state.sel = value.split(' ', 1)[0]
@@ -380,6 +438,9 @@ class Panel:
     def undo(self, *_):
         if self.draft.active:
             self.draft.cancel()
+            return
+        if self.eng.performance.running:
+            self.eng.notify('The setup is locked during the performance.')
             return
         if self.eng.undo():
             self.state.rebuild = True
@@ -523,6 +584,7 @@ class Panel:
 
     # ------------------------------------------------ every frame
     def frame(self):
+        self._perf_state()
         self._accordion()
         self._confirm_frame()
         if not self._auto_detected and time.monotonic() - self._t0 > AUTO_DETECT_S:

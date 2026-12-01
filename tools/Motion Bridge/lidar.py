@@ -124,6 +124,7 @@ class LidarReader(threading.Thread):
         self.crc_bad = 0
         self.bytes = 0
         self.rev_count = 0
+        self.drops = 0              # times the data stopped: port lost, or no valid packet for SILENT_S
         self.raw_sink = None        # open binary file: raw serial bytes are written to it
         self._a, self._d, self._i, self._spd = [], [], [], []
         self._last_angle = None
@@ -153,6 +154,8 @@ class LidarReader(threading.Thread):
                         if self.running:
                             self._read(s)
             except (serial.SerialException, OSError) as e:
+                if self.connected and self.model:
+                    self.drops += 1
                 if self.connected or self.last_error != str(e):     # each new state once, not every second
                     log.warning('sensor on %s lost: %s', self.port, e)
                 self.connected, self.last_error, self.model = False, str(e), ''
@@ -190,6 +193,7 @@ class LidarReader(threading.Thread):
             elif now - last_ok > SILENT_S:
                 log.warning('sensor on %s: no valid %s data for %.1f s, finding the model again',
                             self.port, self.model, SILENT_S)
+                self.drops += 1
                 self.model = ''
                 return
 

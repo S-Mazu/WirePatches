@@ -128,6 +128,12 @@ HELP = {
     'fullscreen': 'Fullscreen on or off (also F11).',
     'fit': 'Shows the whole room: all scans, the area and the field.',
     'cancel': 'Stops the countdown or measurement.',
+    'perf': 'Start before the show: the bridge checks that every sensor delivers data, the room is measured and '
+            'aligned, the area is set and the output reaches Arena, and lists what is missing (it starts anyway). '
+            'Steps 1 to 4 are hidden and the map cannot be edited until you stop.\nStop after the show: a few '
+            'lines say what stood out: sensors that dropped out or had no data, CRC errors, time the output did '
+            'not reach Arena, errors. The same goes into logs/bridge.log.',
+    'logs': 'Opens the folder with bridge.log (what the bridge did and what failed) and the quality logs.',
     'reset_room': 'Starts this venue over: forgets where the sensors stand, their measurements, where they look, '
                   'the area, base line, exclusions, barriers and circles. Keeps which sensor is plugged in where. '
                   'Click twice. Then Measure room (step 3).',

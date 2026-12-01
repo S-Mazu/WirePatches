@@ -28,6 +28,7 @@ import align
 import connections
 from calibration import Calibration
 from field import Field
+from performance import Performance
 from quality import Quality
 from room import Room, create_default
 from scene import MIN_MM, blobs, foreground, merge, to_xy
@@ -88,6 +89,7 @@ class Engine(threading.Thread):
         self.last_frame_t = None            # time of the last texture frame the engine made
         self.check = None                   # SpoutCheck: reads the sender like Arena does
         self.loop_errors = 0
+        self.performance = Performance()  # the running performance and the summary of the last one
         self._healed_t = 0.0
         self._minute_t, self._minute_frames = time.time(), 0   # the minute line in the log
         self._minute_revs = {}      # connection: revolutions counted at the last minute line
@@ -534,6 +536,14 @@ class Engine(threading.Thread):
             level = 'error' if 'error' in levels else ('warn' if 'warn' in levels else 'ok')
             self.notify(' '.join(texts) + (' Ctrl+Z undoes it.' if task.get('moved') else ''), level)
 
+    def start_performance(self):
+        """Checks what a performance needs and starts counting. Returns the check list [(level, text)]."""
+        return self.performance.start(self)
+
+    def stop_performance(self):
+        """Ends the performance. Returns the summary [(level, text)]."""
+        return self.performance.stop(self)
+
     def set_primary(self, sid) -> None:
         """The position the others are aligned to."""
         with self.lock:
@@ -554,6 +564,8 @@ class Engine(threading.Thread):
                 log.exception('engine loop failed (%d so far)', self.loop_errors)
                 time.sleep(0.1)
         self.check.stop()
+        if self.performance.running:            # the window was closed during a performance: keep its summary
+            self.stop_performance()
         self.spout.close()
         self.flush_room()
         for rd in self.readers.values():
@@ -595,6 +607,7 @@ class Engine(threading.Thread):
             self.frame(now)
             st_['last_frame'] = now
             self.watch(now)
+            self.performance.tick(self, now)
         else:
             time.sleep(0.002)
 

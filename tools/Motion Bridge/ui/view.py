@@ -110,6 +110,8 @@ class RoomView:
                                 offset=(10, 10), color=(200, 40, 40, 255), clamped=True, show=False)
         dpg.add_plot_annotation(tag='ann_hover', parent='plot', default_value=(0.0, 0.0), label='',
                                 offset=(16, 16), color=(40, 40, 50, 235), show=False)
+        dpg.add_plot_annotation(tag='ann_perf', parent='plot', default_value=(0.0, 0.0), label='',
+                                offset=(10, 58), color=(150, 45, 40, 255), clamped=True, show=False)
         dpg.add_plot_annotation(tag='ann_solo', parent='plot', default_value=(0.0, 0.0), label='',
                                 offset=(10, 34), color=(60, 60, 75, 255), clamped=True, show=False)
         dpg.add_plot_annotation(tag='ann_left', parent='plot', default_value=(0.0, 0.0), label='0',
@@ -156,7 +158,8 @@ class RoomView:
         self.dynamic, self.handles, self.last_set = [], {}, {}
         r = self.eng.room
         self.handles_for_draft = self.draft.active
-        edit = dpg.get_value('edit_points') and not self.draft.active    # handles would take the clicks of a draft
+        locked = self.eng.performance.running                            # the setup is locked during a performance
+        edit = dpg.get_value('edit_points') and not self.draft.active and not locked  # handles would take a draft's clicks
         self._add_series('s_corners', 'scatter', AREA_C, 3.0)
         if r.has_area():
             self._add_series('l_area', 'line', AREA_C, 2.0)
@@ -184,6 +187,8 @@ class RoomView:
             self._add_series(f'scan_{st.sid}', 'line', c, 1.5, before='s_out')     # the room, under the live points
             self._add_series(f'fan_{st.sid}', 'line', tuple(int(v * 0.7) for v in c), 1.0)
             self._add_series(f'head_{st.sid}', 'line', c, 3.0)
+            if locked:
+                continue
             self._add_handle(f'h_st_{st.sid}',
                              lambda room, sid=st.sid: (room.station(sid).x / 1000.0, room.station(sid).y / 1000.0),
                              lambda room, x, y, sid=st.sid: (setattr(room.station(sid), 'x', x * 1000.0),
@@ -250,6 +255,15 @@ class RoomView:
         else:
             dpg.configure_item('ann_hover', default_value=(st.x / 1000.0, st.y / 1000.0), label=self.describe(st),
                                show=True)
+        perf = self.eng.performance
+        if perf.running:                                # seen also with the settings column closed
+            x0, _ = dpg.get_axis_limits('xaxis')
+            _, y1 = dpg.get_axis_limits('yaxis')
+            secs = int(time.time() - perf.t0)
+            dpg.configure_item('ann_perf', default_value=(x0, y1), show=True,
+                               label=f'Performance {secs // 60}:{secs % 60:02d}')
+        else:
+            dpg.configure_item('ann_perf', show=False)
         solo = self.eng.room.station(self.state.solo)
         if solo is None:
             self.state.solo = None
@@ -497,7 +511,7 @@ class RoomView:
 
     def on_double_click(self):
         """Double click on a corner of the area or an exclusion deletes it; on an edge adds a corner there."""
-        if self.draft.active or not dpg.is_item_shown('plot'):
+        if self.draft.active or self.eng.performance.running or not dpg.is_item_shown('plot'):
             return
         (x0, y0), (w, h) = dpg.get_item_rect_min('plot'), dpg.get_item_rect_size('plot')
         mx, my = dpg.get_mouse_pos(local=False)
