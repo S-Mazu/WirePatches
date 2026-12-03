@@ -28,6 +28,35 @@ MODELS = (                  # name, baud rate, measurements per second (datashee
     ('STL-19P', 230400, 5000),
 )
 RATE = {name: rate for name, _, rate in MODELS}
+
+# What the datasheets say about each model (STL-27L V0.3, STL-19P V1.0, section 4.1 and remark 7.2). The
+# accuracy is the mean error and STD the standard deviation (1 sigma) of a distance, per range band:
+# (up to mm, mean error mm, STD mm). The thresholds of the bridge are taken from these, not guessed.
+SPECS = {
+    'STL-27L': {'step_deg': 0.167, 'yaw_deg': 1.0, 'min_mm': 30.0, 'black_mm': 10000.0, 'white_mm': 25000.0,
+                'bands': ((2000.0, 15.0, 5.0), (8000.0, 20.0, 15.0), (float('inf'), 30.0, 25.0))},
+    'STL-19P': {'step_deg': 0.72, 'yaw_deg': 1.0, 'min_mm': 30.0, 'black_mm': 8000.0, 'white_mm': 12000.0,
+                'bands': ((500.0, 10.0, 2.0), (2000.0, 20.0, 4.0), (float('inf'), 30.0, 15.0))},
+}
+TURNS_HZ = 10.0             # typical turns per second of both models (datasheets)
+DEFAULT_SPEC = SPECS['STL-19P']     # model not known yet: the coarser of the two
+
+
+def spec(model):
+    """The datasheet values of a model (the coarser model's while it is not known)."""
+    return SPECS.get(model, DEFAULT_SPEC)
+
+
+def std_mm(model, dist):
+    """Standard deviation (1 sigma, mm) of measured distances (mm, array) by the datasheet's range bands."""
+    d = np.asarray(dist, float)
+    out = np.empty(d.shape, float)
+    lo = -np.inf
+    for upto, _, std in spec(model)['bands']:
+        out[(d > lo) & (d <= upto)] = std
+        lo = upto
+    out[d <= 0] = spec(model)['bands'][0][2]
+    return out
 DETECT_S = 0.3              # listening time per baud rate when finding the model
 MIN_PACKETS = 5             # valid packets that identify a model (STL-19P: about 125 in 0.3 s)
 SILENT_S = 2.0              # no valid packet for this long: find the model again (sensor swapped or off)

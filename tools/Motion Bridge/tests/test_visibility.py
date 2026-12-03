@@ -40,12 +40,13 @@ class Reach(unittest.TestCase):
         self.assertFalse(seen(st, r, 2000.0, -2000.0))        # behind it
         self.assertTrue(seen(st, r, 3000.0, -1000.0))         # beside it, up to the wall
 
-    def test_no_return_uses_the_empty_room_or_far(self):
+    def test_only_what_was_measured_is_seen(self):
         _, st = make_room()
         a, d = revolution()
         d[:] = 0.0                                            # no return anywhere
-        r = reach(st, a, d)
-        self.assertTrue(np.all(r == 8000.0))                  # no empty room learned: up to FAR_MM
+        self.assertTrue(np.all(reach(st, a, d) == 0.0))
+        d[:] = 40.0                                           # a hand right on the sensor, inside its near field
+        self.assertTrue(np.all(reach(st, a, d) == 0.0))
 
     def test_barrier_casts_a_shadow(self):
         _, st = make_room()

@@ -22,7 +22,7 @@ import re
 
 import numpy as np
 
-from scene import Background, to_xy
+from scene import NEAR_MM, Background, to_xy
 
 MIN_BASE_MM = 300.0             # a base line shorter than this is not a base line
 MIN_SIZE_MM = 300.0             # the field is at least this wide and deep
@@ -39,7 +39,7 @@ class Station:
     """One sensor position: where it stands, where it looks, what it watches."""
 
     def __init__(self, sid, name, x=0.0, y=0.0, rot=0.0, flip=False, fan_dir=0.0, fan_span=360.0, port=None,
-                 model=''):
+                 model='', near_mm=NEAR_MM):
         self.sid, self.name = sid, name
         self.x, self.y, self.rot = float(x), float(y), float(rot)   # mm, degrees counter-clockwise
         self.flip = bool(flip)                                       # sensor mounted mirrored
@@ -47,11 +47,12 @@ class Station:
         self.fan_span = float(fan_span)        # degrees, 360 = all around
         self.port = port                       # connection of the sensor while it stands here (connections.py)
         self.model = model                     # model of that sensor, learned from its data ('' = not yet)
+        self.near_mm = float(near_mm)          # closer than this is ignored (its mount, cables, stand)
         self.bg = None                         # Background, set by Room
 
     def to_dict(self):
         return {k: getattr(self, k) for k in ('sid', 'name', 'x', 'y', 'rot', 'flip', 'fan_dir', 'fan_span', 'port',
-                                              'model')}
+                                              'model', 'near_mm')}
 
     def to_map(self, sx, sy):
         """Sensor frame -> map frame (arrays or scalars, mm)."""

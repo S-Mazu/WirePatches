@@ -1,14 +1,19 @@
-"""Moved sensors: noticing a turned or shifted sensor and following it. Synthetic rooms, no hardware."""
+"""Following the sensors: small moves are corrected, a covered or carried sensor is left out and found
+again. Synthetic rooms, no hardware."""
 import math
 import os
 import sys
+import time
 import unittest
+from unittest import mock
 
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import align  # noqa: E402
 import drift  # noqa: E402
+from lidar import Revolution  # noqa: E402
 from room import Station  # noqa: E402
 from scene import Background  # noqa: E402
 from test_align import PILLAR, ROOM, revs_of, scan  # noqa: E402
@@ -22,10 +27,6 @@ def background(pose, seed=1):
     return bg
 
 
-def live(pose, extra=(), seed=2):
-    return drift.live_points(revs_of(scan([ROOM, PILLAR, *extra], *pose, np.random.default_rng(seed)), n=3))
-
-
 def moved(pose, rot, x, y):
     """A sensor at pose turned by rot in its own frame and shifted by (x, y) in its own frame."""
     a = math.radians(pose[2])
@@ -33,23 +34,11 @@ def moved(pose, rot, x, y):
             pose[2] + rot)
 
 
-class Estimate(unittest.TestCase):
-    def test_standing_still_is_no_move_also_with_people(self):
-        pose = (0.0, 0.0, 0.0)
-        est = drift.estimate(live(pose, [PERSON]), background(pose))
-        self.assertFalse(drift.is_move(est))
-
-    def test_a_turn_and_a_shift_are_measured(self):
-        old = (200.0, -300.0, 30.0)
-        for rot, x, y in ((4.0, 0.0, 0.0), (0.0, 80.0, -50.0), (-12.0, 60.0, 40.0), (20.0, 0.0, 0.0)):
-            est = drift.estimate(live(moved(old, rot, x, y), [PERSON]), background(old))
-            self.assertTrue(drift.is_move(est), (rot, x, y, est))
-            self.assertLess(abs(est[0] - rot), 0.3, (rot, est))
-            self.assertLess(math.hypot(est[1] - x, est[2] - y), 20.0, (x, y, est))
-
+class Describe(unittest.TestCase):
     def test_describe(self):
-        self.assertEqual(drift.describe(3.2, 30.0, 30.0), 'turned 3.2 degrees to the left, shifted 4 cm')
+        self.assertEqual(drift.describe(3.2, 30.0, 30.0), 'turned 3.2 degrees to the left, shifted 4.2 cm')
         self.assertEqual(drift.describe(-2.0, 0.0, 0.0), 'turned 2.0 degrees to the right')
+        self.assertEqual(drift.describe(0.0, 3.0, 4.0), 'shifted 5 mm')
 
 
 class Correct(unittest.TestCase):
@@ -59,7 +48,7 @@ class Correct(unittest.TestCase):
             x, y, r = drift.moved_pose(st, 5.0, 70.0, -40.0)
             # a wall point seen now at p must map to where it was: old(R(5) p + t) == new(p)
             p = (np.array([1000.0, -300.0]), np.array([2500.0, 800.0]))
-            old_map = st.to_map(*(np.array(drift.align._rot(np.stack(p, 1), 5.0) + [70.0, -40.0]).T))
+            old_map = st.to_map(*(np.array(align._rot(np.stack(p, 1), 5.0) + [70.0, -40.0]).T))
             new = Station('B', 'B', x=x, y=y, rot=r, flip=flip)
             new_map = new.to_map(*p)
             np.testing.assert_allclose(np.stack(old_map), np.stack(new_map), atol=1e-6)
@@ -75,91 +64,170 @@ class Correct(unittest.TestCase):
         self.assertLess(np.median(np.abs(dist[both] - truth[both])), 15.0)
 
 
-class Confirm(unittest.TestCase):
-    def test_two_agreeing_checks_confirm_and_standing_again_clears(self):
-        w = drift.Watch()
-        est = (3.0, 10.0, 0.0, 0.8, 0.3)
-        self.assertFalse(w.update('B', est, 0.0))
-        self.assertTrue(w.update('B', (3.2, 15.0, 0.0, 0.8, 0.3), 4.0))
-        self.assertIn('B', w.moved)
-        self.assertFalse(w.update('B', est, 8.0))                     # reported once
-        self.assertFalse(w.update('B', (0.1, 2.0, 0.0, 0.9, 0.9), 12.0))
-        self.assertNotIn('B', w.moved)                                 # put back by hand
+class FollowOne(unittest.TestCase):
+    def feed(self, offsets, noise, seed=0):
+        f = drift.Follow()
+        rng = np.random.default_rng(seed)
+        for k in range(31):
+            rel = tuple(np.asarray(offsets) + rng.normal(0, noise, 3))
+            f.add(k * 0.1, rel, (0.0, 0.0, 0.0), 0.8)
+        return f
 
-    def test_auto_correct_needs_a_third_check_and_a_good_fit(self):
-        w = drift.Watch()
-        good, weak = (3.0, 10.0, 0.0, 0.8, 0.3), (3.0, 10.0, 0.0, 0.5, 0.3)
-        w.update('B', good, 0.0)
-        w.update('B', good, 4.0)
-        self.assertIn('B', w.moved)
-        self.assertFalse(w.sure('B'))                                  # reported, not yet sure
-        w.update('B', good, 8.0)
-        self.assertTrue(w.sure('B'))
-        w.forget('B')
-        for t in (0.0, 4.0, 8.0, 12.0):
-            w.update('B', weak, t)
-        self.assertFalse(w.sure('B'))                                  # half the walls: furniture, not the sensor
+    def test_scatter_alone_is_no_move(self):
+        self.assertIsNone(self.feed((0.0, 0.0, 0.0), (0.2, 15.0, 15.0)).move('STL-27L', 0.1))
 
-    def test_checks_that_disagree_do_not_confirm(self):
-        w = drift.Watch()
-        self.assertFalse(w.update('B', (3.0, 0.0, 0.0, 0.8, 0.3), 0.0))
-        self.assertFalse(w.update('B', (8.0, 0.0, 0.0, 0.8, 0.3), 4.0))
-        self.assertNotIn('B', w.moved)
-        self.assertFalse(w.due('B', 4.5))
-        self.assertTrue(w.due('B', 5.0))
+    def test_a_turn_of_the_angle_step_is_a_move(self):
+        mv = self.feed((0.3, 0.0, 0.0), (0.1, 5.0, 5.0)).move('STL-27L', 0.1)
+        self.assertIsNotNone(mv)
+        self.assertAlmostEqual(mv[0], 0.3, delta=0.1)
 
+    def test_a_few_millimetres_are_a_move_when_they_are_sure(self):
+        self.assertIsNotNone(self.feed((0.0, 4.0, 0.0), (0.01, 1.0, 1.0)).move('STL-27L', 0.1))
+        self.assertIsNone(self.feed((0.0, 4.0, 0.0), (0.01, 30.0, 30.0)).move('STL-27L', 0.1))
+
+    def test_not_before_the_buffer_is_full(self):
+        f = drift.Follow()
+        for k in range(10):
+            f.add(k * 0.1, (2.0, 0.0, 0.0), (0.0, 0.0, 0.0), 0.8)
+        self.assertIsNone(f.move('STL-27L', 0.1))
+
+    def test_a_score_that_falls_to_half_does_not_fit(self):
+        f = drift.Follow()
+        for k in range(1000):
+            f.add(k * 0.1, (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), 0.8)
+        self.assertTrue(f.fits)
+        for k in range(30):
+            f.add(100.0 + k * 0.1, (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), 0.1)
+        self.assertFalse(f.fits)
+        self.assertTrue(f.found(0.5))
+        self.assertFalse(f.found(0.3))
+
+
+class Stream:
+    """A reader whose revolutions are pushed one by one (rev_count counts them)."""
+
+    def __init__(self, port, model='', device=None):
+        self.port, self.model, self.device = port, 'STL-27L', device
+        self.connected, self.packets, self.rev_count, self.crc_bad, self.drops = True, 1, 0, 0, 0
+        self.revs = []
+
+    def start(self):
+        pass
+
+    def stop(self):
+        pass
+
+    def latest(self, n=1):
+        return self.revs[-n:]
+
+    def push(self, r):
+        self.revs.append(r)
+        self.rev_count += 1
+
+
+def turn(pose, t, seed, extra=(PERSON,)):
+    pts = scan([ROOM, PILLAR, *extra], *pose, np.random.default_rng(seed), step=0.167, noise=5.0)
+    ang = np.degrees(np.arctan2(pts[:, 0], pts[:, 1])) % 360.0
+    o = np.argsort(ang)
+    return Revolution(t, ang[o].astype(np.float32), np.hypot(pts[:, 0], pts[:, 1])[o].astype(np.float32),
+                      np.full(len(o), 100, np.uint8), 10.0)
+
+
+def again(r, t):
+    return Revolution(t, r.angle, r.dist, r.intensity, r.hz)
 
 
 class EngineFollows(unittest.TestCase):
-    def test_a_bumped_sensor_is_reported_and_corrected(self):
-        from unittest import mock
-        import connections
-        import engine
-        from test_setup import PORTS, LiveReader, engine_with
-        with mock.patch.object(engine, 'LidarReader', LiveReader),                 mock.patch.object(connections, '_comports', return_value=PORTS):
-            old = (1200.0, 900.0, -115.8)
-            eng, _ = engine_with([Station('B', 'B', x=old[0], y=old[1], rot=old[2], port='usb@1-1.1')])
-            st = eng.room.station('B')
-            st.bg.learn(revs_of(scan([ROOM, PILLAR], *old, np.random.default_rng(1)), n=10))
-            new = moved(old, -3.5, 50.0, 30.0)                      # someone bumped into it
-            LiveReader.revs = {'usb@1-1.1': revs_of(scan([ROOM, PILLAR, PERSON], *new, np.random.default_rng(2)),
-                                                    n=5)}
-            eng._drift_once(100.0)
-            self.assertEqual(eng.drift.moved, {})                   # one check is not enough
-            eng._drift_once(105.0)
-            self.assertIn('B', eng.drift.moved)
-            self.assertEqual(eng.message[1], 'warn')
-            self.assertIn('turned 3.5 degrees to the right', eng.message[0])
-            self.assertTrue(eng.correct_sensor('B'))
-            self.assertLess(math.hypot(st.x - new[0], st.y - new[1]), 25.0)
-            self.assertLess(abs(st.rot - new[2]), 0.4)
-            eng._drift_once(110.0)
-            eng._drift_once(115.0)
-            self.assertEqual(eng.drift.moved, {})                   # stands as measured now
-            self.assertEqual(eng.moves, {'B': 1})
+    """The engine takes each revolution through the ring buffer (_judge) and follows it in the map
+    (_follow_once); these call the two directly instead of running the threads."""
 
-    def test_auto_correct_follows_without_a_click(self):
-        from unittest import mock
+    def setUp(self):
         import connections
         import engine
-        from test_setup import PORTS, LiveReader, engine_with
-        with mock.patch.object(engine, 'LidarReader', LiveReader),                 mock.patch.object(connections, '_comports', return_value=PORTS):
-            old = (1200.0, 900.0, -115.8)
-            eng, _ = engine_with([Station('B', 'B', x=old[0], y=old[1], rot=old[2], port='usb@1-1.1')])
-            eng.set('auto_correct', True)
-            st = eng.room.station('B')
-            st.bg.learn(revs_of(scan([ROOM, PILLAR], *old, np.random.default_rng(1)), n=10))
-            new = moved(old, 4.0, -40.0, 60.0)
-            LiveReader.revs = {'usb@1-1.1': revs_of(scan([ROOM, PILLAR, PERSON], *new, np.random.default_rng(2)),
-                                                    n=5)}
-            eng._drift_once(100.0)
-            eng._drift_once(105.0)
-            self.assertEqual((st.x, st.y, st.rot), old)                 # reported, not yet corrected
-            eng._drift_once(110.0)
-            self.assertLess(math.hypot(st.x - new[0], st.y - new[1]), 25.0)
-            self.assertLess(abs(st.rot - new[2]), 0.4)
-            self.assertEqual(eng.auto_corrections, {'B': 1})
-            self.assertIn('corrected automatically', eng.message[0])
+        from test_setup import PORTS, engine_with
+        self.patches = [mock.patch.object(engine, 'LidarReader', Stream),
+                        mock.patch.object(connections, '_comports', return_value=PORTS)]
+        for p in self.patches:
+            p.start()
+        self.old = (1200.0, 900.0, -115.8)
+        self.eng, _ = engine_with([Station('A', 'A', port='usb@1-1.2'),
+                                   Station('B', 'B', x=self.old[0], y=self.old[1], rot=self.old[2], port='usb@1-1.1')])
+        for st, pose, seed in zip(self.eng.room.stations, ((0.0, 0.0, 0.0), self.old), (1, 2)):
+            st.bg.learn(revs_of(scan([ROOM, PILLAR], *pose, np.random.default_rng(seed)), n=5))
+        self.eng.update_map()
+        self.st = self.eng.room.station('B')
+        self.rd = self.eng.readers['usb@1-1.1']
+        self.t = 100.0
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+
+    def run_for(self, revs, secs, follow=True):
+        """Pushes the revolutions in turn, 10 per second, for secs; judges each and follows every one."""
+        out = []
+        for k in range(int(secs * 10)):
+            self.t += 0.1
+            self.rd.push(again(revs[k % len(revs)], self.t))
+            out.append(self.eng._judge(self.st, self.rd, 1, self.t))
+            if follow:
+                self.eng._follow_once(self.t)
+        return out
+
+    def test_a_small_bump_is_followed_with_auto_correct(self):
+        self.eng.set('auto_correct', True)
+        here = [turn(self.old, 0.0, s) for s in range(3)]
+        self.run_for(here, 2.0)
+        new = moved(self.old, -0.8, 25.0, 15.0)                       # someone bumped into it
+        there = [turn(new, 0.0, 10 + s) for s in range(3)]
+        out = self.run_for(there, 4.0)
+        self.assertTrue(all(r is not None for r in out))                # never left out: a bump is not a loss
+        self.assertGreaterEqual(self.eng.auto_corrections.get('B', 0), 1)
+        self.assertLess(math.hypot(self.st.x - new[0], self.st.y - new[1]), 8.0)
+        self.assertLess(abs(self.st.rot - new[2]), 0.2)
+
+    def test_without_auto_correct_it_is_reported_and_corrected_by_click(self):
+        here = [turn(self.old, 0.0, s) for s in range(3)]
+        self.run_for(here, 2.0)
+        new = moved(self.old, 0.8, 0.0, 0.0)
+        self.run_for([turn(new, 0.0, 10 + s) for s in range(3)], 4.0)
+        self.assertIn('B', self.eng.drift.moved)
+        self.assertEqual(self.eng.message[1], 'warn')
+        self.assertEqual((self.st.x, self.st.y, self.st.rot), self.old)
+        self.assertTrue(self.eng.correct_sensor('B'))
+        self.assertLess(abs(self.st.rot - new[2]), 0.2)
+
+    def test_covered_it_is_left_out_lost_and_back_when_uncovered(self):
+        here = [turn(self.old, 0.0, s) for s in range(3)]
+        self.run_for(here, 3.0)
+        ang = np.arange(0.0, 360.0, 0.167, dtype=np.float32)
+        hand = Revolution(0.0, ang, np.full(len(ang), 40.0, np.float32), np.full(len(ang), 100, np.uint8), 10.0)
+        out = self.run_for([hand], 3.5)
+        self.assertTrue(all(r is None for r in out))                    # left out from the first turn
+        self.assertIn('B', self.eng.drift.lost)
+        self.assertEqual(self.eng.lost_count, {'B': 1})
+        self.assertEqual(self.eng.message[1], 'error')
+        out = self.run_for(here, 0.5)
+        self.assertIsNotNone(out[-1])
+        self.assertNotIn('B', self.eng.drift.lost)
+
+    def test_carried_somewhere_else_it_is_found_and_works_on(self):
+        here = [turn(self.old, 0.0, s) for s in range(3)]
+        self.run_for(here, 3.0)
+        new = (-1500.0, 1200.0, 90.0)
+        there = [turn(new, 0.0, 20 + s) for s in range(3)]
+        self.run_for(there, 7.0)
+        deadline = time.time() + 60.0
+        while (self.eng._search is not None or 'B' in self.eng.drift.lost) and time.time() < deadline:
+            time.sleep(0.2)
+            if self.eng._search is None:
+                self.eng._follow_once(self.t)
+        self.assertNotIn('B', self.eng.drift.lost)
+        self.assertLess(math.hypot(self.st.x - new[0], self.st.y - new[1]), 15.0)
+        self.assertLess(abs((self.st.rot - new[2] + 180) % 360 - 180), 0.3)
+        self.assertEqual(self.eng.relocations, {'B': 1})
+        out = self.run_for(there, 1.0)
+        self.assertIsNotNone(out[-1])                                   # it works on at the new place
 
 
 if __name__ == '__main__':

@@ -138,6 +138,8 @@ class Panel:
             dpg.add_text('', tag='fan_title')
             tip(dpg.add_slider_float(label='Fan', tag='fan', min_value=10, max_value=360,
                                      format='%.0f deg', callback=self._on_fan), 'fan')
+            tip(dpg.add_slider_float(label='Ignore closer than', tag='near', min_value=3, max_value=200,
+                                     format='%.0f cm', callback=self._on_near), 'near')
             dpg.add_text('b) The area that counts, then c) its base line (row 0 of the texture):', color=DIM,
                          wrap=w - 30)
             with dpg.group(horizontal=True):
@@ -416,6 +418,10 @@ class Panel:
         sid = self._sel().sid
         self.eng.edit(lambda r: setattr(r.station(sid), 'fan_span', float(value)))
 
+    def _on_near(self, sender, value):
+        sid = self._sel().sid
+        self.eng.edit(lambda r: setattr(r.station(sid), 'near_mm', float(value) * 10.0))
+
     def _on_snap(self):
         st = self._sel()
         if self.eng.room.ref is None:
@@ -603,7 +609,7 @@ class Panel:
         if tuple(h.get('sid') for h in self.eng.room.hints) != self._hint_key:
             self.state.rebuild = True                   # an alignment found which sensor stands in a circle
         for tag, val in (('pos_x', st.x / 1000.0), ('pos_y', st.y / 1000.0), ('rot', st.rot),
-                         ('fan', st.fan_span), ('flip', st.flip)):
+                         ('fan', st.fan_span), ('near', st.near_mm / 10.0), ('flip', st.flip)):
             if not dpg.is_item_active(tag):
                 dpg.set_value(tag, val)
         has_handle = f'h_fan_{st.sid}' in self.view.handles

@@ -46,16 +46,20 @@ HELP = {
              'snapping: the reference stays in place while the walls swing into line.',
     'flip': 'Mirrors the scan of this position. Tick it if the map shows the room mirrored '
             '(e.g. a sensor mounted upside down).',
+    'near': 'Everything closer to this sensor than this is ignored: its mount, its stand, cables, a hand on it. '
+            '6 cm by default (twice the 3 cm the sensors measure from, by their datasheets); raise it where a stand '
+            'or a wall right next to the sensor is seen.',
     'fan': 'Only measurements inside the fan count, the rest is ignored. 360 = all around. Point the fan '
            'with the round handle in the view.',
     'show_scans': 'The map shows the room map: the walls of the venue from all measurements together. Ticked, '
                   'it also shows the measurement of each sensor as a line in its colour; a sensor clicked in the '
                   'map always shows its own.',
     'show_seen': 'Fills, live, what each position with a sensor sees: from the sensor up to the first point each '
-                 'ray hits, at most to a barrier, only inside the fan. Everything that stays dark is shadow: '
-                 'behind people and objects, behind barriers, outside the fans. There the bridge does not know '
-                 'whether something is there. Several positions add up; a further sensor belongs where a '
-                 'shadow matters.',
+                 'ray hits, at most to a barrier, only inside the fan. Only what was measured: a direction '
+                 'without an echo stays dark, and a sensor that is covered, left out or lost shows nothing. '
+                 'Everything that stays dark is shadow: behind people and objects, behind barriers, outside the '
+                 'fans. There the bridge does not know whether something is there. Several positions add up; a '
+                 'further sensor belongs where a shadow matters.',
     'ref_place': 'Puts a reference marker in the view with the next click. Place it on the reference object '
                  '(e.g. a pole) in a scan that is already aligned.',
     'ref_snap': 'Moves the selected position so that the reference object in its scan sits on the marker. '
@@ -133,18 +137,20 @@ HELP = {
     'perf': 'Start before the show: the bridge checks that every sensor delivers data, the room is measured and '
             'aligned, the area is set and the output reaches Arena, and lists what is missing (it starts anyway). '
             'Steps 1 to 4 are hidden and the map cannot be edited until you stop.\nStop after the show: a few '
-            'lines say what stood out: sensors that dropped out or had no data, CRC errors, time the output did '
-            'not reach Arena, errors. The same goes into logs/bridge.log.',
-    'correct': 'The sensor was turned or shifted since the room was measured (someone bumped into it): its live '
-               'walls lie on the measured ones only after turning and shifting them. Correct follows it: its '
+            'lines say what stood out: sensors that dropped out or had no data, turns left out, sensors lost and '
+            'found again, CRC errors, time the output did not reach Arena, errors. The same goes into '
+            'logs/bridge.log.',
+    'correct': 'The sensor was turned or shifted (someone bumped into it): over the last 3 seconds it was found '
+               'in the room map, steadily, somewhere else than its position says. Correct follows it: its '
                'position in the map and its measurement turn and shift with it, without measuring again; the '
-               'walls of the venue stay where they are. Checked every few seconds, also with people in the room; '
-               'reported when two checks in a row agree. If the sensor is put back by hand, the report goes away.',
-    'auto_correct': 'A sensor that was turned or shifted is corrected without a click, as with its Correct '
-                    'button. Stricter than the report: three checks in a row must agree, and after correcting '
-                    'most of its live walls must lie on the measured ones; a moved piece of furniture does not '
-                    'pass, it stays a report with a button. Each correction shows in the status, goes into the '
-                    'log and into the summary of the performance. Saved; off by default.',
+               'walls of the venue stay where they are. Every turn is placed in the map, also with people in '
+               'the room.',
+    'auto_correct': 'A sensor that was turned or shifted is followed without a click, as with its Correct '
+                    'button: when over the last 3 seconds it stands steadily elsewhere in the room map (from a '
+                    'turn of its angle step or a few millimetres, beyond its scatter), its position and its '
+                    'measurement move with it. Each correction goes into the log and the summary of the '
+                    'performance. A sensor carried somewhere else is found again by a search of the room map '
+                    'either way. Saved; off by default.',
     'logs': 'Opens the folder with bridge.log (what the bridge did and what failed) and the quality logs.',
     'reset_room': 'Starts this venue over: forgets where the sensors stand, their measurements, where they look, '
                   'the area, base line, exclusions, barriers and circles. Keeps which sensor is plugged in where. '

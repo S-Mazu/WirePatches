@@ -9,7 +9,8 @@ import time
 import numpy as np
 
 BINS = 720                  # 0.5 degree bins for the background
-MIN_MM = 120                # ignore anything closer (mount, cables, a hand on the sensor)
+NEAR_MM = 60.0              # default near field: closer is ignored (twice the 3 cm the datasheets measure from);
+                            # each position has its own (Station.near_mm) for mounts, cables, stands
 FAR_MM = 8000               # where the empty room had no return, closer points count as foreground
 EDGE_BINS = 2               # a point is compared with the empty room within +-1 degree (edges of fixed objects)
 MIN_SAMPLES = 3             # fewest returns that give a bin an empty-room distance
@@ -44,7 +45,7 @@ class Background:
             self._edges = edge_reference(self)
         return self._edges
 
-    def learn(self, revs):
+    def learn(self, revs, near_mm=NEAR_MM):
         a = np.concatenate([r.angle for r in revs])
         d = np.concatenate([r.dist for r in revs])
         b = bin_of(a)
@@ -52,7 +53,7 @@ class Background:
         dist = np.full(BINS, np.nan, np.float32)     # (0.72 deg steps) hits some bins far more often than others
         noise = np.full(BINS, np.nan, np.float32)
         for k in range(BINS):
-            v = d[(b == k) & (d >= MIN_MM)]
+            v = d[(b == k) & (d >= near_mm)]
             if len(v) >= max(0.5 * per_bin[k], MIN_SAMPLES):    # a return in at least half of its measurements
                 med = np.median(v)
                 dist[k] = med
@@ -101,10 +102,10 @@ def edge_reference(bg, width=EDGE_BINS):
     return np.where(np.isfinite(near), near, np.nan).astype(np.float32), noise.astype(np.float32)
 
 
-def foreground(rev, bg, tol_mm):
+def foreground(rev, bg, tol_mm, near_mm=NEAR_MM):
     """True for points that are clearly closer than the empty room around them (edge_reference)."""
     d, b = rev.dist, bin_of(rev.angle)
-    valid = d >= MIN_MM
+    valid = d >= near_mm
     if not bg.ok:
         return np.zeros_like(valid)
     near, noise = bg.edges()

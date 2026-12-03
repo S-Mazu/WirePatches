@@ -1,4 +1,5 @@
-"""Locating a sensor in the room map: nudged, turned far, lost. Synthetic rooms, no hardware."""
+"""Locating a sensor in the room map: followed from revolution to revolution, found anywhere after being
+carried, and a fallen sensor that fits nowhere. Synthetic rooms, no hardware."""
 import math
 import os
 import sys
@@ -12,13 +13,19 @@ import drift  # noqa: E402
 import localize  # noqa: E402
 import roommap  # noqa: E402
 from room import Station  # noqa: E402
-from test_align import PILLAR, ROOM, revs_of, scan  # noqa: E402
 from test_drift import PERSON, moved  # noqa: E402
+from test_revwatch import rev  # noqa: E402
 from test_roommap import A_POSE, B_POSE, station  # noqa: E402
 
+MODEL = 'STL-27L'
 
-def live(pose, seed=5):
-    return drift.live_points(revs_of(scan([ROOM, PILLAR, PERSON], *pose, np.random.default_rng(seed)), n=2))
+
+def pts_at(pose, seed=5, extra=(PERSON,)):
+    return localize.thin(localize.points(rev(0.0, pose=pose, extra=extra, seed=seed, step=0.167), 60.0))
+
+
+def err(pose, truth):
+    return math.hypot(pose[0] - truth[0], pose[1] - truth[1]), abs((pose[2] - truth[2] + 180) % 360 - 180)
 
 
 class Locate(unittest.TestCase):
@@ -26,25 +33,50 @@ class Locate(unittest.TestCase):
     def setUpClass(cls):
         cls.a, cls.b = station('A', A_POSE), station('B', B_POSE, seed=2)
         cls.m = roommap.RoomMap.build([cls.a, cls.b])
+        p = pts_at(B_POSE)
+        cls.normal = localize.score(cls.m, p, localize.sigma(p, MODEL), B_POSE, False)
 
-    def check(self, rot, x, y):
-        new = moved(B_POSE, rot, x, y)
-        est = localize.estimate(self.m, live(new), self.b)
-        px, py, pr = drift.moved_pose(self.b, *est[:3])
-        self.assertLess(math.hypot(px - new[0], py - new[1]), 20.0, (rot, x, y, est))
-        self.assertLess(abs((pr - new[2] + 180) % 360 - 180), 0.4, (rot, x, y, est))
-        return est
+    def track(self, truth, start, seed=5):
+        p = pts_at(truth, seed)
+        return localize.track(self.m, p, localize.sigma(p, MODEL), start, False, MODEL)
 
-    def test_standing_still(self):
-        est = self.check(0.0, 0.0, 0.0)
-        self.assertFalse(drift.is_move(est))
+    def test_standing_still_to_a_few_millimetres(self):
+        pose, s = self.track(B_POSE, B_POSE)
+        mm, deg = err(pose, B_POSE)
+        self.assertLess(mm, 5.0)
+        self.assertLess(deg, 0.15)
 
-    def test_nudged(self):
-        self.assertTrue(drift.is_move(self.check(3.0, 40.0, -20.0)))
+    def test_a_nudge_is_followed_within_one_revolution(self):
+        new = moved(B_POSE, 0.6, 15.0, -10.0)
+        mm, deg = err(self.track(new, B_POSE)[0], new)
+        self.assertLess(mm, 5.0)
+        self.assertLess(deg, 0.15)
 
-    def test_turned_far_and_pushed(self):
-        for rot, x, y in ((90.0, 0.0, 0.0), (-90.0, 150.0, 100.0), (180.0, -150.0, 100.0)):
-            self.assertTrue(drift.is_move(self.check(rot, x, y)))
+    def test_a_larger_push_is_followed_over_a_few_revolutions(self):
+        new = moved(B_POSE, 3.0, 60.0, -40.0)
+        pose = B_POSE
+        for k in range(5):
+            pose, _ = self.track(new, pose, seed=10 + k)
+        mm, deg = err(pose, new)
+        self.assertLess(mm, 5.0)
+        self.assertLess(deg, 0.15)
+
+    def test_carried_somewhere_else_it_is_found_in_the_whole_map(self):
+        for new in ((-1500.0, 1200.0, 90.0), (800.0, -800.0, 200.0)):
+            res = localize.search(self.m, localize.points(rev(0.0, pose=new, extra=[PERSON], seed=8, step=0.167), 60.0),
+                                  False, MODEL)
+            mm, deg = err(res[0], new)
+            self.assertLess(mm, 10.0, new)
+            self.assertLess(deg, 0.3, new)
+            self.assertGreater(res[1], drift.FIT_SHARE * self.normal)
+
+    def test_a_fallen_sensor_fits_nowhere(self):
+        rng = np.random.default_rng(1)
+        a = rng.uniform(0, 2 * np.pi, 600)                      # lying on its side: floor and junk close by
+        d = rng.uniform(150, 1800, 600)
+        pts = np.stack([d * np.sin(a), d * np.cos(a)], 1)
+        res = localize.search(self.m, pts, False, MODEL)
+        self.assertLess(res[1], drift.FIT_SHARE * self.normal)
 
     def test_mirrored_position(self):
         st = Station('B', 'B', x=B_POSE[0], y=B_POSE[1], rot=B_POSE[2], flip=True)
@@ -53,70 +85,11 @@ class Locate(unittest.TestCase):
         self.assertAlmostEqual(x, 70.0, places=6)
         self.assertAlmostEqual(y, -40.0, places=6)
 
-    def test_a_fallen_sensor_fits_nowhere(self):
-        rng = np.random.default_rng(1)
-        a = rng.uniform(0, 2 * np.pi, 600)                      # lying on its nose: floor and junk close by
-        d = rng.uniform(150, 600, 600)
-        pts = np.stack([d * np.sin(a), d * np.cos(a)], 1) * 3.0
-        est = localize.estimate(self.m, pts, self.b)
-        self.assertLess(max(est[3], est[4]), drift.LOST_FIT)
-
-
-class Lost(unittest.TestCase):
-    def test_a_covered_sensor_is_blind(self):
-        hand = revs_of(np.array([[0.0, 60.0], [30.0, 50.0]]), n=3)        # everything within a hand's width
-        self.assertTrue(drift.covered(hand, drift.live_points(hand)))
-        w = drift.Watch()
-        for t in (0.0, 1.0, 2.0):
-            w.update('B', drift.BLIND, t)
-        self.assertIn('B', w.lost)
-
-    def test_three_checks_then_lost_and_back(self):
-        w = drift.Watch()
-        bad, good = (0.0, 0.0, 0.0, 0.1, 0.05), (0.0, 0.0, 0.0, 0.9, 0.9)
-        for t in (0.0, 1.0):
-            w.update('B', bad, t)
-        self.assertNotIn('B', w.lost)
-        w.update('B', bad, 2.0)
-        self.assertIn('B', w.lost)
-        w.update('B', good, 3.0)
-        self.assertNotIn('B', w.lost)
-
-
-class EngineLocates(unittest.TestCase):
-    def test_turned_ninety_degrees_followed_and_lost_left_out(self):
-        from unittest import mock
-        import connections
-        import engine
-        from test_setup import PORTS, LiveReader, engine_with
-        with mock.patch.object(engine, 'LidarReader', LiveReader), \
-                mock.patch.object(connections, '_comports', return_value=PORTS):
-            eng, _ = engine_with([Station('A', 'A', port='usb@1-1.2'),
-                                  Station('B', 'B', x=B_POSE[0], y=B_POSE[1], rot=B_POSE[2], port='usb@1-1.1')])
-            for st, pose, seed in zip(eng.room.stations, (A_POSE, B_POSE), (1, 2)):
-                st.bg.learn(revs_of(scan([ROOM, PILLAR], *pose, np.random.default_rng(seed)), n=5))
-            eng.update_map()
-            eng.set('auto_correct', True)
-            new = moved(B_POSE, 90.0, 100.0, 0.0)
-            LiveReader.revs = {'usb@1-1.2': revs_of(scan([ROOM, PILLAR], *A_POSE, np.random.default_rng(3)), n=3),
-                               'usb@1-1.1': revs_of(scan([ROOM, PILLAR, PERSON], *new, np.random.default_rng(4)), n=3)}
-            for t in (10.0, 11.0, 12.0):
-                eng._drift_once(t)
-            b = eng.room.station('B')
-            self.assertLess(math.hypot(b.x - new[0], b.y - new[1]), 30.0)
-            self.assertLess(abs((b.rot - new[2] + 180) % 360 - 180), 0.5)
-            self.assertEqual(eng.auto_corrections, {'B': 1})
-            rng = np.random.default_rng(1)                       # now it falls over
-            a = rng.uniform(0, 360, 600)
-            junk = [r for r in revs_of(np.zeros((1, 2)), n=1)]
-            junk[0].angle = np.sort(a).astype(np.float32)
-            junk[0].dist = rng.uniform(450, 1800, 600).astype(np.float32)
-            LiveReader.revs['usb@1-1.1'] = junk * 3
-            for t in (13.0, 14.0, 15.0):
-                eng._drift_once(t)
-            self.assertIn('B', eng.drift.lost)
-            self.assertEqual(eng.lost_count, {'B': 1})
-            self.assertEqual(eng.message[1], 'error')
+    def test_the_distance_is_interpolated_between_cells(self):
+        y = 500.0
+        xs = np.linspace(-500.0, -400.0, 41)
+        d = self.m.distance(xs, np.full(len(xs), y))
+        self.assertLess(np.max(np.abs(np.diff(d))), self.m.cell / 2.0)   # no steps of a whole cell
 
 
 if __name__ == '__main__':

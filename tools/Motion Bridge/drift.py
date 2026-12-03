@@ -1,99 +1,110 @@
-"""Moved sensors: notices when a sensor was turned or shifted since its empty room was measured, and
-corrects its position and its measurement without measuring again.
+"""Following each sensor in the room map: small moves are corrected, a sensor that no longer fits is lost.
 
-Every CHECK_S the live scan of each sensor is matched against its own empty-room scan, both in the
-sensor's frame (align.py: walls as line segments, ICP). If the sensor stands as it did, the live walls lie
-on the stored ones as they are; if it was turned or shifted, they lie there only after turning and
-shifting them by as much. People in the room do not disturb this: they are closer than the walls and
-never lie on them. The close range around the sensor is left out, as in the alignment.
+revwatch.py decides per revolution whether a sensor still sees what it saw a moment ago. Every accepted
+revolution is then placed in the room map (localize.track, from where the sensor was last found). The
+offsets between the found pose and the pose of its position are collected over the last BUFFER_S:
 
-A move is reported only when two checks in a row agree on it (CONFIRM), and only from MOVED_DEG or
-MOVED_MM on, so that noise and a person passing never raise it.
-
-The correction (moved_pose, moved_background) keeps everything else as it is: the position in the map
-turns and shifts with the sensor, and the stored measurement is turned and shifted into the sensor's new
-frame, so foreground, shadows and the field stay right. The walls of the venue stay where they are.
+- Their mean is the move. It is corrected (moved_pose, moved_background: the position and the measurement
+  turn and shift with the sensor, as by hand) when it is larger than what the sensor can resolve (a turn of
+  its angle step, datasheet; a shift of FINE_MM, the data are whole millimetres) and when it is
+  MATCH_SIGMA standard errors away from zero, so that the scatter of single revolutions never moves it.
+  Only a steady window counts: its first and second half must agree within MATCH_SIGMA standard errors, so
+  a window that still holds revolutions from before a bump does not correct by half of it.
+- How well the revolutions fit the map is followed as in Augmented MCL (Thrun, Burgard, Fox, Probabilistic
+  Robotics 8.3.5): a long-term mean w_slow and a short-term mean w_fast of the score, with ALPHA_SLOW and
+  ALPHA_FAST as in Beluga AMCL. Both start at the score of the sensor's own empty-room measurement at its
+  position (start()): how well it fits where it was measured, not how well its first live turn happens to
+  fit (in a venue that was not measured, that would make a bad fit count as normal). When w_fast falls below FIT_SHARE of w_slow, the sensor no longer fits where
+  it stands: it is lost. A sensor found by a search (localize.search) counts as found when its score
+  reaches FIT_SHARE of its own w_slow. FIT_SHARE is the 50 % the user set for "massively different".
 """
 import math
+from collections import deque
 
 import numpy as np
 
-import align
-from scene import BINS, MIN_MM, bin_of, to_xy
+import lidar
+from localize import FINE_MM
+from revwatch import BUFFER_S, MATCH_SIGMA, RevWatch
+from scene import BINS, bin_of, to_xy
 
-CHECK_S = 1.0               # seconds between two checks of a sensor
-LIVE_REVS = 5               # turns of the live scan used per check (about half a second)
-SEEDS_DEG = (0.0, -10.0, 10.0, -25.0, 25.0)     # starting turns of the matching: larger turns are found too
-SETTLED_FIT = 0.6           # from 0 the matching reached this fit: the other starting turns are not needed
-MOVED_DEG, MOVED_MM = 1.0, 40.0                 # less is not a move (noise, the 0.5 degree bins)
-MIN_FIT = 0.4               # at least this share of the live points must lie on the stored walls
-MIN_GAIN = 0.1              # ... and this much more than without correcting: else the room changed, not the sensor
-AGREE_DEG, AGREE_MM = 0.7, 40.0                 # two checks agree when they differ less than this
-CONFIRM = 2                 # checks in a row that agree before a move is reported
-AUTO_CONFIRM = 3            # ... before it is corrected without a click (Auto-correct)
-AUTO_MIN_FIT = 0.6          # ... and this share of the live walls must lie on the stored ones after correcting
-LOST_FIT = 0.25             # less of the live view fits anywhere: the sensor is lost (fallen, laid down, covered)
-LOST_CONFIRM = 3            # checks in a row before a sensor counts as lost
-
-
-def live_points(revs):
-    """Points of the latest turns in the sensor frame (mm), without misses and the close range."""
-    if not revs:
-        return np.zeros((0, 2))
-    a = np.concatenate([r.angle for r in revs])
-    d = np.concatenate([r.dist for r in revs])
-    ok = d >= MIN_MM
-    x, y = to_xy(a[ok], d[ok])
-    return align.far(np.stack([x, y], 1))
-
-
-BLIND = (0.0, 0.0, 0.0, 0.0, 0.0)               # the estimate of a sensor that sees nothing: counts toward lost
-MIN_SEEN = 30               # fewer usable points than this in LIVE_REVS turns: the sensor is blind
-
-
-def covered(revs, live):
-    """The sensor turns and sends, but (almost) nothing lies beyond its close range: a hand, a box over it, the
-    floor right in front of it."""
-    return len(live) < MIN_SEEN
-
-
-def estimate(live, bg):
-    """How the sensor moved since bg was measured: (rot deg, x mm, y mm, fit, fit as it stands), all in the
-    frame it was measured in (a point now at p was at R(rot) p + (x, y) then); None without enough points."""
-    stored = align.far(np.stack(bg.xy(), 1))
-    if len(live) < 50 or len(stored) < 50:
-        return None
-    segs = align.segments([stored])
-    d, _ = align._nearest(live, segs)
-    fit0 = float(np.mean(d < align.NEAR_MM))
-    first = align._icp(live, segs, SEEDS_DEG[0], (0.0, 0.0))
-    if first[3] >= SETTLED_FIT:                     # it stands as measured, or moved a little: found from 0
-        best = first
-    else:                                           # turned further: try the other starting turns too
-        best = align.best_of([first] + [align._icp(live, segs, seed, (0.0, 0.0)) for seed in SEEDS_DEG[1:]])
-    return best[0], best[1], best[2], best[3], fit0
-
-
-def is_move(est):
-    if est is None:
-        return False
-    rot, x, y, fit, fit0 = est
-    big = abs(rot) >= MOVED_DEG or math.hypot(x, y) >= MOVED_MM
-    return big and fit >= MIN_FIT and fit >= fit0 + MIN_GAIN
-
-
-def agree(a, b):
-    return abs((a[0] - b[0] + 180) % 360 - 180) < AGREE_DEG and math.hypot(a[1] - b[1], a[2] - b[2]) < AGREE_MM
+ALPHA_SLOW, ALPHA_FAST = 0.001, 0.1             # long- and short-term mean of the score (Beluga AMCL defaults)
+FIT_SHARE = 0.5             # below this share of its normal score a sensor does not fit (the user's 50 %)
 
 
 def describe(rot, x, y):
     """'turned 3.2 degrees to the left, shifted 4 cm' (seen from above; left = counter-clockwise)."""
     parts = []
-    if abs(rot) >= MOVED_DEG / 2:
+    if abs(rot) >= 0.05:
         parts.append(f'turned {abs(rot):.1f} degrees to the {"left" if rot > 0 else "right"}')
-    if math.hypot(x, y) >= MOVED_MM / 2:
-        parts.append(f'shifted {math.hypot(x, y) / 10:.0f} cm')
+    shift = math.hypot(x, y)
+    if shift >= 10.0:
+        parts.append(f'shifted {shift / 10:.1f} cm')
+    elif shift >= FINE_MM:
+        parts.append(f'shifted {shift:.0f} mm')
     return ', '.join(parts) or 'barely moved'
+
+
+class Follow:
+    """The poses found for one sensor and how well it fits the map."""
+
+    def __init__(self):
+        self.est = deque()          # (t, rot, x, y): offsets from its position, the newest last, spanning BUFFER_S
+        self.pose = None            # where it was found last (map: x, y, rot), the start of the next search
+        self.w_slow = None          # long-term mean score (its normal fit)
+        self.w_fast = None          # short-term mean score
+
+    def start(self, s):
+        """The normal fit: the score of its empty-room measurement where it was measured."""
+        self.w_slow = self.w_fast = s
+
+    def add(self, t, rel, pose, s):
+        self.pose = pose
+        if self.w_slow is None:
+            self.w_slow = self.w_fast = s
+        else:
+            self.w_slow += ALPHA_SLOW * (s - self.w_slow)
+            self.w_fast += ALPHA_FAST * (s - self.w_fast)
+        self.est.append((t, *rel))
+        while t - self.est[0][0] > BUFFER_S:
+            self.est.popleft()
+
+    @property
+    def fits(self):
+        return self.w_slow is None or self.w_fast >= FIT_SHARE * self.w_slow
+
+    def found(self, s):
+        """A search found the sensor with score s: is that its normal fit?"""
+        return self.w_slow is None or s >= FIT_SHARE * self.w_slow
+
+    def move(self, model, period):
+        """(rot, x, y) to correct, or None: the mean offset over BUFFER_S when it is resolvable and significant."""
+        return self.judge(model, period)[1]
+
+    def judge(self, model, period):
+        """('wait', None): the window is not full or not steady; ('still', None): steady where its position says;
+        ('moved', (rot, x, y)): steady somewhere else."""
+        if len(self.est) < 2 or self.est[-1][0] - self.est[0][0] < BUFFER_S - period:
+            return 'wait', None
+        e = np.array([v[1:] for v in self.est])
+        mean = e.mean(axis=0)
+        se = e.std(axis=0, ddof=1) / math.sqrt(len(e))
+        h = len(e) // 2
+        if h >= 2:                                  # steady: both halves agree (a two-sample test at MATCH_SIGMA)
+            a, b = e[:h], e[h:]
+            se2 = np.sqrt(a.var(axis=0, ddof=1) / len(a) + b.var(axis=0, ddof=1) / len(b))
+            gap = np.abs(a.mean(axis=0) - b.mean(axis=0))
+            if gap[0] > MATCH_SIGMA * se2[0] or math.hypot(*gap[1:]) > MATCH_SIGMA * math.hypot(*se2[1:]):
+                return 'wait', None
+        turn = abs(mean[0]) >= max(lidar.spec(model)['step_deg'], MATCH_SIGMA * se[0])
+        shift = math.hypot(*mean[1:])
+        push = shift >= max(FINE_MM, MATCH_SIGMA * math.hypot(*se[1:]))
+        return ('moved', tuple(float(v) for v in mean)) if turn or push else ('still', None)
+
+    def restart(self):
+        """The position was corrected or the sensor found elsewhere: the offsets start again from zero."""
+        self.est.clear()
+        self.pose = None
 
 
 def moved_pose(st, rot, x, y):
@@ -138,50 +149,21 @@ def moved_background(bg, rot, x, y):
 
 
 class Watch:
-    """The state of the checks: a candidate move per sensor until it is confirmed, the confirmed moves."""
+    """The state of every sensor: its ring buffer (revwatch.py), how it is followed, and what the window shows."""
 
     def __init__(self):
-        self.pending = {}           # sid -> (estimate, checks in a row that agreed)
-        self.moved = {}             # sid -> estimate: confirmed, waiting to be corrected
-        self.last = {}              # sid -> time of the last check
-        self.lost = set()           # sensors whose view fits the room nowhere: left out of the field
-        self._lost_n = {}           # sid -> checks in a row that found no fit
+        self.rev = {}               # sid -> RevWatch
+        self.follow = {}            # sid -> Follow
+        self.moved = {}             # sid -> (rot, x, y): a move found, waiting for Correct (Auto-correct off)
+        self.lost = set()           # sensors whose data are not used: covered, fallen, carried away, not fitting
+        self.found_at = {}          # sid -> time it was found somewhere else by a search
 
-    def due(self, sid, now):
-        return now - self.last.get(sid, 0.0) >= CHECK_S
-
-    def update(self, sid, est, now):
-        """Takes one check's estimate; True when this check confirmed a move."""
-        self.last[sid] = now
-        lost = est is not None and max(est[3], est[4]) < LOST_FIT
-        self._lost_n[sid] = self._lost_n.get(sid, 0) + 1 if lost else 0
-        if self._lost_n[sid] >= LOST_CONFIRM:
-            self.lost.add(sid)
-        elif not lost:
-            self.lost.discard(sid)
-        if not is_move(est):
-            self.pending.pop(sid, None)
-            self.moved.pop(sid, None)               # it stands as measured again (put back by hand)
-            return False
-        prev = self.pending.get(sid)
-        n = prev[1] + 1 if prev and agree(prev[0], est) else 1
-        self.pending[sid] = (est, n)
-        if n >= CONFIRM and sid not in self.moved:
-            self.moved[sid] = est
-            return True
-        if sid in self.moved:
-            self.moved[sid] = est                   # keep the newest estimate of a confirmed move
-        return False
-
-    def sure(self, sid):
-        """A confirmed move that is safe to correct without a click: more checks agreed, and after correcting
-        most of the live walls lie on the stored ones (a moved piece of furniture does not get there)."""
-        est, n = self.pending.get(sid, (None, 0))
-        return sid in self.moved and n >= AUTO_CONFIRM and est[3] >= AUTO_MIN_FIT
+    def of(self, sid):
+        if sid not in self.rev:
+            self.rev[sid], self.follow[sid] = RevWatch(), Follow()
+        return self.rev[sid], self.follow[sid]
 
     def forget(self, sid):
-        self.pending.pop(sid, None)
-        self.moved.pop(sid, None)
-        self.last.pop(sid, None)
-        self._lost_n.pop(sid, None)
+        for d in (self.rev, self.follow, self.moved, self.found_at):
+            d.pop(sid, None)
         self.lost.discard(sid)

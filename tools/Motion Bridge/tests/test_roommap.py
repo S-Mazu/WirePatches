@@ -121,5 +121,40 @@ class EngineMap(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(room_dir, 'map.npz')))
 
 
+class Changes(unittest.TestCase):
+    """The change layer: what stays for ABSORB_S is added, what is gone for ABSORB_S is taken away."""
+
+    def setUp(self):
+        self.m = roommap.RoomMap.build([station('A', A_POSE), station('B', B_POSE, seed=2)])
+        self.box = np.array([[-1000.0 + k * 10.0, -500.0] for k in range(30)])     # the front of a box, 30 cm
+
+    def note(self, pts, t):
+        return self.m.note(pts[:, 0], pts[:, 1], np.full(len(pts), 15.0), t)
+
+    def test_a_box_that_stays_is_added_and_taken_away_when_gone(self):
+        before = float(self.m.distance(np.array([-850.0]), np.array([-500.0]))[0])
+        for k in range(95):
+            self.assertFalse(self.note(self.box, k * 0.1))
+        self.assertTrue(self.note(self.box, 10.0))
+        self.assertLess(float(self.m.distance(np.array([-850.0]), np.array([-500.0]))[0]), 20.0)
+        self.assertGreater(before, 100.0)
+        wall = np.array([[ROOM[0][0], ROOM[0][1]]])                 # it sees only the measured walls now
+        changed = [self.note(wall, 10.0 + k * 0.5) for k in range(21)]
+        self.assertTrue(any(changed))
+        self.assertFalse(self.m.added.any())
+
+    def test_someone_walking_through_is_not_added(self):
+        for k in range(150):
+            step = np.array([[-1500.0 + k * 20.0, 0.0]])            # 20 cm per turn: walking, 2 m/s
+            self.note(step, k * 0.1)
+        self.assertFalse(self.m.added.any())
+
+    def test_the_measured_walls_are_never_added(self):
+        wall = np.array([[ROOM[1][0] + 0.5 * (ROOM[2][0] - ROOM[1][0]), ROOM[1][1] + 0.5 * (ROOM[2][1] - ROOM[1][1])]])
+        for k in range(120):
+            self.note(wall, k * 0.1)
+        self.assertFalse(self.m.added.any())
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -105,8 +105,17 @@ class StatusLines:
         if rd is None:
             return f'Sensor at {st.sid}: {where}, not started', BAD
         rev = rd.latest(1)
-        if st.sid in self.eng.drift.lost:
-            return f'Sensor at {st.sid}: LOST, its view fits the room nowhere; left out of the field', BAD
+        state = self.eng.sensor_state(st.sid)
+        if state == 'searching':
+            return f'Sensor at {st.sid}: LOST, looking for it in the room map; left out of the field', BAD
+        if state == 'lost':
+            return (f'Sensor at {st.sid}: LOST (covered, fallen, carried away?); left out of the field until it '
+                    'sees the room again', BAD)
+        if state == 'dropping':
+            rw = self.eng.drift.rev.get(st.sid)
+            share = f'{rw.last_share * 100:.0f} %' if rw else 'much'
+            return (f'Sensor at {st.sid}: {share} of its view changed at once, turns left out (covered, '
+                    'someone right in front of it?)', WARN)
         if rd.connected and rev and time.time() - rev[0].t < LIVE_S:
             mismatch = st.model and rd.model and st.model != rd.model
             now = time.time()

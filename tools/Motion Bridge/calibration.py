@@ -96,7 +96,7 @@ class Calibration:
                 failed.append(sid)
                 continue
             bg = Background(room.scan_path(sid))
-            bg.learn(reader_of(sid).latest(CAL_REVS))
+            bg.learn(reader_of(sid).latest(CAL_REVS), st.near_mm)
             bg.save()
             st.bg = bg
             learned.append(sid)
