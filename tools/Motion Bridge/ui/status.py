@@ -106,6 +106,9 @@ class StatusLines:
             return f'Sensor at {st.sid}: {where}, not started', BAD
         rev = rd.latest(1)
         state = self.eng.sensor_state(st.sid)
+        if state == 'confirming':
+            return (f'Sensor at {st.sid}: found in the room map, confirming for 3 s before it is back in the '
+                    'field', WARN)
         if state == 'searching':
             return f'Sensor at {st.sid}: LOST, looking for it in the room map; left out of the field', BAD
         if state == 'lost':

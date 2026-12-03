@@ -101,6 +101,10 @@ class FollowOne(unittest.TestCase):
         self.assertFalse(f.fits)
         self.assertTrue(f.found(0.5))
         self.assertFalse(f.found(0.3))
+        f.found_again()                                            # found: it fits until the next turn says otherwise
+        self.assertTrue(f.fits)
+        f.add(110.0, (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), 0.7)
+        self.assertTrue(f.fits)
 
 
 class Stream:
@@ -218,11 +222,21 @@ class EngineFollows(unittest.TestCase):
         there = [turn(new, 0.0, 20 + s) for s in range(3)]
         self.run_for(there, 7.0)
         deadline = time.time() + 60.0
-        while (self.eng._search is not None or 'B' in self.eng.drift.lost) and time.time() < deadline:
+        while 'B' not in self.eng.drift.confirming and time.time() < deadline:
             time.sleep(0.2)
             if self.eng._search is None:
                 self.eng._follow_once(self.t)
+        self.assertIn('B', self.eng.drift.lost)                         # found, but not back before it is confirmed
+        self.assertEqual(self.eng.sensor_state('B'), 'confirming')
+        out = self.run_for(there, 3.5)
         self.assertNotIn('B', self.eng.drift.lost)
+        self.assertIsNotNone(out[-1])
+        self.eng.save_room()                                            # the file keeps where it was measured
+        import json
+        with open(os.path.join(self.eng.room.folder, 'room.json')) as f:
+            saved = next(s for s in json.load(f)['stations'] if s['sid'] == 'B')
+        self.assertEqual((saved['x'], saved['y'], saved['rot']), self.old)
+        self.assertLess(math.hypot(self.st.x - new[0], self.st.y - new[1]), 15.0)
         self.assertLess(math.hypot(self.st.x - new[0], self.st.y - new[1]), 15.0)
         self.assertLess(abs((self.st.rot - new[2] + 180) % 360 - 180), 0.3)
         self.assertEqual(self.eng.relocations, {'B': 1})

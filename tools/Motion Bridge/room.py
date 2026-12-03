@@ -48,6 +48,7 @@ class Station:
         self.port = port                       # connection of the sensor while it stands here (connections.py)
         self.model = model                     # model of that sensor, learned from its data ('' = not yet)
         self.near_mm = float(near_mm)          # closer than this is ignored (its mount, cables, stand)
+        self.kept = None                       # (x, y, rot) it was measured at, while it was found elsewhere (not saved)
         self.bg = None                         # Background, set by Room
 
     def to_dict(self):

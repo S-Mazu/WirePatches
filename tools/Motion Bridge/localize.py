@@ -13,7 +13,12 @@ the map score near zero and only lower the score; they do not pull the pose.
   moved further is dropped, then lost, then found by search().
 - search(): searches the whole map, every free cell and every turn, for a sensor that was carried
   somewhere else. A coarse pass on a field where each cell holds the smallest distance within one step
-  (roommap.search_field) misses no better place; the best candidates are then refined with track().
+  (roommap.search_field) misses no better place; the best candidates, kept apart from each other, are then
+  refined with track(). It also returns the score of the best place clearly apart from the winner (outside
+  the window of track()): a find is only trusted when that one scores at most RATIO of the winner (Lowe's
+  ratio test, Distinctive image features, 2004: a match whose second-best is nearly as good is ambiguous;
+  also used for global localization with 2D lidars, Free-Space Features, 2019). Lowe's 0.8 is for image
+  descriptors; here it is used in the same sense for the scores of two places.
 """
 import math
 
@@ -27,7 +32,9 @@ MAX_POINTS = 400            # live points used, evenly thinned: enough to place 
 FINE_MM = 1.0               # track() refines until its shift step is this small (the data are whole mm)
 SEARCH_STEP_MM = 200.0      # search(): step of the coarse pass over the map (its search field covers the step)
 SEARCH_POINTS = 200         # search(): live points used in the coarse pass
-SEARCH_KEEP = 20            # search(): best coarse candidates refined
+SEARCH_KEEP = 20            # search(): best coarse candidates refined (kept apart from each other)
+SEARCH_PER_ROT = 5          # search(): best positions per turn kept from the coarse pass
+RATIO = 0.8                 # a find is trusted when the best other place scores at most this share (Lowe)
 
 
 def points(rev, near_mm):
@@ -91,8 +98,15 @@ def track(m, pts, sig, pose, flip, model):
         span_deg, span_mm = span_deg / 2.0, span_mm / 2.0
 
 
+def apart(a, b, model):
+    """Two poses (x, y, rot) lie further apart than the window of track(): two different places."""
+    wdeg, wmm = window(model)
+    return math.hypot(a[0] - b[0], a[1] - b[1]) > wmm or abs((a[2] - b[2] + 180.0) % 360.0 - 180.0) > wdeg
+
+
 def search(m, pts, flip, model, cancelled=lambda: False):
-    """(pose, score) of the best place in the whole map, or None (no free cell, cancelled)."""
+    """(pose, score, score of the best place apart from it) in the whole map, or None (no free cell,
+    cancelled). The third is 0 when no other place was refined."""
     fx, fy = m.free_centres()
     if not len(fx):
         return None
@@ -115,20 +129,29 @@ def search(m, pts, flip, model, cancelled=lambda: False):
             py = gy[k:k + 2000, None] + q[None, :, 1]
             d = m.distance(px, py, field)
             s = np.exp(-0.5 * (d / sig[None, :]) ** 2).mean(axis=1)
-            j = int(np.argmax(s))
-            found.append((float(s[j]), float(gx[k + j]), float(gy[k + j]), float(rot)))
+            for j in np.argsort(-s)[:SEARCH_PER_ROT]:
+                found.append((float(s[j]), float(gx[k + j]), float(gy[k + j]), float(rot)))
     found.sort(reverse=True)
+    chosen = []                                     # the best candidates, at least one coarse step apart
+    for c in found:
+        if all(math.hypot(c[1] - o[1], c[2] - o[2]) > SEARCH_STEP_MM
+               or abs((c[3] - o[3] + 180.0) % 360.0 - 180.0) > rot_step for o in chosen):
+            chosen.append(c)
+            if len(chosen) == SEARCH_KEEP:
+                break
     full = thin(pts)
     fsig = sigma(full, model)
-    best = None
-    for _, x, y, rot in found[:SEARCH_KEEP]:
+    refined = []
+    for _, x, y, rot in chosen:
         if cancelled():
             return None
         start = (x + SEARCH_STEP_MM / 2.0, y + SEARCH_STEP_MM / 2.0, rot)
-        pose, s = coarse_refine(m, full, fsig, start, flip, model, rot_step)
-        if best is None or s > best[1]:
-            best = (pose, s)
-    return best
+        refined.append(coarse_refine(m, full, fsig, start, flip, model, rot_step))
+    if not refined:
+        return None
+    pose, s = max(refined, key=lambda r: r[1])
+    other = max((r[1] for r in refined if apart(r[0], pose, model)), default=0.0)
+    return pose, s, other
 
 
 def coarse_refine(m, pts, sig, pose, flip, model, rot_step):

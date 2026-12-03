@@ -69,6 +69,7 @@ class Locate(unittest.TestCase):
             self.assertLess(mm, 10.0, new)
             self.assertLess(deg, 0.3, new)
             self.assertGreater(res[1], drift.FIT_SHARE * self.normal)
+            self.assertLessEqual(res[2], localize.RATIO * res[1], new)    # no other place nearly as good
 
     def test_a_fallen_sensor_fits_nowhere(self):
         rng = np.random.default_rng(1)

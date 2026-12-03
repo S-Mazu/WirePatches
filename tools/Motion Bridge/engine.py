@@ -278,18 +278,24 @@ class Engine(threading.Thread):
         return True
 
     def save_room(self) -> None:
-        """Writes the room; a port given on the command line is not written."""
+        """Writes the room; a port given on the command line is not written, and a sensor found elsewhere by a
+        search keeps its measured place in the file (it belongs to the measured empty room on disk)."""
         with self.lock:
             ov = self._port_override
             st = self.room.station(ov[0]) if ov else None
-            if st is None:
-                self.room.save()
-                return
-            cur, st.port = st.port, ov[1]
+            found = [(s, (s.x, s.y, s.rot)) for s in self.room.stations if s.kept is not None]
+            cur = st.port if st is not None else None
             try:
+                if st is not None:
+                    st.port = ov[1]
+                for s, _ in found:
+                    s.x, s.y, s.rot = s.kept
                 self.room.save()
             finally:
-                st.port = cur
+                if st is not None:
+                    st.port = cur
+                for s, pose in found:
+                    s.x, s.y, s.rot = pose
 
     def room_changed(self) -> None:
         """Called after every edit; the room is written at most once per second."""
@@ -454,6 +460,9 @@ class Engine(threading.Thread):
         self._map_due = True
         for sid in sids:
             self.drift.forget(sid)                  # a new measurement: its ring buffer and follow start over
+            st = self.room.station(sid)
+            if st is not None:
+                st.kept = None                      # measured where it stands now
         if sum(1 for s in self.room.stations if s.bg is not None and s.bg.ok) >= 2:
             self.align_positions(sids)
 
@@ -600,6 +609,8 @@ class Engine(threading.Thread):
         """'ok', 'dropping' (its last revolution was dropped), 'lost', 'searching' (lost, being looked for in
         the room map) or 'new' (no revolution judged yet)."""
         rw = self.drift.rev.get(sid)
+        if sid in self.drift.confirming:
+            return 'confirming'
         if sid in self.drift.lost:
             return 'searching' if self._search and self._search.get('sid') == sid else 'lost'
         if rw is None or rw.last_t is None:
@@ -618,7 +629,7 @@ class Engine(threading.Thread):
                 self._to_follow[st.sid] = rev
             else:
                 newest = None
-        self._update_lost(st.sid, rw.lost or not fol.fits, now)
+        self._update_lost(st.sid, rw.lost or not fol.fits or st.sid in self.drift.confirming, now)
         latest = rd.latest(1)
         if newest is None or not latest or latest[0] is not newest or now - newest.t >= STALE_S:
             return None
@@ -671,7 +682,8 @@ class Engine(threading.Thread):
                 bx, by = st.bg.xy()
                 bp = localize.thin(np.stack([bx, by], 1))
                 fol.start(localize.score(m, bp, localize.sigma(bp, model), base, st.flip))
-            if st.sid in self.drift.lost:
+            confirming = self.drift.confirming.get(st.sid)
+            if st.sid in self.drift.lost and confirming is None:
                 self._maybe_search(st, model)
                 continue
             if rev is None:
@@ -684,11 +696,13 @@ class Engine(threading.Thread):
                 continue
             pose, s = localize.track(m, pts, localize.sigma(pts, model), fol.pose or base, st.flip, model)
             fol.add(rev.t, localize.relative(st, pose), pose, s)
+            if confirming is not None:
+                self._confirm(st.sid, confirming, fol, rev.t, model)
+                continue
             if fol.fits and st.sid not in self.drift.moved:     # only a well-placed sensor writes changes
                 full = localize.points(rev, st.near_mm)
                 q = localize.place(full, *pose, st.flip)
-                if m.note(q[:, 0], q[:, 1], localize.sigma(full, model), rev.t):
-                    log.info('room map: %d cells added by changes in the room', int(m.added.sum()))
+                m.note(q[:, 0], q[:, 1], localize.sigma(full, model), rev.t)     # counted in the minute line
             period = 1.0 / rev.hz if rev.hz > 0 else 1.0 / lidar.TURNS_HZ
             state, mv = fol.judge(model, period)
             if state == 'still' and st.sid in self.drift.moved:
@@ -732,12 +746,17 @@ class Engine(threading.Thread):
                 res = localize.search(self.room_map, pts, st.flip, model, lambda: task['cancel'] or not self.running)
                 self._searched[st.sid] = key
                 if res is not None and not task['cancel']:
-                    pose, s = res
-                    if fol.found(s):
-                        self.relocate(st.sid, pose, model, from_buffer=not rw.lost)
-                    else:
+                    pose, s, other = res
+                    normal = s / max(fol.w_slow or s, 1e-9) * 100
+                    if not fol.found(s):
                         log.info('sensor %s searched in the room map: best place fits %.0f %% of its normal fit, '
-                                 'not found', st.sid, s / max(fol.w_slow or s, 1e-9) * 100)
+                                 'not found', st.sid, normal)
+                    elif other > localize.RATIO * s:
+                        log.info('sensor %s searched in the room map: best place fits %.0f %% of its normal fit, but '
+                                 'another place fits %.0f %% as well: ambiguous, not found', st.sid, normal,
+                                 other / s * 100)
+                    else:
+                        self.relocate(st.sid, pose, model, from_buffer=not rw.lost)
             except Exception:
                 log.exception('search for sensor %s failed', st.sid)
             finally:
@@ -746,36 +765,61 @@ class Engine(threading.Thread):
         threading.Thread(target=run, daemon=True).start()
 
     def relocate(self, sid, pose, model, from_buffer=False) -> None:
-        """The lost sensor sid was found at pose (map): its position moves there and it works on. Its
-        measurement of the empty room moves with it when it is near where it was; somewhere else it is read
-        from the room map (what the sensor should see of the empty room from there)."""
+        """The lost sensor sid was found at pose (map) by a search. Its position moves there so that it is
+        followed from there, but it stays out of the field until the find is confirmed (_confirm)."""
         with self.lock:
             st = self.room.station(sid)
             if st is None or st.bg is None:
                 return
+            before = (st.x, st.y, st.rot)
             rot, x, y = localize.relative(st, pose)
-            wdeg, wmm = localize.window(model)
-            near = abs(rot) <= wdeg and math.hypot(x, y) <= wmm
-            if near:
-                st.bg.dist, st.bg.noise = drift.moved_background(st.bg, rot, x, y)
             st.x, st.y, st.rot = drift.moved_pose(st, rot, x, y)
-            if not near and self.room_map is not None:
-                bg = self.room_map.expected(st, model)
-                st.bg.dist, st.bg.noise = bg.dist, bg.noise
-            st.bg._edges = None
-            st.bg.save()
+            st.rot = (st.rot + 180.0) % 360.0 - 180.0
             rw, fol = self.drift.of(sid)
             if not from_buffer:
                 rw.adopt()
-            fol.restart()
+            fol.found_again()
             self.drift.moved.pop(sid, None)
+            self.drift.confirming[sid] = {'t': None, 'before': before, 'move': (rot, x, y)}
+        log.info('sensor %s found in the room map: x %.0f, y %.0f, rotation %.2f (%s); confirming for %.0f s', sid,
+                 st.x, st.y, st.rot, drift.describe(rot, x, y), revwatch.BUFFER_S)
+
+    def _confirm(self, sid, conf, fol, t, model) -> None:
+        """A found sensor is back in the field once it fitted there for BUFFER_S (the user's 3 s); a turn that
+        does not fit ends the confirmation and it is searched again. Its empty room then moves with it (near
+        where it was) or is read from the room map (elsewhere); the measured one on disk stays as it is."""
+        with self.lock:
+            st = self.room.station(sid)
+            if st is None:
+                self.drift.confirming.pop(sid, None)
+                return
+            if not fol.fits:
+                st.x, st.y, st.rot = conf['before']     # not there after all
+                self.drift.confirming.pop(sid, None)
+                fol.restart()
+                log.info('sensor %s: the place found did not fit the following turns; searching again', sid)
+                return
+            if conf['t'] is None:
+                conf['t'] = t
+            if t - conf['t'] < revwatch.BUFFER_S:
+                return
+            rot, x, y = conf['move']
+            wdeg, wmm = localize.window(model)
+            near = abs(rot) <= wdeg and math.hypot(x, y) <= wmm
+            if st.kept is None:
+                st.kept = conf['before']            # the room file keeps the measured place and empty room
+            if near:
+                st.bg.dist, st.bg.noise = drift.moved_background(st.bg, rot, x, y)
+            elif self.room_map is not None:
+                bg = self.room_map.expected(st, model)
+                st.bg.dist, st.bg.noise = bg.dist, bg.noise
+            st.bg._edges = None
+            self.drift.confirming.pop(sid, None)
             self.drift.found_at[sid] = time.time()
             self.relocations[sid] = self.relocations.get(sid, 0) + 1
             self._map_key = self._layout_key()      # the map stays as measured (it is not made again from this)
-            self.room_changed()
-            self._update_lost(sid, False, time.time())
-        log.info('sensor %s found in the room map %s: x %.0f, y %.0f, rotation %.2f (%s)', sid,
-                 'near where it was' if near else 'somewhere else', st.x, st.y, st.rot, drift.describe(rot, x, y))
+        log.info('sensor %s confirmed %s (%s); back in the field', sid,
+                 'near where it was' if near else 'at a new place', drift.describe(rot, x, y))
         self.notify(f'Sensor {sid} found {"near where it was" if near else "at a new place"} '
                     f'({drift.describe(rot, x, y)}) and back in the field.', 'warn')
 
@@ -789,9 +833,11 @@ class Engine(threading.Thread):
                 return False
             rot, x, y = mv
             st.x, st.y, st.rot = drift.moved_pose(st, rot, x, y)
+            st.rot = (st.rot + 180.0) % 360.0 - 180.0
             st.bg.dist, st.bg.noise = drift.moved_background(st.bg, rot, x, y)
             st.bg._edges = None
-            st.bg.save()
+            if st.kept is None:                     # found elsewhere earlier: the file keeps the measured one
+                st.bg.save()
             self.drift.of(sid)[1].restart()
             self._map_key = self._layout_key()      # the map stays as measured (it is not made again from this)
             self.room_changed()
@@ -906,9 +952,11 @@ class Engine(threading.Thread):
                 sensors.append(f'{st.sid} {n - self._minute_revs.get(st.port, n if rd is None else 0)} '
                                f'revolutions ({state})')
                 self._minute_revs[st.port] = n
-            log.info('minute: %d frames sent (%.1f/s), check %s, sensor %s, %d recreations, %d loop errors',
-                     frames, frames / (now - self._minute_t), ck.state if ck else '-',
-                     ', '.join(sensors) or 'none', sp.recreations, self.loop_errors)
+            m = self.room_map
+            log.info('minute: %d frames sent (%.1f/s), check %s, sensor %s, %d recreations, %d loop errors, %d cells '
+                     'in the change layer of the room map', frames, frames / (now - self._minute_t),
+                     ck.state if ck else '-', ', '.join(sensors) or 'none', sp.recreations, self.loop_errors,
+                     int(m.added.sum()) if m is not None else 0)
             self._minute_t, self._minute_frames = now, sp.frames
 
     def stop(self) -> None:

@@ -9,7 +9,10 @@ offsets between the found pose and the pose of its position are collected over t
   its angle step, datasheet; a shift of FINE_MM, the data are whole millimetres) and when it is
   MATCH_SIGMA standard errors away from zero, so that the scatter of single revolutions never moves it.
   Only a steady window counts: its first and second half must agree within MATCH_SIGMA standard errors, so
-  a window that still holds revolutions from before a bump does not correct by half of it.
+  a window that still holds revolutions from before a bump does not correct by half of it. Successive
+  revolutions are not independent (their offsets wander together), so every standard error uses the
+  effective number of samples n (1 - rho) / (1 + rho), with rho the correlation of neighbouring offsets
+  measured in the window (the usual correction for an autocorrelated series, AR(1)).
 - How well the revolutions fit the map is followed as in Augmented MCL (Thrun, Burgard, Fox, Probabilistic
   Robotics 8.3.5): a long-term mean w_slow and a short-term mean w_fast of the score, with ALPHA_SLOW and
   ALPHA_FAST as in Beluga AMCL. Both start at the score of the sensor's own empty-room measurement at its
@@ -45,6 +48,18 @@ def describe(rot, x, y):
     return ', '.join(parts) or 'barely moved'
 
 
+def n_eff(e):
+    """Effective number of samples per column of e (rows in time order): n (1 - rho) / (1 + rho) with rho the
+    lag-1 correlation, taken as 0 when negative (never more samples than there are), at least 1."""
+    n = len(e)
+    d = e - e.mean(axis=0)
+    den = (d * d).sum(axis=0)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        rho = np.where(den > 0, (d[1:] * d[:-1]).sum(axis=0) / den, 0.0)
+    rho = np.clip(rho, 0.0, 1.0 - 1e-9)
+    return np.maximum(n * (1.0 - rho) / (1.0 + rho), 1.0)
+
+
 class Follow:
     """The poses found for one sensor and how well it fits the map."""
 
@@ -62,6 +77,8 @@ class Follow:
         self.pose = pose
         if self.w_slow is None:
             self.w_slow = self.w_fast = s
+        elif self.w_fast is None:                   # just found again: the short-term mean starts anew
+            self.w_fast = s
         else:
             self.w_slow += ALPHA_SLOW * (s - self.w_slow)
             self.w_fast += ALPHA_FAST * (s - self.w_fast)
@@ -71,7 +88,7 @@ class Follow:
 
     @property
     def fits(self):
-        return self.w_slow is None or self.w_fast >= FIT_SHARE * self.w_slow
+        return self.w_slow is None or self.w_fast is None or self.w_fast >= FIT_SHARE * self.w_slow
 
     def found(self, s):
         """A search found the sensor with score s: is that its normal fit?"""
@@ -88,11 +105,11 @@ class Follow:
             return 'wait', None
         e = np.array([v[1:] for v in self.est])
         mean = e.mean(axis=0)
-        se = e.std(axis=0, ddof=1) / math.sqrt(len(e))
+        se = e.std(axis=0, ddof=1) / np.sqrt(n_eff(e))
         h = len(e) // 2
         if h >= 2:                                  # steady: both halves agree (a two-sample test at MATCH_SIGMA)
             a, b = e[:h], e[h:]
-            se2 = np.sqrt(a.var(axis=0, ddof=1) / len(a) + b.var(axis=0, ddof=1) / len(b))
+            se2 = np.sqrt(a.var(axis=0, ddof=1) / n_eff(a) + b.var(axis=0, ddof=1) / n_eff(b))
             gap = np.abs(a.mean(axis=0) - b.mean(axis=0))
             if gap[0] > MATCH_SIGMA * se2[0] or math.hypot(*gap[1:]) > MATCH_SIGMA * math.hypot(*se2[1:]):
                 return 'wait', None
@@ -105,6 +122,12 @@ class Follow:
         """The position was corrected or the sensor found elsewhere: the offsets start again from zero."""
         self.est.clear()
         self.pose = None
+
+    def found_again(self):
+        """After a search found it: the offsets and the short-term mean start anew, as AMCL resets its means after
+        placing new poses (pf.c, pf_update_resample); the long-term mean stays its normal fit."""
+        self.restart()
+        self.w_fast = None
 
 
 def moved_pose(st, rot, x, y):
@@ -157,6 +180,7 @@ class Watch:
         self.moved = {}             # sid -> (rot, x, y): a move found, waiting for Correct (Auto-correct off)
         self.lost = set()           # sensors whose data are not used: covered, fallen, carried away, not fitting
         self.found_at = {}          # sid -> time it was found somewhere else by a search
+        self.confirming = {}        # sid -> a find being confirmed (engine._confirm): still out of the field
 
     def of(self, sid):
         if sid not in self.rev:
@@ -164,6 +188,6 @@ class Watch:
         return self.rev[sid], self.follow[sid]
 
     def forget(self, sid):
-        for d in (self.rev, self.follow, self.moved, self.found_at):
+        for d in (self.rev, self.follow, self.moved, self.found_at, self.confirming):
             d.pop(sid, None)
         self.lost.discard(sid)
