@@ -14,6 +14,14 @@ has no wall, is added; an added cell not seen for ABSORB_S is taken away again. 
 measured walls never move (a fixed base map and a layer of changes, as in long-term mapping: Biber and
 Duckett; Lazaro et al.; Dominguez et al. found that fixed structure keeps the map from drifting). Only
 sensors that fit the map write to the layer, so a sensor in the wrong place cannot draw the map after it.
+
+The same sensors also carve free space: a cell a ray passed through on its way to what it hit is free
+(free-space carving, as change detection against a map does it: Dynablox; KITTI-360). Only free is written,
+never occupied, and never over a measured wall. A sensor found at a new place reads its empty room from
+the map (expected()): a ray ends at the first cell that is not known to be free, a wall or space nobody
+has seen. What lies in known free space is foreground; what lies in unknown space is not decided (as in
+change detection against a map: a return in space known to be free is new, one in unknown space is
+uncertain), until a ray has passed there.
 The sensors are not fixed: a sensor can be located in the map wherever it stands (localization, as a
 robot finds itself in a known map), and what it should see from there can be read from the map.
 
@@ -52,6 +60,7 @@ class RoomMap:
         self._dist = None
         self._base_dist = None
         self.added = np.zeros(state.shape, bool)   # the change layer: cells added during the show
+        self.carved = np.zeros(state.shape, bool)  # cells rays passed through during the show (free)
         self._first = np.full(state.shape, np.nan)  # time a cell outside the measured walls was first hit
         self._last = np.full(state.shape, np.nan)   # time it was last hit
 
@@ -139,9 +148,9 @@ class RoomMap:
         sx, sy = np.outer(np.sin(ang), k), np.outer(np.cos(ang), k)        # BINS x steps, sensor frame
         mx, my = st.to_map(sx, sy)
         c, r, inside = self.cells(mx, my)
-        state = np.full(c.shape, UNKNOWN, np.uint8)
-        state[inside] = self.state[r[inside], c[inside]]
-        stop = state != FREE
+        free = np.zeros(c.shape, bool)
+        free[inside] = self.known_free()[r[inside], c[inside]]
+        stop = ~free
         first = np.where(stop.any(axis=1), stop.argmax(axis=1), len(k) - 1)
         bg = Background('')
         bg.dist = k[first].astype(np.float32)
@@ -171,6 +180,28 @@ class RoomMap:
             self._base_dist = distance_field(self.state == OCCUPIED, self.cell, DIST_MAX_MM)
         return self._base_dist
 
+    def carve(self, sx, sy, mx, my, sig):
+        """Marks the cells between a sensor at (sx, sy) and each of its points (map, mm) as free, up to MATCH_SIGMA
+        scatters short of the point (the surface it hit is not free). Measured walls stay walls."""
+        from revwatch import MATCH_SIGMA
+        dx, dy = np.asarray(mx, float) - sx, np.asarray(my, float) - sy
+        reach = np.hypot(dx, dy) - MATCH_SIGMA * np.asarray(sig, float)
+        step = self.cell / 2.0                      # two samples per cell, as _mark_free: no cell skipped
+        n = np.maximum((reach / step).astype(int), 0)
+        if not n.sum():
+            return
+        k = np.concatenate([np.arange(v) for v in n]) * step
+        f = np.repeat(1.0 / np.maximum(np.hypot(dx, dy), 1e-9), n)
+        px, py = sx + np.repeat(dx, n) * f * k, sy + np.repeat(dy, n) * f * k
+        c, r, inside = self.cells(px, py)
+        c, r = c[inside], r[inside]
+        keep = self.state[r, c] != OCCUPIED
+        self.carved[r[keep], c[keep]] = True
+
+    def known_free(self):
+        """Cells known to be free: free when measured, or carved since."""
+        return ((self.state == FREE) | self.carved) & ~self.added
+
     def note(self, mx, my, sig, t):
         """Takes the points (map, mm) of a revolution of a well-placed sensor and their scatter sig (mm): points
         off the measured walls (farther than MATCH_SIGMA scatters) count toward the change layer. Returns True
@@ -196,6 +227,7 @@ class RoomMap:
 
     def clear_changes(self):
         self.added[:] = False
+        self.carved[:] = False
         self._first[:] = np.nan
         self._last[:] = np.nan
         self._dist = None

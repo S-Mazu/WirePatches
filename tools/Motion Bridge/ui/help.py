@@ -49,16 +49,14 @@ HELP = {
     'near': 'Everything closer to this sensor than this is ignored: its mount, its stand, cables, a hand on it. '
             '6 cm by default (twice the 3 cm the sensors measure from, by their datasheets); raise it where a stand '
             'or a wall right next to the sensor is seen.',
-    'fan': 'Only measurements inside the fan count, the rest is ignored. 360 = all around. Point the fan '
-           'with the round handle in the view.',
     'show_scans': 'The map shows the room map: the walls of the venue from all measurements together. Ticked, '
                   'it also shows the measurement of each sensor as a line in its colour; a sensor clicked in the '
                   'map always shows its own.',
     'show_seen': 'Fills, live, what each position with a sensor sees: from the sensor up to the first point each '
-                 'ray hits, at most to a barrier, only inside the fan. Only what was measured: a direction '
+                 'ray hits, at most to a barrier. Only what was measured: a direction '
                  'without an echo stays dark, and a sensor that is covered, left out or lost shows nothing. '
-                 'Everything that stays dark is shadow: behind people and objects, behind barriers, outside the '
-                 'fans. There the bridge does not know whether something is there. Several positions add up; a '
+                 'Everything that stays dark is shadow: behind people and objects, behind barriers, '
+                 'There the bridge does not know whether something is there. Several positions add up; a '
                  'further sensor belongs where a shadow matters.',
     'ref_place': 'Puts a reference marker in the view with the next click. Place it on the reference object '
                  '(e.g. a pole) in a scan that is already aligned.',
@@ -203,8 +201,8 @@ HELP = {
     'st_objects': 'Foreground objects seen right now, including simulated ones. Grey: nothing there.',
     'view': 'The room from above, metres. Mouse wheel zooms, right-drag pans.\n\n'
             'Coloured lines: the measured empty room of each position; square: the sensor, short line: where it '
-            'looks; outline: its fan, round handle: points the fan.\n'
-            'Grey dots: what the sensor sees now; dark dots: ignored (outside the fan, behind a barrier, outside '
+            'looks.\n'
+            'Grey dots: what the sensor sees now; dark dots: ignored (behind a barrier, outside '
             'the area).\n'
             'Light blue: what the sensors see. Dark: shadow.\n'
             'Red / green / yellow cells: the field as it is sent (occupied / moving / both).\n'

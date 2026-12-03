@@ -60,14 +60,18 @@ class Buffer(unittest.TestCase):
         self.assertTrue(w.add(rev(6.5, seed=7), NEAR, MODEL))       # the hand is taken away: the same room again
         self.assertFalse(w.lost)
 
-    def test_someone_right_in_front_fills_half_of_a_narrow_fan_not_of_all_around(self):
+    def test_someone_right_in_front_stays_in_the_field(self):
         body = [(-250, 200), (250, 200), (250, 400), (-250, 400)]   # 50 cm wide, 20 cm in front: 103 degrees
-        fan = lambda a: np.abs((a + 180.0) % 360.0 - 180.0) <= 90.0     # 180 degrees around its front
-        for f, kept in ((fan, False), (None, True)):
-            w = revwatch.RevWatch()
-            for i in range(30):
-                w.add(rev(i * 0.1, seed=i), NEAR, MODEL, f)
-            self.assertEqual(w.add(rev(3.0, extra=[body], seed=3), NEAR, MODEL, f), kept, f)
+        w = revwatch.RevWatch()
+        for i in range(30):
+            w.add(rev(i * 0.1, seed=i), NEAR, MODEL)
+        self.assertTrue(w.add(rev(3.0, extra=[body], seed=3), NEAR, MODEL))
+
+    def test_a_covered_turn_is_broken_down_as_near(self):
+        w = revwatch.RevWatch()
+        feed(w, [rev(i * 0.1, seed=i) for i in range(30)])
+        w.add(covered(3.0), NEAR, MODEL)
+        self.assertGreaterEqual(w.last_breakdown['near'], 95)
 
     def test_carried_to_another_place_it_becomes_a_candidate_and_is_adopted(self):
         w = revwatch.RevWatch()

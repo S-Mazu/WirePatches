@@ -10,7 +10,6 @@ revolution really measured: for each 0.5 degree direction the distance up to
 - nothing in a direction without a return beyond the near field (no echo, or something right on the
   sensor: a hand, a box over it): no distance was measured there, so nothing counts as seen,
 - at most up to the first barrier (a sensor does not look through barriers),
-- and nothing outside the position's fan.
 
 A sensor whose revolution was dropped or that is lost (revwatch.py) sees nothing at all: it is not in the
 measurement.
@@ -59,7 +58,6 @@ def reach(st, angle, dist, barriers=()):
         r = np.where(measured, r, np.minimum(np.roll(r, 1), np.roll(r, -1)))    # they see as far as their neighbours
     r = np.where(np.isfinite(r), r, 0.0)        # no return measured: nothing seen in that direction
     r = np.minimum(r, ray_barrier(st, barriers))
-    r[~st.fan_mask(CENTRES)] = 0.0
     return r.astype(np.float32)
 
 

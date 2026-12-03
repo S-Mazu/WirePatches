@@ -1,4 +1,4 @@
-"""Visibility: the seen region of a position, shadows behind objects and barriers, the fan, field cells."""
+"""Visibility: the seen region of a position, shadows behind objects and barriers, field cells."""
 import os
 import sys
 import tempfile
@@ -63,13 +63,6 @@ class Reach(unittest.TestCase):
         behind = (CENTRES < 2.5) | (CENTRES > 357.5)
         self.assertTrue(np.all(r[behind] <= 1000.0))          # every direction behind it is in the shadow
         self.assertTrue(np.all(r[(CENTRES > 10.0) & (CENTRES < 350.0)] == 3000.0))
-
-    def test_outside_the_fan_nothing_is_seen(self):
-        _, st = make_room()
-        st.fan_dir, st.fan_span = 0.0, 90.0
-        r = reach(st, *revolution())
-        self.assertTrue(seen(st, r, 2000.0, -500.0))
-        self.assertFalse(seen(st, r, 2000.0, 1000.0))         # behind the sensor
 
 
 class FieldVisibility(unittest.TestCase):

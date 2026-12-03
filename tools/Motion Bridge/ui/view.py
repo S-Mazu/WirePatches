@@ -19,8 +19,6 @@ from .drafting import toggle_corner
 from .theme import (AREA_C, BAR_C, BASE_C, DRAFT_C, EXCL_C, FG_C, FG_OUT_C, FIELD_C, OBJ_C, OUT_C, REF_C, SCAN_C,
                     SIM_C, station_color)
 
-FAN_HANDLE_MM = 1200.0      # distance of the fan handle from the sensor
-FAN_RING_MM = 400.0         # radius of the circle drawn for a position that looks all around
 HEAD_MM = 600.0             # length of the line that shows where a sensor looks
 ARROW_MM, WING_MM = 700.0, 180.0    # the arrow from the base line into the area
 SIM_AHEAD_MM = 1500.0       # a new simulated object is put this far into the area from the base line (or the sensor)
@@ -190,7 +188,6 @@ class RoomView:
         for st in r.stations:
             c = station_color(r, st.sid)
             self._add_series(f'scan_{st.sid}', 'line', c, 1.5, before='s_out')     # the room, under the live points
-            self._add_series(f'fan_{st.sid}', 'line', tuple(int(v * 0.7) for v in c), 1.0)
             self._add_series(f'head_{st.sid}', 'line', c, 3.0)
             if locked:
                 continue
@@ -199,11 +196,6 @@ class RoomView:
                              lambda room, x, y, sid=st.sid: (setattr(room.station(sid), 'x', x * 1000.0),
                                                              setattr(room.station(sid), 'y', y * 1000.0)),
                              c, st.sid, select=st.sid)
-            if st.fan_span < 360.0:
-                self._add_handle(f'h_fan_{st.sid}',
-                                 lambda room, sid=st.sid: self._m(room.station(sid).fan_handle(FAN_HANDLE_MM)),
-                                 lambda room, x, y, sid=st.sid: room.station(sid).set_fan_towards(x * 1000.0, y * 1000.0),
-                                 c, '', select=st.sid)
         if r.ref:
             self._add_handle('h_ref', lambda room: self._m(room.ref),
                              lambda room, x, y: setattr(room, 'ref', [x * 1000.0, y * 1000.0]), REF_C, 'ref')
@@ -369,8 +361,6 @@ class RoomView:
             if dpg.does_item_exist(f'scan_{st.sid}'):
                 own = st.sid == self.state.solo or (m is None and st.sid == cur.sid)
                 dpg.set_value(f'scan_{st.sid}', self._scan_lines(r, st) if shown and (all_scans or own) else [[], []])
-            fx, fy = st.fan_outline(FAN_HANDLE_MM if st.fan_span < 360.0 else FAN_RING_MM)
-            dpg.set_value(f'fan_{st.sid}', [[v / 1000.0 for v in fx], [v / 1000.0 for v in fy]] if shown else [[], []])
             hx, hy = st.to_map(np.array([0.0, 0.0]), np.array([0.0, HEAD_MM]))
             dpg.set_value(f'head_{st.sid}', [list(hx / 1000.0), list(hy / 1000.0)])
         if r.has_area() and dpg.does_item_exist('l_area'):

@@ -104,6 +104,7 @@ class Engine(threading.Thread):
         self._search = None                 # the running search for a lost sensor: {'sid', 'cancel'}
         self._searched = {}                 # sid -> what was searched last (not searched again unchanged)
         self._lost_t = {}                   # sid -> when it was lost
+        self._expected_t = {}               # sid -> when its empty room was last read from the map
         self.moves = {}                     # sid -> moves reported since the start (for the performance summary)
         self.auto_corrections = {}          # sid -> moves corrected by Auto-correct since the start
         self.lost_count = {}                # sid -> times it was lost since the start
@@ -463,6 +464,7 @@ class Engine(threading.Thread):
             st = self.room.station(sid)
             if st is not None:
                 st.kept = None                      # measured where it stands now
+                st.bg_from_map = False
         if sum(1 for s in self.room.stations if s.bg is not None and s.bg.ok) >= 2:
             self.align_positions(sids)
 
@@ -624,7 +626,7 @@ class Engine(threading.Thread):
         model = rd.model or st.model
         newest = None
         for rev in rd.latest(n):
-            if rw.add(rev, st.near_mm, model, st.fan_mask):
+            if rw.add(rev, st.near_mm, model):
                 newest = rev
                 self._to_follow[st.sid] = rev
             else:
@@ -644,7 +646,9 @@ class Engine(threading.Thread):
             rw = self.drift.rev.get(sid)
             why = (f'{rw.last_share * 100:.0f} % of its view differs from the last {revwatch.BUFFER_S:.0f} s'
                    if rw is not None and rw.lost else 'its view no longer fits the room map where it stands')
-            log.warning('sensor %s lost: %s; left out of the field', sid, why)
+            parts = ', '.join(f'{v} % {k}' for k, v in rw.last_breakdown.items()) if rw is not None else ''
+            log.warning('sensor %s lost: %s; left out of the field%s', sid, why,
+                        f' (last turn: {parts})' if rw is not None and rw.lost and parts else '')
             self.notify(f'Sensor {sid} lost ({why}): covered, fallen or carried away? Its data are left out until '
                         'it sees the room again.', 'error')
         elif not lost and was:
@@ -702,7 +706,13 @@ class Engine(threading.Thread):
             if fol.fits and st.sid not in self.drift.moved:     # only a well-placed sensor writes changes
                 full = localize.points(rev, st.near_mm)
                 q = localize.place(full, *pose, st.flip)
-                m.note(q[:, 0], q[:, 1], localize.sigma(full, model), rev.t)     # counted in the minute line
+                fsig = localize.sigma(full, model)
+                m.note(q[:, 0], q[:, 1], fsig, rev.t)                  # counted in the minute line
+                sel = np.linspace(0, len(q) - 1, min(len(q), localize.MAX_POINTS)).astype(int)
+                m.carve(pose[0], pose[1], q[sel, 0], q[sel, 1], fsig[sel])
+                if st.bg_from_map and rev.t - self._expected_t.get(st.sid, 0.0) >= revwatch.BUFFER_S:
+                    self._expected_t[st.sid] = rev.t        # found elsewhere: its empty room grows with what is seen
+                    self._refresh_expected(st.sid, model)
             period = 1.0 / rev.hz if rev.hz > 0 else 1.0 / lidar.TURNS_HZ
             state, mv = fol.judge(model, period)
             if state == 'still' and st.sid in self.drift.moved:
@@ -813,6 +823,7 @@ class Engine(threading.Thread):
             elif self.room_map is not None:
                 bg = self.room_map.expected(st, model)
                 st.bg.dist, st.bg.noise = bg.dist, bg.noise
+                st.bg_from_map = True
             st.bg._edges = None
             self.drift.confirming.pop(sid, None)
             self.drift.found_at[sid] = time.time()
@@ -822,6 +833,18 @@ class Engine(threading.Thread):
                  'near where it was' if near else 'at a new place', drift.describe(rot, x, y))
         self.notify(f'Sensor {sid} found {"near where it was" if near else "at a new place"} '
                     f'({drift.describe(rot, x, y)}) and back in the field.', 'warn')
+
+    def _refresh_expected(self, sid, model) -> None:
+        """The empty room of a sensor found elsewhere, read again from the map: rays reach further as the
+        known free space grows."""
+        with self.lock:
+            st = self.room.station(sid)
+            m = self.room_map
+            if st is None or not st.bg_from_map or m is None or st.bg is None:
+                return
+            bg = m.expected(st, model)
+            st.bg.dist, st.bg.noise = bg.dist, bg.noise
+            st.bg._edges = None
 
     def correct_sensor(self, sid, auto=False) -> bool:
         """Follows a moved sensor: its position and its measurement turn and shift with it. auto: done by

@@ -149,6 +149,19 @@ class Changes(unittest.TestCase):
             self.note(step, k * 0.1)
         self.assertFalse(self.m.added.any())
 
+    def test_carved_space_lets_a_found_sensor_see_further(self):
+        st = Station('C', 'C', x=-1500.0, y=1200.0, rot=90.0)
+        before = self.m.expected(st, 'STL-27L').dist.copy()
+        self.m.state[self.m.state == roommap.FREE] = roommap.UNKNOWN   # as if nobody had measured the room
+        blind = self.m.expected(st, 'STL-27L').dist.copy()
+        ang = np.radians(np.arange(0.0, 360.0, 0.5))
+        far = 6000.0
+        self.m.carve(st.x, st.y, st.x + far * np.sin(ang), st.y + far * np.cos(ang), np.full(len(ang), 15.0))
+        after = self.m.expected(st, 'STL-27L').dist
+        self.assertLess(np.median(blind), 100.0)                     # unknown all around: it ends at once
+        self.assertGreater(np.median(after), np.median(before) * 0.9)  # carved: it reaches the walls again
+        self.assertFalse((self.m.carved & (self.m.state == roommap.OCCUPIED)).any())   # walls stay walls
+
     def test_the_measured_walls_are_never_added(self):
         wall = np.array([[ROOM[1][0] + 0.5 * (ROOM[2][0] - ROOM[1][0]), ROOM[1][1] + 0.5 * (ROOM[2][1] - ROOM[1][1])]])
         for k in range(120):

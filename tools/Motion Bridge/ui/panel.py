@@ -132,12 +132,10 @@ class Panel:
                     tip(dpg.add_button(label='Sensor moved: new position', callback=self._on_moved), 'moved')
                     tip(dpg.add_button(label='Remove position', callback=self._on_remove_pos), 'remove_pos')
 
-        with self._phase('ph_setup', '4  Set up room', 'Where the sensors look, and the area that goes to Arena.'):
-            dpg.add_text('a) Where each sensor looks: click it in the map, then set its fan here and turn it with '
-                         'the round handle in the map.', color=DIM, wrap=w - 30)
-            dpg.add_text('', tag='fan_title')
-            tip(dpg.add_slider_float(label='Fan', tag='fan', min_value=10, max_value=360,
-                                     format='%.0f deg', callback=self._on_fan), 'fan')
+        with self._phase('ph_setup', '4  Set up room', 'The area that goes to Arena, and what each sensor ignores.'):
+            dpg.add_text('a) Click a sensor in the map to set what it ignores right next to it:', color=DIM,
+                         wrap=w - 30)
+            dpg.add_text('', tag='near_title')
             tip(dpg.add_slider_float(label='Ignore closer than', tag='near', min_value=3, max_value=200,
                                      format='%.0f cm', callback=self._on_near), 'near')
             dpg.add_text('b) The area that counts, then c) its base line (row 0 of the texture):', color=DIM,
@@ -414,10 +412,6 @@ class Panel:
         sid = self._sel().sid
         self.eng.edit(lambda r: setattr(r.station(sid), 'flip', bool(value)))
 
-    def _on_fan(self, sender, value):
-        sid = self._sel().sid
-        self.eng.edit(lambda r: setattr(r.station(sid), 'fan_span', float(value)))
-
     def _on_near(self, sender, value):
         sid = self._sel().sid
         self.eng.edit(lambda r: setattr(r.station(sid), 'near_mm', float(value) * 10.0))
@@ -602,19 +596,16 @@ class Panel:
         st = self._sel()
         dpg.set_value('sel_title', f'Position {st.sid} (click a sensor in the map to choose another):')
         dpg.set_value('sel_title_s', f'Position {st.sid} (click a sensor in the map to choose another):')
-        dpg.set_value('fan_title', f'Sensor {st.sid}:')
+        dpg.set_value('near_title', f'Sensor {st.sid}:')
         self._measure_text()
         self._sensor_combo()
         dpg.set_value('primary', self.eng.room.primary_sid() == st.sid)
         if tuple(h.get('sid') for h in self.eng.room.hints) != self._hint_key:
             self.state.rebuild = True                   # an alignment found which sensor stands in a circle
         for tag, val in (('pos_x', st.x / 1000.0), ('pos_y', st.y / 1000.0), ('rot', st.rot),
-                         ('fan', st.fan_span), ('near', st.near_mm / 10.0), ('flip', st.flip)):
+                         ('near', st.near_mm / 10.0), ('flip', st.flip)):
             if not dpg.is_item_active(tag):
                 dpg.set_value(tag, val)
-        has_handle = f'h_fan_{st.sid}' in self.view.handles
-        if (st.fan_span < 360.0) != has_handle:
-            self.state.rebuild = True
         sp = self.eng.spout
         ok, text = self.eng.output_status()
         frames = f' {sp.frames} frames sent.' if sp is not None else ''

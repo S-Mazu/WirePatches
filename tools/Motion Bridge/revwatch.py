@@ -16,11 +16,10 @@ Grimson, used per lidar beam):
   start is often only part of a turn. The share is taken of the judged points.
 
 A revolution of which DIFFERENT_SHARE or more is different is dropped: it goes neither into the field nor
-into the buffer. The share is taken inside the sensor's fan, the part of its view that counts. This is what
-happens when the sensor falls, is covered or is carried away, and when someone stands so close in front of
-it that they fill half of its fan. Several people moving through the room change far less than half of it.
-(A person 50 cm wide fills 90 degrees at 25 cm, 103 degrees at 20 cm: half of a 180 degree fan, but less than
-a third of a 360 degree one.)
+into the buffer. This is what happens when the sensor falls, is covered or is carried away, or when someone
+stands so close that they fill half of its view. Several people moving through the room change far less
+than half of it. (A person 50 cm wide fills 103 degrees at 20 cm: less than a third of the view; a person in
+front of a sensor stays in the field as what it is, unless they cover it.)
 
 When no revolution was accepted for BUFFER_S, the sensor is lost: its data are not used. Meanwhile the
 dropped revolutions are collected in a second buffer; when they have agreed with each other for BUFFER_S,
@@ -67,10 +66,8 @@ class Stats:
         self.width = max(1, int(np.ceil(lidar.spec(model)['yaw_deg'] / BIN_DEG)))
 
 
-def _share(judged, inside):
+def _share(judged):
     diff, known = judged
-    if inside is not None:
-        diff, known = diff[inside], known[inside]
     return float(diff[known].mean()) if known.any() else 0.0
 
 
@@ -90,11 +87,30 @@ def different(rev, stats, near_mm):
     return ~same & known, known
 
 
-def share_different(rev, revs, near_mm, model, fan=None):
-    """Share of the points of rev inside the fan (a function angle -> True inside) that differ from revs."""
+def breakdown(rev, stats, near_mm):
+    """What a dropped revolution consists of, as shares of its judged points (for the log): 'same', 'closer'
+    and 'farther' than its direction in the buffer, 'near' (inside the near field where the buffer had a
+    return: covered), 'gone' (no return where the buffer had one), 'new' (a return where it had none)."""
+    diff, known = different(rev, stats, near_mm)
+    b = bin_of(rev.angle)
+    d = rev.dist.astype(np.float64)
+    had = stats.returns[b]
+    n = max(int(known.sum()), 1)
+    out = {'same': (~diff & known).sum()}
+    out['near'] = (diff & had & (d > 0) & (d < near_mm)).sum()
+    out['gone'] = (diff & had & (d <= 0)).sum()
+    ret = d >= near_mm
+    out['closer'] = (diff & had & ret & (d < stats.mean[b])).sum()
+    out['farther'] = (diff & had & ret & (d >= stats.mean[b])).sum()
+    out['new'] = (diff & ~had & ret).sum()
+    return {k: int(v) * 100 // n for k, v in out.items()}
+
+
+def share_different(rev, revs, near_mm, model):
+    """Share of the points of rev that differ from revs."""
     if not len(rev.dist):
         return 1.0
-    return _share(different(rev, Stats(revs, near_mm, model), near_mm), fan(rev.angle) if fan else None)
+    return _share(different(rev, Stats(revs, near_mm, model), near_mm))
 
 
 class RevWatch:
@@ -107,6 +123,7 @@ class RevWatch:
         self.last_t = None          # time of the last revolution at all
         self.last_share = 0.0       # share of the last revolution that differed from the buffer
         self.dropped = 0            # revolutions dropped since the start
+        self.last_breakdown = {}    # what the last dropped revolution consisted of (breakdown())
         self._stats, self._stats_key = None, None
 
     def _buffer_stats(self, near_mm, model):
@@ -115,22 +132,21 @@ class RevWatch:
             self._stats, self._stats_key = Stats(list(self.buf), near_mm, model), key
         return self._stats
 
-    def add(self, rev, near_mm, model, fan=None):
-        """Takes one revolution; True when it was accepted (it may go into the field). fan: a function
-        angle -> True inside the sensor's fan (Station.fan_mask); None: all around."""
+    def add(self, rev, near_mm, model):
+        """Takes one revolution; True when it was accepted (it may go into the field)."""
         self.last_t = rev.t
         if not self.buf:
             self._accept(rev)
             return True
         stats = self._buffer_stats(near_mm, model)
-        inside = fan(rev.angle) if fan else None
-        self.last_share = _share(different(rev, stats, near_mm), inside) if len(rev.dist) else 1.0
+        self.last_share = _share(different(rev, stats, near_mm)) if len(rev.dist) else 1.0
         if self.last_share < DIFFERENT_SHARE:
             self._accept(rev)
             self.cand.clear()
             return True
         self.dropped += 1
-        if self.cand and share_different(rev, list(self.cand), near_mm, model, fan) >= DIFFERENT_SHARE:
+        self.last_breakdown = breakdown(rev, stats, near_mm)
+        if self.cand and share_different(rev, list(self.cand), near_mm, model) >= DIFFERENT_SHARE:
             self.cand.clear()                       # it changes still: start collecting again
         self.cand.append(rev)
         while self.cand and rev.t - self.cand[0].t > BUFFER_S:
