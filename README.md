@@ -12,6 +12,7 @@ Patches that render their own image. In Arena they fill a clip slot.
 | [Flower Sax](sources/Flower%20Sax/) | A Len Lye–style instrument of your choice blows seven kinds of flowers into the room. |
 | [Geo Tiles](sources/Geo%20Tiles/) | Tile collage of 67 flat geometric motifs in three colors. |
 | [Lye Swing](sources/Lye%20Swing/) | Painted big-band score after Len Lye; five shapes follow the music, one per sound band. |
+| [Night Sky](sources/Night%20Sky/) | Realistic-looking fantasy night sky with stars, Milky Way and a NASA moon; aurora, shooting stars, spaceships, constellations, heat lightning and a comet play to the music. |
 | [Pride Flag](sources/Pride%20Flag/) | A flag moves lightly in the wind: Rainbow, Straight Ally or Progress. |
 | [Rolling Landscape](sources/Rolling%20Landscape/) | Art Deco night skyline of the 1930s as scrolling parallax silhouettes. |
 | [Scale Colors](sources/Scale%20Colors/) | Shows which of the 12 tones of the octave are sounding right now. |
