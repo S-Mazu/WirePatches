@@ -27,11 +27,13 @@ import numpy as np
 import align
 import connections
 import drift
+import localize
 from calibration import Calibration
 from field import Field
 from performance import Performance
 from quality import Quality
 from room import Room, create_default
+from roommap import RoomMap
 from scene import MIN_MM, blobs, foreground, merge, to_xy
 from settings import DEFAULT_PORT, Settings
 from spout_check import SpoutCheck
@@ -69,6 +71,9 @@ class Engine(threading.Thread):
         self.align_info = {}                # sid -> (text, level) of its last alignment, for the window
         self._port_override = None          # (position, saved connection) while --port is in effect
         self._model_warned = set()          # (position, model) a mismatch was reported for
+        self.room_map = None                # the map of the venue from all measurements (roommap.py)
+        self._map_key = None                # the measurements and places the map was made from
+        self._map_due = False               # the setup changed: the map is checked in the next loop
         if not Room.names(self.rooms_dir):
             create_default(self.rooms_dir, self.s.raw, os.path.join(folder, 'background.npy'))
         names = Room.names(self.rooms_dir)
@@ -94,6 +99,7 @@ class Engine(threading.Thread):
         self.drift = drift.Watch()          # sensors moved since their empty room was measured
         self.moves = {}                     # sid -> moves noticed since the start (for the performance summary)
         self.auto_corrections = {}          # sid -> moves corrected by Auto-correct since the start
+        self.lost_count = {}                # sid -> times it was lost since the start
         self._healed_t = 0.0
         self._minute_t, self._minute_frames = time.time(), 0   # the minute line in the log
         self._minute_revs = {}      # connection: revolutions counted at the last minute line
@@ -125,8 +131,39 @@ class Engine(threading.Thread):
             self._model_warned = set()
             self._upgrade_ports()
             self.sync_readers()
+            self.room_map = RoomMap.load(self._map_path())
+            self._map_key = self._layout_key() if self.room_map is not None else None
+            self._map_due = self.room_map is None
         self.s.set('room', name)
         log.info('room %s loaded', name)
+
+    # ------------------------------------------------ the room map (roommap.py)
+    def _map_path(self):
+        return os.path.join(self.room.folder, 'map.npz')
+
+    def _layout_key(self):
+        """The measurements and places of the positions: the map is made again when they change."""
+        return tuple((s.sid, round(s.x, 1), round(s.y, 1), round(s.rot, 3), s.flip,
+                      s.bg.learned_at if s.bg is not None and s.bg.ok else None) for s in self.room.stations)
+
+    def update_map(self, force=False) -> None:
+        """Makes the room map from the measured positions where they stand, if they changed (or force).
+        Called after measuring, aligning and changes of the setup; never from a performance, where the map
+        stays as it is."""
+        with self.lock:
+            key = self._layout_key()
+            if not force and key == self._map_key:
+                return
+            m = RoomMap.build(self.room.stations)
+            self.room_map, self._map_key = m, key
+            path = self._map_path()
+        if m is None:
+            if os.path.exists(path):
+                os.remove(path)
+            return
+        m.save(path)
+        log.info('room map made: %d x %d cells of %.0f mm, %d occupied, %.0f %% known', m.shape[1], m.shape[0],
+                 m.cell, int((m.state == 2).sum()), m.coverage() * 100)
 
     def delete_room(self, name: str) -> bool:
         """Deletes a room with its scans. The current one is replaced by another room (or a new 'Default'
@@ -168,6 +205,7 @@ class Engine(threading.Thread):
             self.align_info = {}
             self.save_room()
             self.sync_readers()
+            self._map_due = True
         log.info('room %s reset: %d positions', self.room.name, len(self.room.stations))
         self.notify('Room reset. Next: Measure room (step 3), then set it up (step 4).', 'ok')
 
@@ -196,6 +234,7 @@ class Engine(threading.Thread):
             if undo:
                 self.push_undo(before)
             self.room_changed()
+            self._map_due = True
         return result
 
     # ------------------------------------------------ undo of shape edits
@@ -400,6 +439,7 @@ class Engine(threading.Thread):
         """After the empty room was learned at sids: save, and align them when there is something to align
         them to (align_positions keeps a placement that already fits)."""
         self.save_room()
+        self._map_due = True
         if sum(1 for s in self.room.stations if s.bg is not None and s.bg.ok) >= 2:
             self.align_positions(sids)
 
@@ -534,6 +574,7 @@ class Engine(threading.Thread):
                 levels.append(level)
         with self.lock:
             self._align = None
+            self._map_due = True
             if task['cancel']:
                 self.notify('Alignment cancelled.', 'info')
                 return
@@ -554,17 +595,26 @@ class Engine(threading.Thread):
         if self.cal.task or self._align:
             return                                  # measuring or aligning: the scans are about to change
         with self.lock:
-            todo = [(st.sid, st.bg, self.readers.get(st.port)) for st in self.room.stations
+            m = self.room_map
+            todo = [(st.sid, st.bg, self.readers.get(st.port), copy.copy(st)) for st in self.room.stations
                     if st.port and st.bg is not None and st.bg.ok and self.drift.due(st.sid, now)]
-        for sid, bg, rd in todo:
+        for sid, bg, rd, pose in todo:
             if rd is None or not rd.connected:
                 continue
-            est = drift.estimate(drift.live_points(rd.latest(drift.LIVE_REVS)), bg)
+            revs = rd.latest(drift.LIVE_REVS)
+            live = drift.live_points(revs)
+            if revs and drift.covered(revs, live):
+                est = drift.BLIND                   # turns arrive, but it sees (almost) nothing: covered, on its nose
+            else:
+                # with a room map the sensor is located in it (any turn, a push up to 1 m); else against its own
+                # measurement (up to about 25 degrees)
+                est = localize.estimate(m, live, pose) if m is not None else drift.estimate(live, bg)
             with self.lock:
                 st = self.room.station(sid)
-                if st is None or st.bg is not bg:   # measured again meanwhile: this check is void
-                    self.drift.forget(sid)
+                if st is None or st.bg is not bg or (st.x, st.y, st.rot) != (pose.x, pose.y, pose.rot):
+                    self.drift.forget(sid)          # measured or moved meanwhile: this check is void
                     continue
+                was_lost = sid in self.drift.lost
                 if self.drift.update(sid, est, now):
                     self.moves[sid] = self.moves.get(sid, 0) + 1
                     text = drift.describe(*est[:3])
@@ -572,6 +622,15 @@ class Engine(threading.Thread):
                                 'as it stands)', sid, text, est[3] * 100, est[4] * 100)
                     if not self.s['auto_correct']:
                         self.notify(f'Sensor {sid} was moved: {text}. Correct it in the status at the top.', 'warn')
+                if sid in self.drift.lost and not was_lost:
+                    self.lost_count[sid] = self.lost_count.get(sid, 0) + 1
+                    log.warning('sensor %s lost: its view fits the room nowhere (%.0f %%); left out of the field',
+                                sid, max(est[3], est[4]) * 100)
+                    self.notify(f'Sensor {sid} lost: its view fits the room nowhere (fallen, laid down, covered?). '
+                                'It is left out until it fits again.', 'error')
+                elif was_lost and sid not in self.drift.lost:
+                    log.info('sensor %s fits the room again', sid)
+                    self.notify(f'Sensor {sid} fits the room again.', 'ok')
             if self.s['auto_correct'] and self.drift.sure(sid):
                 self.correct_sensor(sid, auto=True)
 
@@ -643,6 +702,9 @@ class Engine(threading.Thread):
         now = time.time()
         if self._dirty_t is not None and now - self._dirty_t > SAVE_DELAY_S:
             self.flush_room()
+        if self._map_due and not self.performance.running and not self._align and not self.cal.task:
+            self._map_due = False
+            self.update_map()
         with self.lock:
             pairs = [(st, self.readers.get(st.port)) for st in self.room.stations if st.port]
             primary = self.reader
@@ -661,8 +723,8 @@ class Engine(threading.Thread):
                     for rev in rd.latest(n):
                         self.quality.add(rev, n_objects, rd.crc_bad)
             latest = rd.latest(1)
-            if latest and now - latest[0].t < STALE_S:
-                revs[st.sid] = latest[0]
+            if latest and now - latest[0].t < STALE_S and st.sid not in self.drift.lost:
+                revs[st.sid] = latest[0]                # a lost sensor sees nonsense: left out of the field
         if new or (now - st_['last_tick'] >= TICK_S and (self.sim or not revs)):
             self.process(revs)
             st_['last_tick'] = now

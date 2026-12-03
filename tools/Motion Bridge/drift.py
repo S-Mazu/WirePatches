@@ -21,7 +21,7 @@ import numpy as np
 import align
 from scene import BINS, MIN_MM, bin_of, to_xy
 
-CHECK_S = 4.0               # seconds between two checks of a sensor
+CHECK_S = 1.0               # seconds between two checks of a sensor
 LIVE_REVS = 5               # turns of the live scan used per check (about half a second)
 SEEDS_DEG = (0.0, -10.0, 10.0, -25.0, 25.0)     # starting turns of the matching: larger turns are found too
 SETTLED_FIT = 0.6           # from 0 the matching reached this fit: the other starting turns are not needed
@@ -32,6 +32,8 @@ AGREE_DEG, AGREE_MM = 0.7, 40.0                 # two checks agree when they dif
 CONFIRM = 2                 # checks in a row that agree before a move is reported
 AUTO_CONFIRM = 3            # ... before it is corrected without a click (Auto-correct)
 AUTO_MIN_FIT = 0.6          # ... and this share of the live walls must lie on the stored ones after correcting
+LOST_FIT = 0.25             # less of the live view fits anywhere: the sensor is lost (fallen, laid down, covered)
+LOST_CONFIRM = 3            # checks in a row before a sensor counts as lost
 
 
 def live_points(revs):
@@ -43,6 +45,16 @@ def live_points(revs):
     ok = d >= MIN_MM
     x, y = to_xy(a[ok], d[ok])
     return align.far(np.stack([x, y], 1))
+
+
+BLIND = (0.0, 0.0, 0.0, 0.0, 0.0)               # the estimate of a sensor that sees nothing: counts toward lost
+MIN_SEEN = 30               # fewer usable points than this in LIVE_REVS turns: the sensor is blind
+
+
+def covered(revs, live):
+    """The sensor turns and sends, but (almost) nothing lies beyond its close range: a hand, a box over it, the
+    floor right in front of it."""
+    return len(live) < MIN_SEEN
 
 
 def estimate(live, bg):
@@ -132,6 +144,8 @@ class Watch:
         self.pending = {}           # sid -> (estimate, checks in a row that agreed)
         self.moved = {}             # sid -> estimate: confirmed, waiting to be corrected
         self.last = {}              # sid -> time of the last check
+        self.lost = set()           # sensors whose view fits the room nowhere: left out of the field
+        self._lost_n = {}           # sid -> checks in a row that found no fit
 
     def due(self, sid, now):
         return now - self.last.get(sid, 0.0) >= CHECK_S
@@ -139,6 +153,12 @@ class Watch:
     def update(self, sid, est, now):
         """Takes one check's estimate; True when this check confirmed a move."""
         self.last[sid] = now
+        lost = est is not None and max(est[3], est[4]) < LOST_FIT
+        self._lost_n[sid] = self._lost_n.get(sid, 0) + 1 if lost else 0
+        if self._lost_n[sid] >= LOST_CONFIRM:
+            self.lost.add(sid)
+        elif not lost:
+            self.lost.discard(sid)
         if not is_move(est):
             self.pending.pop(sid, None)
             self.moved.pop(sid, None)               # it stands as measured again (put back by hand)
@@ -163,3 +183,5 @@ class Watch:
         self.pending.pop(sid, None)
         self.moved.pop(sid, None)
         self.last.pop(sid, None)
+        self._lost_n.pop(sid, None)
+        self.lost.discard(sid)

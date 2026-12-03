@@ -105,8 +105,8 @@ class Confirm(unittest.TestCase):
         self.assertFalse(w.update('B', (3.0, 0.0, 0.0, 0.8, 0.3), 0.0))
         self.assertFalse(w.update('B', (8.0, 0.0, 0.0, 0.8, 0.3), 4.0))
         self.assertNotIn('B', w.moved)
-        self.assertFalse(w.due('B', 6.0))
-        self.assertTrue(w.due('B', 8.0))
+        self.assertFalse(w.due('B', 4.5))
+        self.assertTrue(w.due('B', 5.0))
 
 
 

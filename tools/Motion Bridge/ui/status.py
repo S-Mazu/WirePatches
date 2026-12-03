@@ -105,6 +105,8 @@ class StatusLines:
         if rd is None:
             return f'Sensor at {st.sid}: {where}, not started', BAD
         rev = rd.latest(1)
+        if st.sid in self.eng.drift.lost:
+            return f'Sensor at {st.sid}: LOST, its view fits the room nowhere; left out of the field', BAD
         if rd.connected and rev and time.time() - rev[0].t < LIVE_S:
             mismatch = st.model and rd.model and st.model != rd.model
             now = time.time()

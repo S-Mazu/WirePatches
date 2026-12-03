@@ -31,6 +31,7 @@ SENSOR_PX = 30              # the mouse this close to a sensor (screen pixels) n
 OVERLAY_PX = 240            # resolution of the seen and field images over the visible part of the map
 SEEN_RGBA = (0.55, 0.75, 1.0, 0.16)     # tint of what the sensors see; shadows stay dark
 FIELD_ALPHA = 0.8           # opacity of the field image where a cell is fully taken or moving
+MAP_C = (205, 205, 215)     # the room map
 SCAN_GAP_MM, SCAN_GAP_SHARE = 200.0, 0.035  # the room line breaks where neighbouring scan points lie further apart
 HINT_C = (200, 200, 210)    # a circle where a sensor stands, not yet known which
 
@@ -79,6 +80,7 @@ class RoomView:
         self.before = None          # shapes at the last mouse press, for Undo
         self.check_undo = False     # the mouse was released: compare the shapes in the next frame
         self._scans = {}            # sid -> (key, line): scan lines in metres, converted once
+        self._map_drawn = None      # the room map last drawn
         self.handles_for_draft = False  # the handles were built while a draft was active (then there are none)
         self._build(width)
 
@@ -96,6 +98,7 @@ class RoomView:
                 dpg.add_image_series('seen_tex', (0.0, 0.0), (0.0, 0.0), tag='seen_img')     # under everything
                 dpg.add_image_series('field_tex', (0.0, 0.0), (0.0, 0.0), tag='field_img')
                 dpg.add_line_series([], [], tag='l_field')
+                dpg.add_scatter_series([], [], tag='s_map')            # the room map: walls of the venue
                 dpg.add_scatter_series([], [], tag='s_out')
                 dpg.add_scatter_series([], [], tag='s_pts')
                 dpg.add_scatter_series([], [], tag='s_fg_out')
@@ -117,7 +120,7 @@ class RoomView:
                                 offset=(10, 34), color=(60, 60, 75, 255), clamped=True, show=False)
         dpg.add_plot_annotation(tag='ann_left', parent='plot', default_value=(0.0, 0.0), label='0',
                                 offset=(-12, 12), color=BASE_C + (255,), show=False)
-        for tag, color, size in [('s_out', OUT_C, 1.5), ('s_pts', SCAN_C, 1.5), ('s_fg', FG_C, 2.5),
+        for tag, color, size in [('s_map', MAP_C, 1.2), ('s_out', OUT_C, 1.5), ('s_pts', SCAN_C, 1.5), ('s_fg', FG_C, 2.5),
                                  ('s_fg_out', FG_OUT_C, 2.0), ('l_base', BASE_C, 4.0), ('l_arrow', BASE_C, 2.0),
                                  ('l_field', FIELD_C, 1.0), ('l_draft', DRAFT_C, 2.0), ('s_draft', DRAFT_C, 5.0)]:
             dpg.bind_item_theme(tag, self.themes.series(color, size))
@@ -356,11 +359,16 @@ class RoomView:
         r = self.eng.room
         cur = self.state.selected(self.eng)
         all_scans = dpg.get_value('show_scans')
+        m = self.eng.room_map
+        if m is not self._map_drawn:                    # the walls of the venue, drawn when the map changes
+            self._map_drawn = m
+            mx, my = m.occupied_points() if m is not None else ([], [])
+            dpg.set_value('s_map', [list(np.asarray(mx) / 1000.0), list(np.asarray(my) / 1000.0)])
         for st in r.stations:
             shown = self._shown(st.sid)
             if dpg.does_item_exist(f'scan_{st.sid}'):
-                dpg.set_value(f'scan_{st.sid}', self._scan_lines(r, st) if shown and (all_scans or st.sid == cur.sid)
-                              else [[], []])
+                own = st.sid == self.state.solo or (m is None and st.sid == cur.sid)
+                dpg.set_value(f'scan_{st.sid}', self._scan_lines(r, st) if shown and (all_scans or own) else [[], []])
             fx, fy = st.fan_outline(FAN_HANDLE_MM if st.fan_span < 360.0 else FAN_RING_MM)
             dpg.set_value(f'fan_{st.sid}', [[v / 1000.0 for v in fx], [v / 1000.0 for v in fy]] if shown else [[], []])
             hx, hy = st.to_map(np.array([0.0, 0.0]), np.array([0.0, HEAD_MM]))

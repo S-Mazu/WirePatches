@@ -187,7 +187,7 @@ class Panel:
                     tip(dpg.add_checkbox(label='Show the field', tag='show_field', default_value=True), 'show_field')
                     tip(dpg.add_checkbox(label='Show what the sensors see (shadows stay dark)', tag='show_seen',
                                          default_value=True), 'show_seen')
-                    tip(dpg.add_checkbox(label='Show scans of all positions', tag='show_scans', default_value=True),
+                    tip(dpg.add_checkbox(label='Show the measurement of each sensor', tag='show_scans', default_value=False),
                         'show_scans')
                     tip(dpg.add_checkbox(label='Foreground points (diagnosis)', tag='show_fg', default_value=False),
                         'show_fg')

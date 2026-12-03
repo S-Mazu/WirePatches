@@ -48,7 +48,9 @@ HELP = {
             '(e.g. a sensor mounted upside down).',
     'fan': 'Only measurements inside the fan count, the rest is ignored. 360 = all around. Point the fan '
            'with the round handle in the view.',
-    'show_scans': 'Shows the empty-room scans of all positions; off shows only the selected one.',
+    'show_scans': 'The map shows the room map: the walls of the venue from all measurements together. Ticked, '
+                  'it also shows the measurement of each sensor as a line in its colour; a sensor clicked in the '
+                  'map always shows its own.',
     'show_seen': 'Fills, live, what each position with a sensor sees: from the sensor up to the first point each '
                  'ray hits, at most to a barrier, only inside the fan. Everything that stays dark is shadow: '
                  'behind people and objects, behind barriers, outside the fans. There the bridge does not know '

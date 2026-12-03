@@ -46,6 +46,8 @@ def check(eng, now=None):
                 out.append(('bad', f'Sensor {st.sid} {text}: step 3.'))
             elif level == 'warn':
                 out.append(('warn', f'Sensor {st.sid} {text}.'))
+    for sid in sorted(eng.drift.lost):
+        out.append(('bad', f'Sensor {sid} is lost: its view fits the room nowhere. Set it up again.'))
     for sid, est in sorted(eng.drift.moved.items()):
         out.append(('warn', f'Sensor {sid} was moved ({drift.describe(*est[:3])}): correct it in the status at the top.'))
     if not room.ready():
@@ -81,6 +83,7 @@ class Performance:
         sp = eng.spout
         self._base = {'frames': sp.frames if sp else 0, 'recreations': sp.recreations if sp else 0,
                       'moves': dict(eng.moves), 'auto': dict(eng.auto_corrections),
+                      'lost': dict(eng.lost_count),
                       'loop_errors': eng.loop_errors,
                       'readers': {st.sid: (rd.drops, rd.crc_bad, rd.rev_count)
                                   for st in eng.room.stations if st.port
@@ -129,12 +132,15 @@ class Performance:
             if crc >= CRC_NOTE:
                 notes.append(f'{crc} CRC errors (check the cable)')
             moves = eng.moves.get(sid, 0) - self._base['moves'].get(sid, 0)
+            lost = eng.lost_count.get(sid, 0) - self._base['lost'].get(sid, 0)
+            if lost:
+                notes.append(f'lost {lost}x (its view fit the room nowhere)')
             if moves:
                 auto = eng.auto_corrections.get(sid, 0) - self._base['auto'].get(sid, 0)
                 notes.append(f'moved {moves}x' + (f', corrected automatically {auto}x' if auto else '')
                              + (', not corrected' if sid in eng.drift.moved else ''))
             if notes:
-                lines.append(('bad' if drops or dark >= 1.0 else 'warn', f'Sensor {sid}: ' + ', '.join(notes) + '.'))
+                lines.append(('bad' if drops or lost or dark >= 1.0 else 'warn', f'Sensor {sid}: ' + ', '.join(notes) + '.'))
             else:
                 lines.append(('ok', f'Sensor {sid}: ran throughout, {rd.rev_count - revs0} turns.'))
         rec = (sp.recreations if sp else 0) - self._base['recreations']

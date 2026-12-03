@@ -44,9 +44,10 @@ class Eng:
         self.align_info = {'B': ('aligned', 'ok')}
         self.spout, self.loop_errors = Spout(), 0
         self.output = (True, 'Output: ok')
-        self.drift = types.SimpleNamespace(moved={})
+        self.drift = types.SimpleNamespace(moved={}, lost=set())
         self.moves = {}
         self.auto_corrections = {}
+        self.lost_count = {}
 
     def output_status(self):
         return self.output
