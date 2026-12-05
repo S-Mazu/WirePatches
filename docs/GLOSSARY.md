@@ -27,7 +27,7 @@ Fixed terms for control names. Every patch and every revision uses only these.
 |---|---|---|
 | `<Element> X`, `<Element> Y` | Position of an element | |
 | `<Element> Z` | Depth | Only for depth in a scene with parallax. |
-| `<Element> Size` | Size of an element | Relative to the output height, multiplied by `Scale`. |
+| `<Element> Size` | Size of an element | Relative to the output height, multiplied by `Scale`. Exception: elements that are points without a real size (stars) use a factor instead, 1 = the default look (`Star Size` in Rolling Landscape and Night Sky). |
 | `<Element> Count` | Explicit number of parts of one object (rays, blades, layers, copies) | Does not grow with the surface. |
 | `<Element> Density` | Population: amount per reference area (output height × output height at `Scale` 1) | Grows with the surface. |
 | `<Element> Width` | Thickness of a line (line, edge, outline, border, ray, ring) | Relative to the output height, multiplied by `Scale`; never pixels. |
@@ -38,7 +38,8 @@ Fixed terms for control names. Every patch and every revision uses only these.
 | `<Element> Tilt` | Tilt of a flat element out of the picture plane, into depth | Angle as in "Angles", -180 to 180. 0 = facing the viewer, 90 = seen edge-on with its top edge turned away. `Rotation` turns in the picture plane, `Tilt` out of it. |
 | `<Element> Aspect` | Proportions of a shape | |
 | `<Element> Spacing` | Distance between copies | Relative to the output height, multiplied by `Scale`; never pixels. |
-| `<Element> Opacity` | Opacity of an element | Plural for several elements (`Strings Opacity`), singular for one (`Moon Opacity`). |
+| `<Element> Opacity` | Opacity of an element | Plural for several elements (`Strings Opacity`), singular for one (`Moon Opacity`). Only for elements that cover what lies behind them (moon, dust, clouds); light uses `<Element> Brightness`. |
+| `<Element> Brightness` | Brightness of an element that gives light (glow, aurora, nebula) | 0 = off. Plural for several elements, singular for one, as with `Opacity`. |
 | `<Element> Color` | Color of an element | |
 | `<Element> Life` | Lifetime of emitted elements | |
 | `<Element> Twinkle` | Flicker of each element on its own, as stars twinkle | 0 = steady. Strength of the flicker, not its speed. |
