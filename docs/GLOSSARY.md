@@ -45,6 +45,7 @@ Fixed terms for control names. Every patch and every revision uses only these.
 | `<Element> Twinkle` | Flicker of each element on its own, as stars twinkle | 0 = steady. Strength of the flicker, not its speed. |
 | `<Force> Strength` | Strength of a force or of a reaction (`Wind Strength`, `Fall Strength`, later e.g. `Wave Strength`) | 0 = no effect. Negative only where the reverse makes sense. |
 | `<Element> On` | Switches an element on or off | |
+| `<Event>` | Starts an event (`Shooting Star`, `Lightning`) | Label is the event's name alone. 0 to 2, default 0: every rise through 1 starts one event, and the value must fall below 1 before the next one. Nothing else in the patch decides when an event starts. Made for Arena's FFT, BPM Sync, a timeline or MIDI; In, Out and Gain of the phase source fit how early or late it triggers. |
 | `Show <X>` | Helper view or overlay (`Show Input`, `Show Meter`) | |
 | `Scatter` | Random offset per copy | Stable over time, in reference units multiplied by `Scale`. |
 | `Spread` | Random range around a point or direction | |
