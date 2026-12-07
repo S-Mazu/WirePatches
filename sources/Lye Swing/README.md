@@ -2,7 +2,7 @@
 
 A source patch: a painted big-band score after Len Lye. Five shapes follow the music, one per sound band, with or without a transparent background.
 
-Last updated: 2026-11-13
+Last updated: 2026-12-07
 
 ## Vision
 
@@ -35,9 +35,9 @@ There is no `Clock`: the patch has no motion of its own besides the music. Autom
 All ranges are deliberately wide; the extremes are safe.
 
 - `Scale` (0 to 10, default 1): size of everything relative to the output height.
+- `Spectrum In` (Composition / External): where the sound comes from.
 
 **Sound Input**
-- `Spectrum In` (Composition / External): where the sound comes from.
 - `Boost` (0 to 20, default 1): input gain; higher values let the shapes appear more readily.
 - `Fade` (0 to 5, default 0.3): how long a shape takes to fall back.
 - `Show Meter` (Off / On, default Off): level bars and range readout, for setting up.
@@ -88,6 +88,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2026-12-07: `Spectrum In` moved to the top, after `Scale` and outside the group `Sound Input` (glossary control order).
 - 2026-11-13: Glossary (#93, #89): group `Sound Input` with `Spectrum In` first; `Sensitivity` → `Boost` (same role as in Bass Strings and Scale Colors, range 0 to 20); `Fade (s)` → `Fade`; `Strokes Thickness` → `Strokes Width`; rotations -180 to 180 without degree unit.
 - 2026-11-13: New section `Timing` (#108). `licenseName` set to Unlicense (#91).
 - 2026-11-09: Revised to the current rules (#47). Automatic level per shape replaces 23 sound controls. Controls are named after the shapes. New `Scale`, `Boil` and `Punch`. Removed `Z`.
