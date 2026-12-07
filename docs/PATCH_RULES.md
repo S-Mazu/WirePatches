@@ -49,6 +49,13 @@ Rules:
 - No pixel units in controls (`(px)`). Sizes are relative to the height, multiplied by `Scale`.
 - A clip takes the composition size when it is loaded and keeps its size when the composition changes. To change it, set `Width`/`Height` on the clip in Arena or reload the clip. `meta.resolution` has no effect in Arena. Document this in the README.
 
+## Content
+
+- **Strictly no illegal, religious or political symbols**, in any patch, at any setting and any seed.
+  - A plus cross (equal arms) is allowed as an ornament. A Latin cross (crucifix shape, long lower arm) is not.
+- Generators (random patterns, mosaics, shape libraries) exclude them by design, not by chance. Example: a motif with only rotational symmetry and no mirror axis can form a swastika.
+- Before every commit, check a large sample of generated output for such shapes.
+
 ## Controls
 
 - **No duplication of Arena**: no controls for what Arena already does for the whole clip (global opacity, position, scale, rotation). Controls that act on individual elements inside the patch are fine (e.g. `Strings Opacity`).
