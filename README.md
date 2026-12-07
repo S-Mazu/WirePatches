@@ -69,7 +69,7 @@ Copy a patch folder (e.g. `effects/Fire Mask/`) into your Wire patches folder (`
 
 ## Bugs and ideas
 
-Use the [issues](https://github.com/S-Mazu/WirePatches/issues). Each patch has a label `patch:<name>`, each example `example:<name>`, each tool `tool:<name>`.
+Use the [issues](https://github.com/S-Mazu/WirePatches/issues). Issue titles start with the patch, example or tool name.
 
 ## Building patches
 

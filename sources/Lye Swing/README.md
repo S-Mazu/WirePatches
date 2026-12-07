@@ -84,7 +84,7 @@ Tested sizes (in Arena, with music):
 
 ## Known issues
 
-See [open issues for this patch](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Apatch%3Alye_swing).
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 

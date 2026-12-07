@@ -81,8 +81,7 @@ Tested sizes:
 
 ## Known issues
 
-See [open issues for this example](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Aexample%3A<example_name>).
-<!-- Replace <example_name> with the label name after "example:" (lowercase, spaces as "_"). See CLAUDE.md, "Issues and ideas". -->
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
@@ -109,5 +108,4 @@ CHECKLIST BEFORE COMMIT (delete this block)
 [ ] README updated: Last updated, Changelog
 [ ] Tested on the show machine (the commit states "Tested in <Wire/Arena> (<sizes>)" or "Untested")
 [ ] Root README.md lists the example under "Examples"
-[ ] Label example:<example_name> exists (ask the repo owner)
 -->

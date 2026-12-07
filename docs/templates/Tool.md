@@ -64,7 +64,7 @@ Last updated: <YYYY-MM-DD>
 
 ## Known issues
 
-See [open issues for this tool](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Atool%3A<tool_name>).
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 

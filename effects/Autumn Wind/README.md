@@ -102,7 +102,7 @@ When the clip's aspect ratio differs from the composition's, Arena also shows it
 
 ## Known issues
 
-See [open issues for this patch](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Apatch%3Aautumn_wind).
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
