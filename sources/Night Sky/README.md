@@ -2,7 +2,7 @@
 
 Night Sky is a source: a realistic-looking fantasy night sky with stars, the Milky Way, nebulae, the moon and a comet, with or without alpha. An aurora dances to the music; bright stars, the comet's tail, heat lightning and shooting stars can be played with Arena's FFT, BPM Sync, a timeline or MIDI.
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 ## Vision
 
@@ -52,9 +52,9 @@ Moon data: NASA's Scientific Visualization Studio, CGI Moon Kit. NASA imagery an
 
 - `Scale` (0 to 10, default 1): size of all elements relative to the output height.
 - `Clock` (0 to 1000, default 0): see Timing.
+- `Spectrum In`: the audio source for the aurora.
 
 **Sound Input**
-- `Spectrum In`: the audio source for the aurora.
 - `Boost` (0 to 20, default 1): gain on top of the automatic level.
 - `Gate` (0 to 1, default 0.05): quieter content is ignored.
 - `Fade` (0 to 5, default 0.5): how long the ribbons take to sink back, in seconds.
@@ -170,6 +170,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2026-12-07: `Spectrum In` moved to the top, after `Scale` and `Clock` and outside the group `Sound Input` (glossary control order).
 - 2026-12-06: Reworked. New aurora with folding ribbons and an adaptive sound analysis that fits any music; star sizes as factors; bright stars, comet, heat lightning from a distant storm, shooting stars; all control names follow the glossary (`Brightness` for light). `Lightning` and `Shooting Star` trigger at 1, `Lightning Brightness` only sets the brightness. Removed: spaceships, constellations, the cloud bank and `Horizon` (Arena's Transform does that). Tested in Arena at all six sizes, sliders at both extremes, with Arena's FFT and BPM Sync and seven songs of different kinds.
 - 2026-12-03: First version.
 
