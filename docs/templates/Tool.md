@@ -83,7 +83,7 @@ CHECKLIST BEFORE COMMIT (delete this block)
 [ ] Starts on a fresh machine with the installation steps above
 [ ] Output section matches what the patches expect
 [ ] README updated: Last updated, Changelog
-[ ] Tested with the hardware; the commit states "Tested with <device>" or "Untested"
+[ ] Tested with the hardware
 [ ] Runtime data (captured rooms, saved settings) is in the root .gitignore
 [ ] Root README.md lists the tool under "Tools"
 -->

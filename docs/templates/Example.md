@@ -106,6 +106,6 @@ CHECKLIST BEFORE COMMIT (delete this block)
 [ ] Follows the surface model
 [ ] Every slider tested at both extremes: no NaN, no black/frozen output
 [ ] README updated: Last updated, Changelog
-[ ] Tested on the show machine (the commit states "Tested in <Wire/Arena> (<sizes>)" or "Untested")
+[ ] Tested thoroughly in Wire and Arena
 [ ] Root README.md lists the example under "Examples"
 -->

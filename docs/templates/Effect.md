@@ -113,7 +113,6 @@ CHECKLIST BEFORE COMMIT (delete this block)
 [ ] Every control label has at most 20 characters
 [ ] Every slider tested at both extremes: no NaN, no black/frozen output
 [ ] README updated: Last updated, Changelog
-[ ] Tested on the show machine at the sizes listed above
-    (the commit states "Tested in <Wire/Arena> (<sizes>)" or "Untested")
+[ ] Tested thoroughly in Wire and Arena at the sizes listed above
 [ ] Folder is in effects/; root README.md lists the patch under "Effects"
 -->
