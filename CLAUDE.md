@@ -1,17 +1,12 @@
 # CLAUDE.md
 
-Guidance for Claude when working in this repository.
-
 **Change this file only when the user explicitly instructs it.**
 
-## Purpose
+## Working principles
 
-A collection of Resolume Wire patches, shared with colleagues for use in Resolume Arena/Avenue.
-The repo serves three goals:
-
-1. **Distribution**: colleagues copy a patch folder and use it without further setup.
-2. **Bug tracking**: via GitHub Issues.
-3. **Development**: new patches are designed and built together with Claude.
+1. **The user's vision comes first.** Build what the user envisions, even when a cheaper or easier way exists. Never fall back to a simpler solution silently or present it as good enough. If something is technically impossible, say so and back it with sources or a test.
+2. **Research before guessing.** Before choosing a value, a method or a fix, look for known solutions: documentation, datasheets, specifications, examples. In the past, Claude proposed poor solutions where a much better one was a single search away; this must not happen again. Measure and try only when research has failed, and say so.
+3. **Plan in plan mode.** All coding and building (patches, shaders, tools, rebuilds, fixes) is planned in plan mode and approved by the user before any file is changed.
 
 ## Language
 
@@ -20,15 +15,8 @@ The repo serves three goals:
 
 ## Working environments
 
-| Environment | Wire/Arena access | What Claude can do |
-|---|---|---|
-| Cloud session (claude.ai/code) | none | Edit files (`.wire` is JSON, `.fs` is GLSL), docs, issues. **Cannot load, run or visually verify a patch.** |
-| Show machine | Resolume Arena and Wire via MCP server | Build, modify and test patches in Wire and Arena. |
-
-Rules:
-- In the cloud session, mark every change to a `.wire` or `.fs` file as **untested** (commit message and issue) until it has been verified on the show machine.
-- Every patch commit states `Tested in <Wire/Arena> (<sizes>)` or `Untested`.
-- Never claim that a patch works without testing it in Wire or Arena.
+- Cloud sessions only work on git and docs. No changes to `.wire` or `.fs` files.
+- Claude Code tests every patch thoroughly in Wire and Arena before reporting it as working.
 
 ## Repository layout
 
@@ -56,42 +44,31 @@ Top-level folders are lowercase. Patch, example and tool folders keep their name
 
 ## Patch rules and glossary
 
-The rules live in `docs/` so that colleagues can read them too. They are binding for Claude:
+Binding for Claude:
 
 @docs/PATCH_RULES.md
 
 @docs/GLOSSARY.md
 
-## Editing `.wire` files directly
+## Editing `.wire` files
 
-- `.wire` is JSON (`formatVersion` 1.1.0 at the time of writing), tab-indented. Keep the formatting to keep diffs readable.
-- Validate after every edit:
-  ```bash
-  python3 -m json.tool "<sources|effects|examples>/<Patch>/<Patch>.wire" > /dev/null
-  ```
-- Node IDs and `connections` (`"from": [id, "outlet"]`, `"to": [id, "inlet"]`) must stay consistent. Do not renumber nodes.
-- Prefer building and modifying patches in Wire via MCP. Edit JSON by hand only for small, mechanical changes (paths, descriptions, default values).
+- Wire patches are built and edited via MCP.
+- Edit a `.wire` file by hand only where MCP cannot do it (e.g. resetting absolute shader paths). Keep the tab-indented formatting, do not renumber nodes, and validate afterwards with `python3 -m json.tool "<file>.wire" > /dev/null`.
 
-## Issues and ideas
+## Issues
 
-All bugs, tasks and ideas live in GitHub Issues in `S-Mazu/WirePatches`. There is no TODO file.
+All bugs, tasks and ideas live in GitHub Issues in `S-Mazu/WirePatches`.
 
 **Keep issues lean.** Fixing beats documenting.
 - Report findings in chat first. Create an issue only when the user agrees, or when the work clearly cannot be done right away.
 - No parent issues or sub-issue trees unless the user asks for them.
 - Do not document problems in patches that may still be deleted.
-
-- **Labels** (lowercase; names are case-sensitive):
+- **Title**: starts with the patch, example or tool name, as in commits: `Autumn Wind: leaves vanish at the left edge`.
+- **Labels** (lowercase):
   - Type: `bug`, `enhancement`, `documentation`, `idea`, `question`, `invalid`.
-  - Patch: `patch:<name>`. `<name>` is the patch name without version suffix, lowercase, with spaces replaced by `_`. Examples: `Autumn Wind` → `patch:autumn_wind`, `Deco Marquee v2` → `patch:deco_marquee`. Description: "Related to Patch <Patch Name>".
-  - Example: `example:<name>`, Tool: `tool:<name>`, built the same way. Descriptions: "Related to Example <Name>", "Related to Tool <Name>".
-  - Workflow: `claude` marks work assigned to Claude (see below). `stefan` marks work for the user; Claude adds it, and also assigns the issue to `S-Mazu`.
-  - Not every patch, example or tool has a label yet. Claude cannot create labels; if one is missing, ask the user.
-- **Label `claude`**: the user assigns an issue to Claude by adding this label.
-  - At the start of every planning or implementation phase, list the open issues labeled `claude` and bring them up with the user.
-  - The label is a request to discuss, not permission to act. Agree on scope with the user before starting work.
-  - Only the user adds the label. Claude removes it when the issue is closed, or when the user hands the work back.
-- **Ideas**: issue with label `idea`. When work starts, replace `idea` with `enhancement` (or `bug`) in the same issue; do not open a new one.
+  - `claude`: an issue the user hands to Claude. Bring these up at the start of each planning phase and agree on scope before starting. Remove the label when the issue is closed.
+  - `stefan`: work for the user. Claude adds it and assigns the issue to `S-Mazu`.
+  - If another label is needed, ask the user.
 - **Closing**: always with a reason (`completed`, `not_planned`, `duplicate`) and a reference to the fixing commit.
 
 ## Commits
