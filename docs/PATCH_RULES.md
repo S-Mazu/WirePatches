@@ -45,14 +45,14 @@ The implementation is binding, as in [Scaler](../examples/Scaler/):
 ## Source and effect
 
 - Source: `sources/`, `patch.meta.category` is `source`.
-- Effect: `effects/`, category `effect`. `Texture In` directly after `Scale` and `Clock`. No `Backdrop`.
+- Effect: `effects/`, category `effect`. No `Backdrop`.
+- Effect: `Texture In` receives the clip below. It must be listed in the patch's input order, or Arena delivers a black 1×1 image. It is not shown in Arena.
 - If the type changes, move the folder with `git mv`.
 
 ## Patches that use a tool
 
 - Stable when the tool is not running: no motion, but no black, frozen or NaN output.
 - The interface is defined in the tool README under `Output`; the patch README links to it.
-- Motion Bridge: `Show Field` directly after `Scale` and `Clock`; the group `Field` is the first group after it.
 
 ## Metadata and README
 
