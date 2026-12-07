@@ -2,7 +2,7 @@
 
 A source patch with alpha: four round-wound double bass strings (E A D G) vibrate with the music, one frequency band per string.
 
-Last updated: 2026-11-13
+Last updated: 2026-12-07
 
 ## Vision
 
@@ -37,6 +37,7 @@ There is no `Clock`: sound sets how wide the strings swing, `Vibe Speed (Hz)` ho
 All ranges are deliberately wide; the extremes are safe.
 
 - `Scale` (0 to 10, default 1): size of all strings relative to the output height.
+- `Spectrum In`: the audio source, see above.
 
 **Physics**
 - `Amplitude` (0 to 2, default 0.14): widest swing at full level.
@@ -54,7 +55,6 @@ All ranges are deliberately wide; the extremes are safe.
 - `Light Source` (0 to 360, default 135): where the light comes from, 0 = right, 90 = up; it stays fixed in the frame when the strings turn. `Shine` (0 to 1, default 0.7): give the round look, the highlight and the shadow.
 
 **Sound Input**
-- `Spectrum In`: the audio source, see above.
 - `Boost` (0 to 20, default 1): raises all bands.
 - `Gate` (0 to 1, default 0.05): band levels below this stay silent.
 - `Fade` (0.01 to 5, default 0.3): time to fall back. G fades a bit faster.
@@ -92,6 +92,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2026-12-07: `Spectrum In` moved to the top, after `Scale` and outside the group `Sound Input` (glossary control order).
 - 2026-11-13: Angle convention (#89): `String Angle` → `String Rotation`, now counter-clockwise. `Light Angle` → `Light Source`: a direction in the frame (default 135 = top left, as before), fixed when the strings turn.
 - 2026-11-13: Glossary names: `Spacing` → `String Spacing`, `Fade (s)` → `Fade` (#102).
 - 2026-11-13: New section `Timing` (#108). `licenseName` set to Unlicense (#91).
