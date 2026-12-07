@@ -16,6 +16,7 @@ Patches that render their own image. In Arena they fill a clip slot.
 | [Pride Flag](sources/Pride%20Flag/) | A flag moves lightly in the wind: Rainbow, Straight Ally or Progress. |
 | [Rolling Landscape](sources/Rolling%20Landscape/) | Art Deco night skyline of the 1930s as scrolling parallax silhouettes. |
 | [Scale Colors](sources/Scale%20Colors/) | Shows which of the 12 tones of the octave are sounding right now. |
+| [Stud Mosaic](sources/Stud%20Mosaic/) | Brick mosaic of 1×1 pieces in square blocks, each laid by a symmetry rule or a motif family; a trigger re-lays blocks piece by piece. |
 
 ## Effects
 
