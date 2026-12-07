@@ -2,7 +2,7 @@
 
 A source patch with alpha: an overlay that shows which of the 12 tones of the octave are sounding right now, as keys, pie, ring, grid or circles. It does not detect a key.
 
-Last updated: 2026-11-13
+Last updated: 2026-12-07
 
 ## Vision
 
@@ -35,9 +35,9 @@ There is no `Clock`: the display follows the sound in real time. `Fade` sets how
 All ranges are deliberately wide; the extremes are safe.
 
 - `Scale` (0 to 10, default 1): size of the whole layout, lines included, relative to the output height.
+- `Spectrum In`: the audio source, see above.
 
 **Sound Input**
-- `Spectrum In`: the audio source, see above.
 - `Boost` (0 to 20, default 1): input gain.
 - `Gate` (0 to 1, default 0.05): keeps everything dark on quiet noise; 1 = only very loud tones.
 - `Fade` (0.01 to 3, default 0.4): release time.
@@ -90,6 +90,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2026-12-07: `Spectrum In` moved to the top, after `Scale` and outside the group `Sound Input` (glossary control order).
 - 2026-11-13: Angle convention (#89): no degree unit in `Hue Start` and `Hue Range`.
 - 2026-11-13: Glossary names: `Fade (s)` → `Fade`; `Fade` moved before `Focus` in `Sound Input` (#94).
 - 2026-11-13: New section `Timing` (#108). `licenseName` set to Unlicense (#91).
