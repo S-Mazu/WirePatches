@@ -88,7 +88,7 @@ Tested sizes (in Wire, with a test spectrum):
 
 ## Known issues
 
-See [open issues for this patch](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Apatch%3Abass_strings).
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 

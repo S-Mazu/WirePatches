@@ -83,8 +83,7 @@ Tested sizes:
 
 ## Known issues
 
-See [open issues for this patch](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Apatch%3A<patch_name>).
-<!-- Replace <patch_name> with the label name after "patch:" (lowercase, no version suffix, spaces as "_"). See CLAUDE.md, "Issues and ideas". -->
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
@@ -114,8 +113,6 @@ CHECKLIST BEFORE COMMIT (delete this block)
 [ ] Every control label has at most 20 characters
 [ ] Every slider tested at both extremes: no NaN, no black/frozen output
 [ ] README updated: Last updated, Changelog
-[ ] Tested on the show machine at the sizes listed above
-    (the commit states "Tested in <Wire/Arena> (<sizes>)" or "Untested")
+[ ] Tested thoroughly in Wire and Arena at the sizes listed above
 [ ] Folder is in effects/; root README.md lists the patch under "Effects"
-[ ] Label patch:<patch_name> exists (ask the repo owner)
 -->

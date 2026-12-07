@@ -79,7 +79,7 @@ Tested sizes (in Wire):
 
 ## Known issues
 
-See [open issues for this patch](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Apatch%3Apride_flag).
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 

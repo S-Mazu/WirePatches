@@ -158,7 +158,7 @@ Tested sizes:
 
 ## Known issues
 
-See [open issues for this patch](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Apatch%3Amotion_bridge_-_fabric_wind).
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
