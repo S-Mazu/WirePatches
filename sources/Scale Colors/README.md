@@ -2,7 +2,7 @@
 
 A source patch with alpha: an overlay that shows which of the 12 tones of the octave are sounding right now, as keys, pie, ring, grid or circles. It does not detect a key.
 
-Last updated: 2026-12-07
+Last updated: 2026-12-08
 
 ## Vision
 
@@ -10,8 +10,8 @@ Makes harmony visible during a show: the tones of the music light up in their ow
 
 ## Requirements
 
-- Resolume Wire / Arena: 7.28.1
-- Inputs: audio via `Spectrum In`, source External (master out of the band or DJ). Never use Composition, although Arena preselects it.
+- Resolume Wire / Arena: 7.29.0
+- Inputs: audio via `Spectrum In`, source Composition or External. The patch measures the music against its own loudest moments of the last seconds (about 10 s), so quiet and loud recordings both work; after a very loud passage it takes a few seconds until quiet music lights up fully.
 - Audio: Arena at 48 kHz (Arena preferences). At 44.1 kHz all tones shift by about 1.5 semitones; Wire offers no way to read the sample rate.
 - Performance: node based, no shader. Not measured.
 
@@ -24,7 +24,7 @@ Makes harmony visible during a show: the tones of the music light up in their ow
 ## Installation
 
 1. Copy this whole folder into your Resolume Wire patches folder (`Documents/Resolume Wire/Patches/`).
-2. In Arena set `Spectrum In` to External and choose the audio input.
+2. In Arena set `Spectrum In` to Composition (music played in Arena) or External (a band or a DJ, choose the audio input).
 
 ## Timing
 
@@ -38,8 +38,8 @@ All ranges are deliberately wide; the extremes are safe.
 - `Spectrum In`: the audio source, see above.
 
 **Sound Input**
-- `Boost` (0 to 20, default 1): input gain.
-- `Gate` (0 to 1, default 0.05): keeps everything dark on quiet noise; 1 = only very loud tones.
+- `Boost` (0 to 20, default 1): gain on top of the automatic level.
+- `Gate` (0 to 1, default 0.05): everything stays dark while the music is quieter than this share of its own loudest moments of the last seconds; 1 = only the loudest moments.
 - `Fade` (0.01 to 3, default 0.4): release time.
 - `Focus` (0.5 to 8, default 2): higher values let only the main tones light up.
 - `Min Freq (Hz)` (100 to 2000, default 400): lower limit of the analysis. Below about 400 Hz the FFT cannot separate semitones; low notes are caught through their overtones.
@@ -90,6 +90,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2026-12-08: `Gate` measured against the music's own recent loudness (peak memory with a 10 s time constant) instead of the absolute input level, so a quiet recording no longer stays dark; `Boost` is a gain on top of this automatic level. `Spectrum In` works with Composition too (tested; the old warning had no documented reason). Saved in Wire 7.29. Tested in Arena against the previous version with sine tones, silence, six songs of different kinds, the same song 26 dB quieter, Composition and External, all `Sound Input` sliders at both extremes and clip restart.
 - 2026-12-07: `Spectrum In` moved to the top, after `Scale` and outside the group `Sound Input` (glossary control order).
 - 2026-11-13: Angle convention (#89): no degree unit in `Hue Start` and `Hue Range`.
 - 2026-11-13: Glossary names: `Fade (s)` → `Fade`; `Fade` moved before `Focus` in `Sound Input` (#94).

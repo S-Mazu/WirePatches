@@ -788,26 +788,6 @@
 			},
 			{
 				"from": [
-					52,
-					"output0"
-				],
-				"to": [
-					64,
-					"input0"
-				]
-			},
-			{
-				"from": [
-					64,
-					"output0"
-				],
-				"to": [
-					66,
-					"input0"
-				]
-			},
-			{
-				"from": [
 					65,
 					"output"
 				],
@@ -1538,7 +1518,7 @@
 			},
 			{
 				"from": [
-					0,
+					227,
 					"output"
 				],
 				"to": [
@@ -2595,6 +2575,106 @@
 					158,
 					"camera"
 				]
+			},
+			{
+				"from": [
+					0,
+					"output"
+				],
+				"to": [
+					226,
+					"input0"
+				]
+			},
+			{
+				"from": [
+					226,
+					"output0"
+				],
+				"to": [
+					227,
+					"container"
+				]
+			},
+			{
+				"from": [
+					46,
+					"output"
+				],
+				"to": [
+					64,
+					"input0"
+				]
+			},
+			{
+				"from": [
+					64,
+					"output0"
+				],
+				"to": [
+					228,
+					"input"
+				]
+			},
+			{
+				"from": [
+					228,
+					"output"
+				],
+				"to": [
+					229,
+					"value"
+				]
+			},
+			{
+				"from": [
+					64,
+					"output0"
+				],
+				"to": [
+					230,
+					"input0"
+				]
+			},
+			{
+				"from": [
+					229,
+					"output0"
+				],
+				"to": [
+					230,
+					"input1"
+				]
+			},
+			{
+				"from": [
+					230,
+					"output0"
+				],
+				"to": [
+					231,
+					"input0"
+				]
+			},
+			{
+				"from": [
+					51,
+					"output"
+				],
+				"to": [
+					231,
+					"input1"
+				]
+			},
+			{
+				"from": [
+					231,
+					"output0"
+				],
+				"to": [
+					66,
+					"input0"
+				]
 			}
 		],
 		"inputOrder": {
@@ -2675,11 +2755,11 @@
 				"name": "Wire",
 				"version": {
 					"major": 7,
-					"minor": 25,
+					"minor": 29,
 					"patch": 0
 				}
 			},
-			"description": "Scale Colors - overlay source with alpha that shows which parts of the octave are sounding right now (no key detection). Own sound analysis: feed 'Spectrum In' with External (master out of the band\/DJ), never Composition. Expects Arena audio at 48 kHz (Arena preferences); at 44.1 kHz all tones shift by about 1.5 semitones. All octaves above 'Min Freq (Hz)' (below about 400 Hz the FFT cannot separate semitones; low notes are caught through their overtones) up to 'Max Freq (Hz)' (always kept at least one octave above Min) are folded onto the 12 tones C to B; the share common to all tones (drums, noise) is removed, the strongest tone is 1. 'Focus' makes only the main tones light up, 'Gate' keeps everything dark on quiet noise (1 = only very loud tones), 'Fade' is the release time, 'Boost' the input gain. 'Scale' sizes the whole layout, lines included, relative to the output height. Layout: Keys (one octave), Pie, Ring, Grid 4x3, Circles (static). 'Layout Width' and 'Layout Height' set the box the layout fills as a share of the frame at Scale 1 (1 = full width \/ full height): Keys and Grid fill it exactly, Circles spread their positions over it and stay round, Pie and Ring stay round and fit inside. One instrument by design: on wide surfaces it does not repeat, set Layout Width per setup. Colors: at rest every cell shows exactly 'Rest Natural' (C D E F G A B) or 'Rest Accidental' (C# D# F# G# A#), including their alpha. A sounding tone replaces this completely with its own color at full opacity. Tone colors: hue from 'Hue Start' spread over 'Hue Range' (0 = one color for all, 360 = full color wheel), in chromatic order or, with 'Fifths Order', along the circle of fifths so the tones of one key get neighbouring colors; 'Tone Saturation' and 'Tone Brightness' set saturation and brightness of all sounding colors. 'Cells Opacity' sets the opacity of the cells. Outlines: 'Line Width', 'Line Color', 'Lines Opacity' (width independent of layout size). Backdrop On\/Off: On = solid Backdrop Color behind everything, Off = transparent background.",
+			"description": "Scale Colors - overlay source with alpha that shows which parts of the octave are sounding right now (no key detection). Own sound analysis: feed 'Spectrum In' with Composition (music played in Arena) or External (master out of the band\/DJ). Expects Arena audio at 48 kHz (Arena preferences); at 44.1 kHz all tones shift by about 1.5 semitones. All octaves above 'Min Freq (Hz)' (below about 400 Hz the FFT cannot separate semitones; low notes are caught through their overtones) up to 'Max Freq (Hz)' (always kept at least one octave above Min) are folded onto the 12 tones C to B; the share common to all tones (drums, noise) is removed, the strongest tone is 1. The loudness is measured against the music's own loudest moments of the last seconds, so quiet and loud recordings both work. 'Focus' makes only the main tones light up, 'Gate' keeps everything dark while the music is quieter than this share of its recent loudness (1 = only the loudest moments), 'Fade' is the release time, 'Boost' a gain on top of the automatic level. 'Scale' sizes the whole layout, lines included, relative to the output height. Layout: Keys (one octave), Pie, Ring, Grid 4x3, Circles (static). 'Layout Width' and 'Layout Height' set the box the layout fills as a share of the frame at Scale 1 (1 = full width \/ full height): Keys and Grid fill it exactly, Circles spread their positions over it and stay round, Pie and Ring stay round and fit inside. One instrument by design: on wide surfaces it does not repeat, set Layout Width per setup. Colors: at rest every cell shows exactly 'Rest Natural' (C D E F G A B) or 'Rest Accidental' (C# D# F# G# A#), including their alpha. A sounding tone replaces this completely with its own color at full opacity. Tone colors: hue from 'Hue Start' spread over 'Hue Range' (0 = one color for all, 360 = full color wheel), in chromatic order or, with 'Fifths Order', along the circle of fifths so the tones of one key get neighbouring colors; 'Tone Saturation' and 'Tone Brightness' set saturation and brightness of all sounding colors. 'Cells Opacity' sets the opacity of the cells. Outlines: 'Line Width', 'Line Color', 'Lines Opacity' (width independent of layout size). Backdrop On\/Off: On = solid Backdrop Color behind everything, Off = transparent background.",
 			"displayName": "Scale Colors",
 			"identifier": "7812ab9c-9b38-4fc9-a80d-e7773a07cd77",
 			"licenseName": "Unlicense",
@@ -2708,15 +2788,15 @@
 				"name": "Wire",
 				"version": {
 					"major": 7,
-					"minor": 28,
-					"patch": 1
+					"minor": 29,
+					"patch": 0
 				}
 			},
 			"thumbnail": "",
 			"url": "https:\/\/github.com\/S-Mazu\/WirePatches",
 			"vendor": ""
 		},
-		"nextNodeId": 226,
+		"nextNodeId": 232,
 		"nodes": {
 			"0": {
 				"attributes": {
@@ -2726,7 +2806,7 @@
 					},
 					"instances": {
 						"type": "integer",
-						"value": 1024
+						"value": 1
 					}
 				},
 				"bounds": {
@@ -2737,1039 +2817,14 @@
 				},
 				"class": {
 					"id": "77697265-0B51-496E-A02A-4269686CB551",
-					"version": 2
+					"version": 3
 				},
 				"clock": "video",
 				"color": "ffff6a00",
 				"constants": {
 					"input": {
-						"type": "float",
-						"value": [
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0,
-							0
-						]
+						"type": "spectrum",
+						"value": null
 					}
 				},
 				"hidden": [
@@ -3782,11 +2837,15 @@
 			},
 			"1": {
 				"attributes": {
+					"begin-flow": {
+						"type": "flow",
+						"value": "signal"
+					},
 					"begin-type": {
 						"type": "type",
 						"value": "float"
 					},
-					"flow": {
+					"pattern-flow": {
 						"type": "flow",
 						"value": "signal"
 					},
@@ -3797,6 +2856,14 @@
 					"size": {
 						"type": "integer",
 						"value": 1024
+					},
+					"size-flow": {
+						"type": "flow",
+						"value": "attribute"
+					},
+					"step-flow": {
+						"type": "flow",
+						"value": "signal"
 					},
 					"step-type": {
 						"type": "type",
@@ -3811,7 +2878,7 @@
 				},
 				"class": {
 					"id": "77697265-4b9a-a7f6-922e86685f6c",
-					"version": 2
+					"version": 3
 				},
 				"clock": "video",
 				"color": "ffff6a00",
@@ -3826,9 +2893,12 @@
 					}
 				},
 				"hidden": [
+					"begin-flow",
 					"begin-type",
-					"flow",
+					"pattern-flow",
 					"pattern-type",
+					"size-flow",
+					"step-flow",
 					"step-type"
 				],
 				"name": "Bin Index",
@@ -3967,6 +3037,14 @@
 						"type": "type",
 						"value": "float4"
 					},
+					"default-flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"default-type": {
+						"type": "type",
+						"value": "float4"
+					},
 					"index-dimensions": {
 						"type": "integer",
 						"value": 12
@@ -3983,20 +3061,32 @@
 						"type": "integer",
 						"value": 0
 					},
+					"interpolation-flow": {
+						"type": "flow",
+						"value": "attribute"
+					},
+					"output0-flow": {
+						"type": "flow",
+						"value": "signal"
+					},
 					"wrapping": {
 						"type": "integer",
-						"value": 0
+						"value": 1
+					},
+					"wrapping-flow": {
+						"type": "flow",
+						"value": "attribute"
 					}
 				},
 				"bounds": {
-					"height": 58,
+					"height": 82,
 					"width": 195,
 					"x": 980,
 					"y": 2150
 				},
 				"class": {
 					"id": "77697265-A7DD-4C94-96ED-4A5E3756EA6A",
-					"version": 4
+					"version": 6
 				},
 				"clock": "video",
 				"color": "ffff6a00",
@@ -4078,6 +3168,15 @@
 							]
 						]
 					},
+					"default": {
+						"type": "float4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
 					"index": {
 						"type": "float",
 						"value": [
@@ -4100,11 +3199,16 @@
 					"collection-dimensions",
 					"collection-flow",
 					"collection-type",
+					"default-flow",
+					"default-type",
 					"index-dimensions",
 					"index-flow",
 					"index-type",
 					"interpolation",
-					"wrapping"
+					"interpolation-flow",
+					"output0-flow",
+					"wrapping",
+					"wrapping-flow"
 				],
 				"name": "Ordered Colors",
 				"thumbnail_visible": true
@@ -8287,7 +7391,7 @@
 				},
 				"class": {
 					"id": "77697265-BEEA-4D38-8EE5-0EBA4CBD0AEE",
-					"version": 1
+					"version": 2
 				},
 				"clock": "video",
 				"color": "ffff6a00",
@@ -14368,6 +13472,10 @@
 			},
 			"156": {
 				"attributes": {
+					"input-flow": {
+						"type": "flow",
+						"value": "signal"
+					},
 					"instances": {
 						"type": "integer",
 						"value": 12
@@ -14388,6 +13496,18 @@
 							0,
 							0
 						]
+					},
+					"mode-flow": {
+						"type": "flow",
+						"value": "attribute"
+					},
+					"output-flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"thickness-flow": {
+						"type": "flow",
+						"value": "signal"
 					}
 				},
 				"bounds": {
@@ -14398,7 +13518,7 @@
 				},
 				"class": {
 					"id": "77697265-ab950887-37ee-4fd2-9487-c856b6b75c83",
-					"version": 2
+					"version": 4
 				},
 				"clock": "video",
 				"color": "ffff6a00",
@@ -14439,8 +13559,12 @@
 					}
 				},
 				"hidden": [
+					"input-flow",
 					"instances",
-					"mode"
+					"mode",
+					"mode-flow",
+					"output-flow",
+					"thickness-flow"
 				],
 				"name": "Outlines",
 				"thumbnail_visible": true
@@ -47542,14 +46666,14 @@
 			"219": {
 				"attributes": {},
 				"bounds": {
-					"height": 130,
+					"height": 154,
 					"width": 195,
 					"x": 400,
 					"y": 3600
 				},
 				"class": {
 					"id": "77697265-ec64-44f7-b446-de2a0220c5b8",
-					"version": 0
+					"version": 1
 				},
 				"clock": "video",
 				"color": "ffff6a00",
@@ -54126,6 +53250,279 @@
 					"mode"
 				],
 				"name": "Camera 2D",
+				"thumbnail_visible": true
+			},
+			"226": {
+				"attributes": {},
+				"bounds": {
+					"height": 58,
+					"width": 195,
+					"x": 230,
+					"y": 100
+				},
+				"class": {
+					"id": "E65D2808-CFDD-4F96-8559-40B54C1C63AC",
+					"version": 0
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"input0": {
+						"type": "spectrum",
+						"value": null
+					},
+					"input1": {
+						"type": "integer",
+						"value": 0
+					}
+				},
+				"hidden": [],
+				"name": "Spectrum Bins",
+				"thumbnail_visible": true
+			},
+			"227": {
+				"attributes": {
+					"begin-flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"container-dimensions": {
+						"type": "integer",
+						"value": -1
+					},
+					"container-flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"container-type": {
+						"type": "type",
+						"value": "spectrum_bin"
+					},
+					"default-flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"default-type": {
+						"type": "type",
+						"value": "spectrum_bin"
+					},
+					"output-flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"size": {
+						"type": "integer",
+						"value": 1024
+					},
+					"size-flow": {
+						"type": "flow",
+						"value": "attribute"
+					},
+					"wrapping": {
+						"type": "integer",
+						"value": 0
+					},
+					"wrapping-flow": {
+						"type": "flow",
+						"value": "attribute"
+					}
+				},
+				"bounds": {
+					"height": 82,
+					"width": 195,
+					"x": 445,
+					"y": 100
+				},
+				"class": {
+					"id": "77697265-A7DD-4C94-96ED-321E3756EA6A",
+					"version": 6
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"begin": {
+						"type": "integer",
+						"value": 0
+					},
+					"container": {
+						"type": "spectrum_bin",
+						"value": {
+							"fftSize": 0,
+							"maxFrequency": 0,
+							"minFrequency": 0,
+							"sampleRate": 0,
+							"value": {
+								"imag": 0,
+								"real": 0
+							}
+						}
+					},
+					"default": {
+						"type": "spectrum_bin",
+						"value": {
+							"fftSize": 0,
+							"maxFrequency": 0,
+							"minFrequency": 0,
+							"sampleRate": 0,
+							"value": {
+								"imag": 0,
+								"real": 0
+							}
+						}
+					}
+				},
+				"hidden": [
+					"begin-flow",
+					"container-dimensions",
+					"container-flow",
+					"container-type",
+					"default",
+					"default-flow",
+					"default-type",
+					"output-flow",
+					"size-flow",
+					"wrapping",
+					"wrapping-flow"
+				],
+				"name": "Span",
+				"thumbnail_visible": true
+			},
+			"228": {
+				"attributes": {
+					"abs-input-flow": {
+						"type": "flow",
+						"value": "event"
+					},
+					"attack-flow": {
+						"type": "flow",
+						"value": "event"
+					},
+					"input-flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"instances": {
+						"type": "integer",
+						"value": 1
+					},
+					"output-flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"release-flow": {
+						"type": "flow",
+						"value": "event"
+					}
+				},
+				"bounds": {
+					"height": 82,
+					"width": 195,
+					"x": 2600,
+					"y": 1400
+				},
+				"class": {
+					"id": "77697265-BD8C-4955-B266-B17C8122DE60",
+					"version": 2
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"abs-input": {
+						"type": "bool",
+						"value": true
+					},
+					"attack": {
+						"type": "float",
+						"value": 0.00999999977648258
+					},
+					"input": {
+						"type": "float",
+						"value": 0
+					},
+					"release": {
+						"type": "float",
+						"value": 50
+					}
+				},
+				"hidden": [
+					"abs-input",
+					"abs-input-flow",
+					"attack-flow",
+					"input-flow",
+					"instances",
+					"output-flow",
+					"release-flow"
+				],
+				"name": "Recent Peak",
+				"thumbnail_visible": true
+			},
+			"229": {
+				"attributes": {
+					"flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"max-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"max-type": {
+						"type": "type",
+						"value": "float"
+					},
+					"min-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"min-type": {
+						"type": "type",
+						"value": "float"
+					},
+					"value-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"value-type": {
+						"type": "type",
+						"value": "float"
+					}
+				},
+				"bounds": {
+					"height": 82,
+					"width": 195,
+					"x": 2850,
+					"y": 1400
+				},
+				"class": {
+					"id": "77697265-7557-4053-ABEC-73E2A9786804",
+					"version": 2
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"max": {
+						"type": "float",
+						"value": 1000000
+					},
+					"min": {
+						"type": "float",
+						"value": 0.0020000000949949
+					},
+					"value": {
+						"type": "float",
+						"value": 0
+					}
+				},
+				"hidden": [
+					"flow",
+					"max-dimensions",
+					"max-type",
+					"min-dimensions",
+					"min-type",
+					"value-dimensions",
+					"value-type"
+				],
+				"name": "Peak Floor",
 				"thumbnail_visible": true
 			},
 			"23": {
@@ -66476,6 +65873,126 @@
 					"type1"
 				],
 				"name": "Weighted 1",
+				"thumbnail_visible": true
+			},
+			"230": {
+				"attributes": {
+					"flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"input0-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"input1-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"size": {
+						"type": "integer",
+						"value": 2
+					},
+					"type0": {
+						"type": "type",
+						"value": "float"
+					},
+					"type1": {
+						"type": "type",
+						"value": "float"
+					}
+				},
+				"bounds": {
+					"height": 82,
+					"width": 195,
+					"x": 3100,
+					"y": 1400
+				},
+				"class": {
+					"id": "77697265-0D55-485E-813D-706DD5DFE88D",
+					"version": 1
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"input0": {
+						"type": "float",
+						"value": 1
+					},
+					"input1": {
+						"type": "float",
+						"value": 1
+					}
+				},
+				"hidden": [
+					"flow",
+					"input0-dimensions",
+					"input1-dimensions",
+					"size",
+					"type0",
+					"type1"
+				],
+				"name": "Level Ratio Raw",
+				"thumbnail_visible": true
+			},
+			"231": {
+				"attributes": {
+					"flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"input0-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"input1-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"size": {
+						"type": "integer",
+						"value": 2
+					},
+					"type0": {
+						"type": "type",
+						"value": "float"
+					},
+					"type1": {
+						"type": "type",
+						"value": "float"
+					}
+				},
+				"bounds": {
+					"height": 82,
+					"width": 195,
+					"x": 3350,
+					"y": 1400
+				},
+				"class": {
+					"id": "77697265-A0D8-429A-A558-69BC58D0D425",
+					"version": 1
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"input0": {
+						"type": "float",
+						"value": 1
+					},
+					"input1": {
+						"type": "float",
+						"value": 1
+					}
+				},
+				"hidden": [
+					"flow",
+					"input0-dimensions",
+					"input1-dimensions",
+					"size",
+					"type0",
+					"type1"
+				],
+				"name": "Level Ratio",
 				"thumbnail_visible": true
 			},
 			"24": {
@@ -174306,7 +173823,7 @@
 				},
 				"class": {
 					"id": "77697265-3732-42da-653e-b641d4a49224",
-					"version": 2
+					"version": 3
 				},
 				"clock": "video",
 				"color": "ffff6a00",
@@ -182089,9 +181606,29 @@
 			},
 			"72": {
 				"attributes": {
+					"abs-input-flow": {
+						"type": "flow",
+						"value": "event"
+					},
+					"attack-flow": {
+						"type": "flow",
+						"value": "event"
+					},
+					"input-flow": {
+						"type": "flow",
+						"value": "signal"
+					},
 					"instances": {
 						"type": "integer",
 						"value": 12
+					},
+					"output-flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"release-flow": {
+						"type": "flow",
+						"value": "event"
 					}
 				},
 				"bounds": {
@@ -182102,7 +181639,7 @@
 				},
 				"class": {
 					"id": "77697265-BD8C-4955-B266-B17C8122DE60",
-					"version": 1
+					"version": 2
 				},
 				"clock": "video",
 				"color": "ffff6a00",
@@ -182178,13 +181715,22 @@
 				},
 				"hidden": [
 					"abs-input",
-					"instances"
+					"abs-input-flow",
+					"attack-flow",
+					"input-flow",
+					"instances",
+					"output-flow",
+					"release-flow"
 				],
 				"name": "Level",
 				"thumbnail_visible": true
 			},
 			"75": {
 				"attributes": {
+					"input0-flow": {
+						"type": "flow",
+						"value": "signal"
+					},
 					"input0-type": {
 						"type": "type",
 						"value": "float"
@@ -182192,6 +181738,10 @@
 					"instances": {
 						"type": "integer",
 						"value": 1
+					},
+					"output0-flow": {
+						"type": "flow",
+						"value": "event"
 					}
 				},
 				"bounds": {
@@ -182202,7 +181752,7 @@
 				},
 				"class": {
 					"id": "77697265-E6B2-4921-9FF4-CB3A0A78697D",
-					"version": 2
+					"version": 3
 				},
 				"clock": "video",
 				"color": "ffff6a00",
@@ -182213,8 +181763,10 @@
 					}
 				},
 				"hidden": [
+					"input0-flow",
 					"input0-type",
-					"instances"
+					"instances",
+					"output0-flow"
 				],
 				"name": "Fade Event",
 				"thumbnail_visible": true
@@ -184029,7 +183581,7 @@
 				"zoom": 1
 			},
 			"selection": [
-				"225"
+				"231"
 			]
 		}
 	},
@@ -184037,7 +183589,10 @@
 		"audio": {
 			"routing": {
 				"in": {},
-				"out": []
+				"out": [
+					null,
+					null
+				]
 			}
 		},
 		"deviceConnections": {
