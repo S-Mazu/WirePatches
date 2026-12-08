@@ -1,11 +1,12 @@
 /*{
-    "DESCRIPTION": "Night Sky - sound analysis for the aurora (feedback state; learned range, gate and fade as in Bass Strings, plus adaptive gain). inputImage = last state, specImage = Spectrum In as 1024 x 1 texture. Pixel (0,0): R/G = learned range low/high edge (log2 Hz), B = surge phase of the aurora (advanced when the music gets louder than it just was), A = wall clock of the last frame. Pixels (1..16,0): R = band level after adaptive gain, soft gate and fade, G = raw band level before gain. Pixel (17,0): R = reference level of all bands, G = fast and B = slow envelope of the overall level, A = start of this run (wall clock s). Events: pixel (18,0) = last Shooting Star value, next free slot, last Lightning value, flash number; pixel (19,0) = start of the current flash (wall clock s), Lightning Brightness (live), flash number, 0; pixels (20..27,0) = shooting star slots: R = start (wall clock s), G/B = random values for path and colour.",
+    "DESCRIPTION": "Night Sky - sound analysis for the aurora (feedback state; learned range, gate and fade as in Bass Strings, plus adaptive gain). inputImage = last state, specImage = Spectrum In as 1024 x 1 texture (learned range), melImage = 16 Mel filter bands over the learned range as 16 x 1 texture (band levels). Pixel (0,0): R/G = learned range low/high edge (log2 Hz), B = surge phase of the aurora (advanced when the music gets louder than it just was), A = wall clock of the last frame. Pixels (1..16,0): R = band level (glow of the band's own average plus accent above it, then soft gate and fade), G = raw band level, B = the band's own peak memory, A = the band's own average (raw / peak memory, 2.5 s). Pixel (17,0): R = reference level of all bands (floor for the band references), G = fast and B = slow envelope of the overall level, A = start of this run (wall clock s). Events: pixel (18,0) = last Shooting Star value, next free slot, last Lightning value, flash number; pixel (19,0) = start of the current flash (wall clock s), Lightning Brightness (live), flash number, 0; pixels (20..27,0) = shooting star slots: R = start (wall clock s), G/B = random values for path and colour. Pixel (28,0): R/G = learned range low/high edge as log2 Hz / 16, for the Mel filter range read back by Sample Texture.",
     "CREDIT": "Stefan Mazur - https://github.com/S-Mazu/WirePatches",
     "ISFVSN": "2",
     "CATEGORIES": ["Effect"],
     "INPUTS": [
         {"NAME": "inputImage", "TYPE": "image"},
         {"NAME": "specImage", "TYPE": "image"},
+        {"NAME": "melImage", "TYPE": "image"},
         {"NAME": "clockH", "TYPE": "float", "DEFAULT": 0.0, "MIN": 0.0, "MAX": 24.0},
         {"NAME": "clockM", "TYPE": "float", "DEFAULT": 0.0, "MIN": 0.0, "MAX": 60.0},
         {"NAME": "clockS", "TYPE": "float", "DEFAULT": 0.0, "MIN": 0.0, "MAX": 60.0},
@@ -38,6 +39,17 @@ const float PEAK_RELEASE = 10.0;
 // different kinds (piano ballad, post-punk, blues, soul, singer-songwriter, synth pop, minimal electronic): the
 // reference settled between about 0.4 and 0.7; silence stays below 0.0001.
 const float PEAK_FLOOR = 0.02;
+// Floor of each band's own reference, so a band that is nearly empty in a song is not blown up from noise. The ratio
+// follows Lye Swing's tested floor (0.01) against the shared reference measured here with music (0.4 to 0.7): about
+// 1/50. The minimum keeps silence (below 0.0001) under the default Gate (0.05): 0.0001 / 0.002 = 0.05.
+const float BAND_FLOOR_RATIO = 0.02;
+const float BAND_FLOOR_MIN = 0.002;
+// Each band shows a calm glow of its own average plus an accent when it gets louder than that average.
+// BAND_AVG follows Lye Swing's "Band Average" (2.5 s). GLOW_WEIGHT (share of the glow) has no published value and was
+// set by test in Arena (post-punk, soul, synth pop, piano ballad): at 0.3 percussive music went nearly dark between
+// the hits; at 0.5 the glow stays and entries still stand out.
+const float BAND_AVG = 2.5;
+const float GLOW_WEIGHT = 0.5;
 // Dynamics: a fast envelope (0.5 s, about one beat) compared with a slow one (8 s, a few bars). The curtains fold
 // faster only while the music is louder than it just was (an entry, a crescendo, a tutti), in any style.
 const float ENV_FAST = 0.5;
@@ -54,6 +66,7 @@ const float SLOTS = 8.0;
 const float PX_EVENT = 18.0;
 const float PX_FLASH = 19.0;
 const float PX_SLOT0 = 20.0;
+const float PX_RANGE = 28.0;    // learned range for the Mel filters, normalised (log2 Hz / 16)
 
 float hashA(float p) {                        // hash without sine (Dave Hoskins)
     p = fract(p * 0.1031);
@@ -66,13 +79,17 @@ float spec(float i) {
     return IMG_NORM_PIXEL(specImage, vec2((i + 0.5) / BINS, 0.5)).r;
 }
 
+float mel(float b) {                          // Mel filter band b (0..15), triangular-weighted over the learned range
+    return IMG_NORM_PIXEL(melImage, vec2((b + 0.5) / BANDS, 0.5)).r;
+}
+
 vec4 stateAt(float i) {
     return IMG_NORM_PIXEL(inputImage, vec2(i + 0.5, 0.5) / IMG_SIZE(inputImage));
 }
 
 void main() {
     vec2 px = floor(isf_FragNormCoord * IMG_SIZE(inputImage));
-    if (px.y > 0.5 || px.x > PX_SLOT0 + SLOTS - 0.5) { gl_FragColor = vec4(0.0); return; }
+    if (px.y > 0.5 || px.x > PX_RANGE + 0.5) { gl_FragColor = vec4(0.0); return; }
 
     float clock = clockH * 3600.0 + clockM * 60.0 + clockS + clockMs * 0.001;   // wall clock, seconds of the day
     vec4 head = stateAt(0.0);
@@ -113,6 +130,12 @@ void main() {
         float surge = mod(head.b + dt * 1.5 * rise, 1000.0);
         if (!(surge >= 0.0 && surge < 1000.0)) surge = 0.0;                // NaN guard
         gl_FragColor = vec4(lo, hi, surge, clock);
+        return;
+    }
+
+    // ----- pixel 28: learned range of the last frame, normalised for Sample Texture (Mel filter Min/Max) -----
+    if (px.x > PX_RANGE - 0.5) {
+        gl_FragColor = vec4(clamp(lo / 16.0, 0.0, 1.0), clamp(hi / 16.0, 0.0, 1.0), 0.0, 1.0);
         return;
     }
 
@@ -171,26 +194,31 @@ void main() {
     }
 
     // ----- pixels 1-16: band levels -----
+    // Every band is measured against its own recent level (as the shapes in Lye Swing), so a quiet band in a song
+    // moves as much as a loud one and no single band sets the scale for the others. Sustained sound settles at a calm
+    // glow; the band lights up when it gets louder than it just was.
     float b = px.x - 1.0;
-    float e0 = exp2(lo + (hi - lo) * b / BANDS) / HZ_PER_BIN;          // band edges in bins, equal on a log scale
-    float e1 = exp2(lo + (hi - lo) * (b + 1.0) / BANDS) / HZ_PER_BIN;
-    if (e1 - e0 < 1.0) { float m = 0.5 * (e0 + e1); e0 = m - 0.5; e1 = m + 0.5; }
-
-    float pk = 0.0;
-    for (int k = 1; k < 1024; k++) {
-        float f = float(k);
-        if (min(f + 1.0, e1) - max(f, e0) > 0.0) pk = max(pk, spec(f));  // loudest component in the band
-    }
-    float bandBoost = exp2(3.0 * b / (BANDS - 1.0));                    // 1 to 8: high bands carry less energy (as Bass Strings)
-    float raw = pk * bandBoost;
-    float peakAll = fresh ? PEAK_FLOOR : max(stateAt(BANDS + 1.0).r, PEAK_FLOOR);           // reference level of all bands (last frame)
-    float norm = raw / peakAll * boost;                                  // 1 = as loud as the recent reference
-    float lvl = min(max(norm - gate, 0.0) / max(1.0 - gate, 0.05), 1.5); // soft gate: fades in from the threshold
+    float raw = mel(b);                                                  // Mel band over the learned range
+    if (!(raw >= 0.0 && raw < 1e6)) raw = 0.0;                           // NaN guard
     vec4 prev = fresh ? vec4(0.0) : stateAt(b + 1.0);
+    float shared = fresh ? PEAK_FLOOR : max(stateAt(BANDS + 1.0).r, PEAK_FLOOR);            // reference level of all bands (last frame)
+    float floorB = max(shared * BAND_FLOOR_RATIO, BAND_FLOOR_MIN);
+    // adaptive whitening (Stowell & Plumbley 2007; Boeck et al., ISMIR 2012): own peak memory, instant attack
+    float refB = max(max(raw, floorB), prev.b * exp(-dt / PEAK_RELEASE));
+    if (warm || !(refB < 1e6)) refB = floorB;                            // warm-up and NaN guard
+    float w = clamp(raw / refB, 0.0, 1.0);                               // 1 = as loud as this band was recently
+    // own average (Lye Swing "Band Average", 2.5 s); accent = how far the band is above it (MilkDrop: steady sound is
+    // no spike). Not divided by the room above the average: then a steady tone would stay at full accent until the
+    // average is nearly 1 (about 6 s, measured in Arena); unscaled, an entry fades evenly within about 2.5 s.
+    float avg = prev.a + (w - prev.a) * min(1.0, dt / BAND_AVG);
+    if (warm || !(avg >= 0.0 && avg <= 1.0)) avg = 0.0;
+    float accent = max(w - avg, 0.0);
+    float norm = (GLOW_WEIGHT * avg + (1.0 - GLOW_WEIGHT) * accent) * boost;
+    float lvl = min(max(norm - gate, 0.0) / max(1.0 - gate, 0.05), 1.5); // soft gate: fades in from the threshold
     if (warm) { lvl = 0.0; prev = vec4(0.0); }
     float outL = max(lvl, prev.r - dt / max(fade, 0.01));                // falls back to 0 within Fade seconds
     outL = clamp(outL, 0.0, 1.5);
     if (!(outL >= 0.0)) outL = 0.0;
 
-    gl_FragColor = vec4(outL, raw, 0.0, 1.0);
+    gl_FragColor = vec4(outL, raw, refB, avg);
 }

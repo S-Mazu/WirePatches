@@ -632,7 +632,7 @@
 					"output0"
 				],
 				"to": [
-					78,
+					79,
 					"specImage"
 				]
 			},
@@ -642,7 +642,7 @@
 					"hours"
 				],
 				"to": [
-					78,
+					79,
 					"clockH"
 				]
 			},
@@ -652,7 +652,7 @@
 					"minutes"
 				],
 				"to": [
-					78,
+					79,
 					"clockM"
 				]
 			},
@@ -662,7 +662,7 @@
 					"seconds"
 				],
 				"to": [
-					78,
+					79,
 					"clockS"
 				]
 			},
@@ -672,7 +672,7 @@
 					"milliseconds"
 				],
 				"to": [
-					78,
+					79,
 					"clockMs"
 				]
 			},
@@ -682,7 +682,7 @@
 					"output"
 				],
 				"to": [
-					78,
+					79,
 					"boost"
 				]
 			},
@@ -692,7 +692,7 @@
 					"output"
 				],
 				"to": [
-					78,
+					79,
 					"gate"
 				]
 			},
@@ -702,7 +702,7 @@
 					"output"
 				],
 				"to": [
-					78,
+					79,
 					"fade"
 				]
 			},
@@ -712,7 +712,7 @@
 					"output"
 				],
 				"to": [
-					78,
+					79,
 					"shootingStar"
 				]
 			},
@@ -722,7 +722,7 @@
 					"output"
 				],
 				"to": [
-					78,
+					79,
 					"lightning"
 				]
 			},
@@ -732,13 +732,13 @@
 					"output"
 				],
 				"to": [
-					78,
+					79,
 					"lightningBrightness"
 				]
 			},
 			{
 				"from": [
-					78,
+					79,
 					"output"
 				],
 				"to": [
@@ -748,7 +748,7 @@
 			},
 			{
 				"from": [
-					78,
+					79,
 					"output"
 				],
 				"to": [
@@ -762,8 +762,118 @@
 					"output0"
 				],
 				"to": [
-					78,
+					79,
 					"inputImage"
+				]
+			},
+			{
+				"from": [
+					2,
+					"output"
+				],
+				"to": [
+					80,
+					"input0"
+				]
+			},
+			{
+				"from": [
+					80,
+					"pattern"
+				],
+				"to": [
+					81,
+					"input0"
+				]
+			},
+			{
+				"from": [
+					81,
+					"output0"
+				],
+				"to": [
+					79,
+					"melImage"
+				]
+			},
+			{
+				"from": [
+					76,
+					"output0"
+				],
+				"to": [
+					82,
+					"input0"
+				]
+			},
+			{
+				"from": [
+					82,
+					"output0"
+				],
+				"to": [
+					85,
+					"input"
+				]
+			},
+			{
+				"from": [
+					85,
+					"output0"
+				],
+				"to": [
+					86,
+					"input0"
+				]
+			},
+			{
+				"from": [
+					85,
+					"output1"
+				],
+				"to": [
+					87,
+					"input0"
+				]
+			},
+			{
+				"from": [
+					86,
+					"output0"
+				],
+				"to": [
+					88,
+					"input1"
+				]
+			},
+			{
+				"from": [
+					87,
+					"output0"
+				],
+				"to": [
+					89,
+					"input1"
+				]
+			},
+			{
+				"from": [
+					88,
+					"output0"
+				],
+				"to": [
+					80,
+					"input1"
+				]
+			},
+			{
+				"from": [
+					89,
+					"output0"
+				],
+				"to": [
+					80,
+					"input2"
 				]
 			}
 		],
@@ -997,10 +1107,10 @@
 				}
 			},
 			"thumbnail": "",
-			"url": "https://github.com/S-Mazu/WirePatches",
+			"url": "https:\/\/github.com\/S-Mazu\/WirePatches",
 			"vendor": ""
 		},
-		"nextNodeId": 79,
+		"nextNodeId": 90,
 		"nodes": {
 			"0": {
 				"attributes": {
@@ -1272,7 +1382,7 @@
 				"constants": {
 					"input": {
 						"type": "float",
-						"value": -0.6000000238418579
+						"value": -0.60000002384185791
 					}
 				},
 				"hidden": [
@@ -1416,7 +1526,7 @@
 				"constants": {
 					"input": {
 						"type": "float",
-						"value": 0.3499999940395355
+						"value": 0.34999999403953552
 					}
 				},
 				"hidden": [
@@ -1684,7 +1794,7 @@
 				"constants": {
 					"input": {
 						"type": "float",
-						"value": 0.800000011920929
+						"value": 0.80000001192092896
 					}
 				},
 				"hidden": [
@@ -1991,8 +2101,8 @@
 						"type": "color",
 						"value": [
 							1,
-							0.3499999940395355,
-							0.550000011920929,
+							0.34999999403953552,
+							0.55000001192092896,
 							1
 						]
 					}
@@ -2061,7 +2171,7 @@
 				"constants": {
 					"input": {
 						"type": "float",
-						"value": 0.949999988079071
+						"value": 0.94999998807907104
 					}
 				},
 				"hidden": [
@@ -2277,7 +2387,7 @@
 				"constants": {
 					"input": {
 						"type": "float",
-						"value": 0.1599999964237213
+						"value": 0.15999999642372131
 					}
 				},
 				"hidden": [
@@ -2349,7 +2459,7 @@
 				"constants": {
 					"input": {
 						"type": "float",
-						"value": 0.4000000059604645
+						"value": 0.40000000596046448
 					}
 				},
 				"hidden": [
@@ -2475,8 +2585,8 @@
 						"type": "color",
 						"value": [
 							1,
-							0.9800000190734863,
-							0.9399999976158142,
+							0.98000001907348633,
+							0.93999999761581421,
 							1
 						]
 					}
@@ -2689,7 +2799,7 @@
 				"constants": {
 					"input": {
 						"type": "float",
-						"value": 0.3499999940395355
+						"value": 0.34999999403953552
 					}
 				},
 				"hidden": [
@@ -2958,7 +3068,7 @@
 					"input": {
 						"type": "color",
 						"value": [
-							0.3499999940395355,
+							0.34999999403953552,
 							1,
 							0.44999998807907104,
 							1
@@ -3010,9 +3120,9 @@
 					"input": {
 						"type": "color",
 						"value": [
-							0.6000000238418579,
+							0.60000002384185791,
 							0.25,
-							0.8500000238418579,
+							0.85000002384185791,
 							1
 						]
 					}
@@ -3536,7 +3646,7 @@
 						"type": "resourceImage",
 						"value": {
 							"path": {
-								"main": "Resource/MoonColor.jpg",
+								"main": "Resource\/MoonColor.jpg",
 								"sub": ""
 							},
 							"value": {
@@ -3582,7 +3692,7 @@
 						"type": "resourceImage",
 						"value": {
 							"path": {
-								"main": "Resource/MoonSlope.png",
+								"main": "Resource\/MoonSlope.png",
 								"sub": ""
 							},
 							"value": {
@@ -3628,7 +3738,7 @@
 						"type": "resourceImage",
 						"value": {
 							"path": {
-								"main": "Resource/MoonColor.jpg",
+								"main": "Resource\/MoonColor.jpg",
 								"sub": ""
 							},
 							"value": {
@@ -3747,7 +3857,7 @@
 						"type": "resourceImage",
 						"value": {
 							"path": {
-								"main": "Resource/MoonSlope.png",
+								"main": "Resource\/MoonSlope.png",
 								"sub": ""
 							},
 							"value": {
@@ -4089,7 +4199,7 @@
 				"constants": {
 					"input": {
 						"type": "float",
-						"value": -1.2000000476837158
+						"value": -1.20000004768371582
 					}
 				},
 				"hidden": [
@@ -4449,7 +4559,7 @@
 				"constants": {
 					"input": {
 						"type": "float",
-						"value": 0.6000000238418579
+						"value": 0.60000002384185791
 					}
 				},
 				"hidden": [
@@ -4575,8 +4685,8 @@
 						"type": "color",
 						"value": [
 							1,
-							0.9300000071525574,
-							0.800000011920929,
+							0.93000000715255737,
+							0.80000001192092896,
 							1
 						]
 					}
@@ -4842,8 +4952,8 @@
 					"input": {
 						"type": "color",
 						"value": [
-							0.800000011920929,
-							0.699999988079071,
+							0.80000001192092896,
+							0.69999998807907104,
 							1,
 							1
 						]
@@ -5273,7 +5383,7 @@
 				"constants": {
 					"input": {
 						"type": "float",
-						"value": 0.800000011920929
+						"value": 0.80000001192092896
 					}
 				},
 				"hidden": [
@@ -5353,7 +5463,7 @@
 						"type": "resourceIsf",
 						"value": {
 							"path": {
-								"main": "Resource/NightSky.fs",
+								"main": "Resource\/NightSky.fs",
 								"sub": ""
 							},
 							"value": {
@@ -5451,7 +5561,7 @@
 										"type": "float"
 									},
 									{
-										"defaultValue": -0.6000000238418579,
+										"defaultValue": -0.60000002384185791,
 										"max": 10,
 										"min": -10,
 										"name": "milkyWayX",
@@ -5465,7 +5575,7 @@
 										"type": "float"
 									},
 									{
-										"defaultValue": 0.3499999940395355,
+										"defaultValue": 0.34999999403953552,
 										"max": 2,
 										"min": 0,
 										"name": "milkyWayWidth",
@@ -5496,7 +5606,7 @@
 										"type": "color"
 									},
 									{
-										"defaultValue": 0.800000011920929,
+										"defaultValue": 0.80000001192092896,
 										"max": 1,
 										"min": 0,
 										"name": "dustOpacity",
@@ -5526,15 +5636,15 @@
 									{
 										"defaultValue": [
 											1,
-											0.3499999940395355,
-											0.550000011920929,
+											0.34999999403953552,
+											0.55000001192092896,
 											1
 										],
 										"name": "nebulaColor",
 										"type": "color"
 									},
 									{
-										"defaultValue": 0.949999988079071,
+										"defaultValue": 0.94999998807907104,
 										"max": 10,
 										"min": -10,
 										"name": "moonX",
@@ -5555,14 +5665,14 @@
 										"type": "float"
 									},
 									{
-										"defaultValue": 0.1599999964237213,
+										"defaultValue": 0.15999999642372131,
 										"max": 2,
 										"min": 0,
 										"name": "moonSize",
 										"type": "float"
 									},
 									{
-										"defaultValue": 0.4000000059604645,
+										"defaultValue": 0.40000000596046448,
 										"max": 1,
 										"min": 0,
 										"name": "moonPhase",
@@ -5578,15 +5688,15 @@
 									{
 										"defaultValue": [
 											1,
-											0.9800000190734863,
-											0.9399999976158142,
+											0.98000001907348633,
+											0.93999999761581421,
 											1
 										],
 										"name": "moonColor",
 										"type": "color"
 									},
 									{
-										"defaultValue": -1.2000000476837158,
+										"defaultValue": -1.20000004768371582,
 										"max": 10,
 										"min": -10,
 										"name": "cometX",
@@ -5614,7 +5724,7 @@
 										"type": "float"
 									},
 									{
-										"defaultValue": 0.6000000238418579,
+										"defaultValue": 0.60000002384185791,
 										"max": 4,
 										"min": 0,
 										"name": "tailSize",
@@ -5630,8 +5740,8 @@
 									{
 										"defaultValue": [
 											1,
-											0.9300000071525574,
-											0.800000011920929,
+											0.93000000715255737,
+											0.80000001192092896,
 											1
 										],
 										"name": "cometColor",
@@ -5645,7 +5755,7 @@
 										"type": "float"
 									},
 									{
-										"defaultValue": 0.3499999940395355,
+										"defaultValue": 0.34999999403953552,
 										"max": 4,
 										"min": -2,
 										"name": "auroraY",
@@ -5674,7 +5784,7 @@
 									},
 									{
 										"defaultValue": [
-											0.3499999940395355,
+											0.34999999403953552,
 											1,
 											0.44999998807907104,
 											1
@@ -5684,9 +5794,9 @@
 									},
 									{
 										"defaultValue": [
-											0.6000000238418579,
+											0.60000002384185791,
 											0.25,
-											0.8500000238418579,
+											0.85000002384185791,
 											1
 										],
 										"name": "auroraTopColor",
@@ -5708,8 +5818,8 @@
 									},
 									{
 										"defaultValue": [
-											0.800000011920929,
-											0.699999988079071,
+											0.80000001192092896,
+											0.69999998807907104,
 											1,
 											1
 										],
@@ -5738,7 +5848,7 @@
 										"type": "float"
 									},
 									{
-										"defaultValue": 0.800000011920929,
+										"defaultValue": 0.80000001192092896,
 										"max": 5,
 										"min": 0,
 										"name": "shootingStarLife",
@@ -5835,7 +5945,7 @@
 					"auroraColor": {
 						"type": "color",
 						"value": [
-							0.3499999940395355,
+							0.34999999403953552,
 							1,
 							0.44999998807907104,
 							1
@@ -5852,9 +5962,9 @@
 					"auroraTopColor": {
 						"type": "color",
 						"value": [
-							0.6000000238418579,
+							0.60000002384185791,
 							0.25,
-							0.8500000238418579,
+							0.85000002384185791,
 							1
 						]
 					},
@@ -5864,7 +5974,7 @@
 					},
 					"auroraY": {
 						"type": "float",
-						"value": 0.3499999940395355
+						"value": 0.34999999403953552
 					},
 					"backdropColor": {
 						"type": "color",
@@ -5907,8 +6017,8 @@
 						"type": "color",
 						"value": [
 							1,
-							0.9300000071525574,
-							0.800000011920929,
+							0.93000000715255737,
+							0.80000001192092896,
 							1
 						]
 					},
@@ -5922,7 +6032,7 @@
 					},
 					"cometX": {
 						"type": "float",
-						"value": -1.2000000476837158
+						"value": -1.20000004768371582
 					},
 					"cometY": {
 						"type": "float",
@@ -5930,7 +6040,7 @@
 					},
 					"dustOpacity": {
 						"type": "float",
-						"value": 0.800000011920929
+						"value": 0.80000001192092896
 					},
 					"horizonBrightness": {
 						"type": "float",
@@ -5956,8 +6066,8 @@
 					"lightningColor": {
 						"type": "color",
 						"value": [
-							0.800000011920929,
-							0.699999988079071,
+							0.80000001192092896,
+							0.69999998807907104,
 							1,
 							1
 						]
@@ -5985,11 +6095,11 @@
 					},
 					"milkyWayWidth": {
 						"type": "float",
-						"value": 0.3499999940395355
+						"value": 0.34999999403953552
 					},
 					"milkyWayX": {
 						"type": "float",
-						"value": -0.6000000238418579
+						"value": -0.60000002384185791
 					},
 					"milkyWayY": {
 						"type": "float",
@@ -5999,8 +6109,8 @@
 						"type": "color",
 						"value": [
 							1,
-							0.9800000190734863,
-							0.9399999976158142,
+							0.98000001907348633,
+							0.93999999761581421,
 							1
 						]
 					},
@@ -6014,7 +6124,7 @@
 					},
 					"moonPhase": {
 						"type": "float",
-						"value": 0.4000000059604645
+						"value": 0.40000000596046448
 					},
 					"moonRotation": {
 						"type": "float",
@@ -6022,7 +6132,7 @@
 					},
 					"moonSize": {
 						"type": "float",
-						"value": 0.1599999964237213
+						"value": 0.15999999642372131
 					},
 					"moonSlopeImage": {
 						"type": "texture2d",
@@ -6030,7 +6140,7 @@
 					},
 					"moonX": {
 						"type": "float",
-						"value": 0.949999988079071
+						"value": 0.94999998807907104
 					},
 					"moonY": {
 						"type": "float",
@@ -6044,8 +6154,8 @@
 						"type": "color",
 						"value": [
 							1,
-							0.3499999940395355,
-							0.550000011920929,
+							0.34999999403953552,
+							0.55000001192092896,
 							1
 						]
 					},
@@ -6080,7 +6190,7 @@
 					},
 					"shootingStarLife": {
 						"type": "float",
-						"value": 0.800000011920929
+						"value": 0.80000001192092896
 					},
 					"shootingStarSize": {
 						"type": "float",
@@ -6117,7 +6227,7 @@
 					},
 					"tailSize": {
 						"type": "float",
-						"value": 0.6000000238418579
+						"value": 0.60000002384185791
 					},
 					"time": {
 						"type": "float",
@@ -6282,7 +6392,7 @@
 				"name": "Lightning",
 				"thumbnail_visible": true
 			},
-			"78": {
+			"79": {
 				"attributes": {
 					"bitdepth": {
 						"type": "integer",
@@ -6292,7 +6402,7 @@
 						"type": "resourceIsf",
 						"value": {
 							"path": {
-								"main": "Resource/NightSkyAnalysis.fs",
+								"main": "Resource\/NightSkyAnalysis.fs",
 								"sub": ""
 							},
 							"value": {
@@ -6303,6 +6413,10 @@
 									},
 									{
 										"name": "specImage",
+										"type": "image"
+									},
+									{
+										"name": "melImage",
 										"type": "image"
 									},
 									{
@@ -6403,10 +6517,10 @@
 					}
 				},
 				"bounds": {
-					"height": 58,
+					"height": 370,
 					"width": 195,
-					"x": 760,
-					"y": -420
+					"x": 600,
+					"y": 1400
 				},
 				"class": {
 					"id": "77697265-4576-4C11-899B-6F11F3275D36",
@@ -6458,6 +6572,10 @@
 					"lightningBrightness": {
 						"type": "float",
 						"value": 1
+					},
+					"melImage": {
+						"type": "texture2d",
+						"value": null
 					},
 					"shootingStar": {
 						"type": "float",
@@ -6555,6 +6673,485 @@
 				"name": "Star Twinkle",
 				"thumbnail_visible": true
 			},
+			"80": {
+				"attributes": {
+					"size": {
+						"type": "integer",
+						"value": 16
+					}
+				},
+				"bounds": {
+					"height": 106,
+					"width": 195,
+					"x": 300,
+					"y": 1600
+				},
+				"class": {
+					"id": "77697265-E8CE-4C6F-9FFB-DB44C47700A3",
+					"version": 0
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"input0": {
+						"type": "spectrum",
+						"value": null
+					},
+					"input1": {
+						"type": "float",
+						"value": 0
+					},
+					"input2": {
+						"type": "float",
+						"value": 2600
+					}
+				},
+				"hidden": [],
+				"name": "Mel Filters",
+				"thumbnail_visible": true
+			},
+			"81": {
+				"attributes": {
+					"bitdepth": {
+						"type": "integer",
+						"value": 4
+					},
+					"input0-dimensions": {
+						"type": "integer",
+						"value": 16
+					},
+					"input0-flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"input0-type": {
+						"type": "type",
+						"value": "float"
+					},
+					"mode": {
+						"type": "integer",
+						"value": 0
+					},
+					"output0-flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"resolution-absolute": {
+						"type": "float2",
+						"value": [
+							1920,
+							1080
+						]
+					},
+					"resolution-mode": {
+						"type": "integer",
+						"value": 2
+					},
+					"resolution-relative": {
+						"type": "float2",
+						"value": [
+							1,
+							1
+						]
+					},
+					"sampling": {
+						"type": "integer",
+						"value": 0
+					},
+					"sampling-flow": {
+						"type": "flow",
+						"value": "attribute"
+					}
+				},
+				"bounds": {
+					"height": 30,
+					"width": 195,
+					"x": 500,
+					"y": 1600
+				},
+				"class": {
+					"id": "77697265-14E8-4C51-958C-950B50C10C70",
+					"version": 2
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"input0": {
+						"type": "float",
+						"value": [
+							0,
+							0,
+							0,
+							0,
+							0,
+							0,
+							0,
+							0,
+							0,
+							0,
+							0,
+							0,
+							0,
+							0,
+							0,
+							0
+						]
+					}
+				},
+				"hidden": [
+					"bitdepth",
+					"input0-dimensions",
+					"input0-flow",
+					"input0-type",
+					"mode",
+					"output0-flow",
+					"resolution-absolute",
+					"resolution-mode",
+					"resolution-relative",
+					"sampling",
+					"sampling-flow"
+				],
+				"name": "Texture from Data",
+				"thumbnail_visible": true
+			},
+			"82": {
+				"attributes": {
+					"input0-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"input0-type": {
+						"type": "type",
+						"value": "texture2d"
+					},
+					"pos-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"radius-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"space": {
+						"type": "integer",
+						"value": 1
+					}
+				},
+				"bounds": {
+					"height": 82,
+					"width": 195,
+					"x": 100,
+					"y": 1800
+				},
+				"class": {
+					"id": "77697265-05EF-4F13-AF29-F7478FC4DCB0",
+					"version": 0
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"input0": {
+						"type": "texture2d",
+						"value": null
+					},
+					"pos": {
+						"type": "float2",
+						"value": [
+							28.5,
+							0.5
+						]
+					},
+					"radius": {
+						"type": "integer",
+						"value": 1
+					}
+				},
+				"hidden": [
+					"input0-dimensions",
+					"input0-type",
+					"pos-dimensions",
+					"radius-dimensions",
+					"space"
+				],
+				"name": "Sample Texture",
+				"thumbnail_visible": true
+			},
+			"85": {
+				"attributes": {
+					"flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"input-type": {
+						"type": "type",
+						"value": "color"
+					},
+					"instances": {
+						"type": "integer",
+						"value": 1
+					}
+				},
+				"bounds": {
+					"height": 202,
+					"width": 195,
+					"x": 300,
+					"y": 1800
+				},
+				"class": {
+					"id": "77697265-DB42-47ED-90DB-ACC22DA3EC32",
+					"version": 3
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"input": {
+						"type": "color",
+						"value": [
+							0,
+							0,
+							0,
+							1
+						]
+					}
+				},
+				"hidden": [
+					"flow",
+					"input-type",
+					"instances"
+				],
+				"name": "Unpack",
+				"thumbnail_visible": true
+			},
+			"86": {
+				"attributes": {
+					"flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"input0-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"input1-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"size": {
+						"type": "integer",
+						"value": 2
+					},
+					"type0": {
+						"type": "type",
+						"value": "float"
+					},
+					"type1": {
+						"type": "type",
+						"value": "float"
+					}
+				},
+				"bounds": {
+					"height": 82,
+					"width": 195,
+					"x": 500,
+					"y": 1750
+				},
+				"class": {
+					"id": "77697265-A0D8-429A-A558-69BC58D0D425",
+					"version": 1
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"input0": {
+						"type": "float",
+						"value": 1
+					},
+					"input1": {
+						"type": "float",
+						"value": 16
+					}
+				},
+				"hidden": [
+					"flow",
+					"input0-dimensions",
+					"input1-dimensions",
+					"size",
+					"type0",
+					"type1"
+				],
+				"name": "Multiply",
+				"thumbnail_visible": true
+			},
+			"87": {
+				"attributes": {
+					"flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"input0-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"input1-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"size": {
+						"type": "integer",
+						"value": 2
+					},
+					"type0": {
+						"type": "type",
+						"value": "float"
+					},
+					"type1": {
+						"type": "type",
+						"value": "float"
+					}
+				},
+				"bounds": {
+					"height": 82,
+					"width": 195,
+					"x": 500,
+					"y": 1850
+				},
+				"class": {
+					"id": "77697265-A0D8-429A-A558-69BC58D0D425",
+					"version": 1
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"input0": {
+						"type": "float",
+						"value": 1
+					},
+					"input1": {
+						"type": "float",
+						"value": 16
+					}
+				},
+				"hidden": [
+					"flow",
+					"input0-dimensions",
+					"input1-dimensions",
+					"size",
+					"type0",
+					"type1"
+				],
+				"name": "Multiply",
+				"thumbnail_visible": true
+			},
+			"88": {
+				"attributes": {
+					"flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"input0-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"input0-type": {
+						"type": "type",
+						"value": "float"
+					},
+					"input1-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"input1-type": {
+						"type": "type",
+						"value": "float"
+					}
+				},
+				"bounds": {
+					"height": 82,
+					"width": 195,
+					"x": 700,
+					"y": 1750
+				},
+				"class": {
+					"id": "77697265-3595-4107-A14B-9348570DB50B",
+					"version": 1
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"input0": {
+						"type": "float",
+						"value": 2
+					},
+					"input1": {
+						"type": "float",
+						"value": 1
+					}
+				},
+				"hidden": [
+					"flow",
+					"input0-dimensions",
+					"input0-type",
+					"input1-dimensions",
+					"input1-type"
+				],
+				"name": "Power",
+				"thumbnail_visible": true
+			},
+			"89": {
+				"attributes": {
+					"flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"input0-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"input0-type": {
+						"type": "type",
+						"value": "float"
+					},
+					"input1-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"input1-type": {
+						"type": "type",
+						"value": "float"
+					}
+				},
+				"bounds": {
+					"height": 82,
+					"width": 195,
+					"x": 700,
+					"y": 1850
+				},
+				"class": {
+					"id": "77697265-3595-4107-A14B-9348570DB50B",
+					"version": 1
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"input0": {
+						"type": "float",
+						"value": 2
+					},
+					"input1": {
+						"type": "float",
+						"value": 1
+					}
+				},
+				"hidden": [
+					"flow",
+					"input0-dimensions",
+					"input0-type",
+					"input1-dimensions",
+					"input1-type"
+				],
+				"name": "Power",
+				"thumbnail_visible": true
+			},
 			"9": {
 				"attributes": {
 					"flow": {
@@ -6615,7 +7212,7 @@
 				"zoom": 1
 			},
 			"selection": [
-				"78"
+				"89"
 			]
 		}
 	},

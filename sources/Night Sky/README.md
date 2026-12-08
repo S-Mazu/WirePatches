@@ -2,7 +2,7 @@
 
 Night Sky is a source: a realistic-looking fantasy night sky with stars, the Milky Way, nebulae, the moon and a comet, with or without alpha. An aurora dances to the music; bright stars, the comet's tail, heat lightning and shooting stars can be played with Arena's FFT, BPM Sync, a timeline or MIDI.
 
-Last updated: 2026-12-07
+Last updated: 2026-12-08
 
 ## Vision
 
@@ -22,7 +22,7 @@ The aurora listens to the music inside the patch and adapts to any kind of music
 |---|---|
 | `Night Sky.wire` | The patch |
 | `Resource/NightSky.fs` | Draws the whole sky in one pass: backdrop, horizon glow, Milky Way, nebulae, stars, bright stars, comet, moon, aurora, shooting stars, heat lightning |
-| `Resource/NightSkyAnalysis.fs` | Sound analysis for the aurora (16 bands over the frequency range that is actually playing, adaptive gain, gate and fade) and the event state of `Shooting Star` and `Lightning`; keeps its state from frame to frame |
+| `Resource/NightSkyAnalysis.fs` | Sound analysis for the aurora (16 Mel bands over the frequency range that is actually playing, each measured against its own recent level; gate and fade) and the event state of `Shooting Star` and `Lightning`; keeps its state from frame to frame |
 | `Resource/MoonColor.jpg` | Colour map of the moon, 4096×2048, from the [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) of NASA's Scientific Visualization Studio (LRO camera data) |
 | `Resource/MoonSlope.png` | Slopes of the lunar surface, 2048×1024, computed from the height map of the same kit (LRO laser altimeter); gives the relief at the shadow line |
 
@@ -44,7 +44,7 @@ Moon data: NASA's Scientific Visualization Studio, CGI Moon Kit. NASA imagery an
 
 | Kind | Controls | How |
 |---|---|---|
-| Spectrum inside the patch | Aurora | `Spectrum In` and the group `Sound Input`. Low tones lift the ribbons on the left, high tones on the right; the folds move faster while the music gets louder than it just was. The analysis measures every band against the recent level of the music, so quiet and loud recordings both work. |
+| Spectrum inside the patch | Aurora | `Spectrum In` and the group `Sound Input`. Low tones lift the ribbons on the left, high tones on the right; the folds move faster while the music gets louder than it just was. Every band is measured against its own recent level: a band that keeps sounding glows calmly, a band that gets louder than it just was lights up. So quiet and loud recordings both work, and no single band or style sets the scale. |
 | A value for Arena | `Bright Star Twinkle`, `Tail Size`, `Lightning Brightness` and any other slider | Ordinary sliders. Put Arena's FFT, BPM Sync or a timeline on them. |
 | An event per rise through 1 | `Shooting Star`, `Lightning` | Sliders from 0 to 2. Every time the value rises through 1, one event starts (one shooting star, one flash); it has to fall below 1 again before the next one. With In and Out of the phase source you decide how early or late the music triggers: BPM Sync with In 0 and Out 2 gives one event per cycle; Arena's FFT gives one per peak. |
 
@@ -141,7 +141,7 @@ All sliders are safe at their extremes: no NaN, no frozen picture. With every sl
 
 1. **Stars**: a grid of cells per brightness class, one star per cell. Star counts and brightness follow the real sky (about 3× more stars per magnitude, 2.512× less light per magnitude). Stars smaller than a pixel get dimmer instead of disappearing.
 2. **Moon**: the NASA colour map on a sphere, lit with the lunar-Lambert model (the full moon has no dark rim, as in reality). The slope map adds relief at the shadow line. The map is supersampled when the moon is small, so it does not sparkle.
-3. **Aurora**: ribbons with a sharp lower edge, folded by a slow warp field; vertical rays stand on the edge. The 16 sound bands are spread over the width and smoothed, so a loud band lifts a stretch of ribbon.
+3. **Aurora**: ribbons with a sharp lower edge, folded by a slow warp field; vertical rays stand on the edge. The 16 sound bands are spread over the width and smoothed, so an active band lifts a stretch of ribbon. The bands are Mel filters (spaced as the ear hears pitch) over the range that is playing. Each band is divided by its own peak of the last seconds (adaptive whitening, as in onset detection: Stowell & Plumbley 2007, Böck et al. 2012); the level shown is half its own 2.5 s average (the calm glow) and half the amount above that average (the accent), as MilkDrop and Lye Swing do.
 4. **Events**: the analysis pass keeps a small state from frame to frame. It turns every rise of `Shooting Star` or `Lightning` through 1 into an event with its start time; the sky shader draws it from there in real time.
 
 ## Any surface
@@ -170,6 +170,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2026-12-08: New aurora sound analysis. Mel bands instead of linear bins (clean low end), and every band measured against its own recent level instead of one level for all bands: a calm glow plus an accent when the band gets louder. Before, the loudest (usually lowest) band set the scale, so quiet songs were driven by the bass. Tested in Arena with tones, silence and six songs of different kinds, `Boost`/`Gate`/`Fade` at both extremes, restart and `Spectrum In` switching.
 - 2026-12-07: `Spectrum In` moved to the top, after `Scale` and `Clock` and outside the group `Sound Input` (glossary control order).
 - 2026-12-06: Reworked. New aurora with folding ribbons and an adaptive sound analysis that fits any music; star sizes as factors; bright stars, comet, heat lightning from a distant storm, shooting stars; all control names follow the glossary (`Brightness` for light). `Lightning` and `Shooting Star` trigger at 1, `Lightning Brightness` only sets the brightness. Removed: spaceships, constellations, the cloud bank and `Horizon` (Arena's Transform does that). Tested in Arena at all six sizes, sliders at both extremes, with Arena's FFT and BPM Sync and seven songs of different kinds.
 - 2026-12-03: First version.
