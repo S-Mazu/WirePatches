@@ -7,6 +7,7 @@
 1. **The user's vision comes first.** Build what the user envisions, even when a cheaper or easier way exists. Never fall back to a simpler solution silently or present it as good enough. If something is technically impossible, say so and back it with sources or a test.
 2. **Research before guessing.** Before choosing a value, a method or a fix, look for known solutions: documentation, datasheets, specifications, examples. In the past, Claude proposed poor solutions where a much better one was a single search away; this must not happen again. Measure and try only when research has failed, and say so.
 3. **Plan in plan mode.** All coding and building (patches, shaders, tools, rebuilds, fixes) is planned in plan mode and approved by the user before any file is changed.
+4. **Sound reactions fit any music.** Never build a reaction around one genre, and never use techno as reference or test material. Measure each reaction against the music's own recent level, not against fixed thresholds. Test with several kinds of recordings before reporting a reaction as working.
 
 ## Language
 
