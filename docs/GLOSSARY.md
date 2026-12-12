@@ -32,6 +32,8 @@ Items 1 to 4 are not in any group.
 | `Performance Cap` | Upper limit of simultaneous items, for performance only | Default high. The README states that on very large surfaces it can limit the density. |
 | `Seed` | Random start value | |
 | `Light Source` | Position of the light, as an angle | Not a `Direction`. |
+| `History` | How many seconds of sound a patch shows at once | |
+| `Smoothing` | Time constant of a low-pass on a sound level | In `Sound Input`, after `Fade`. 0 = off. |
 
 ## Naming patterns
 
@@ -55,6 +57,7 @@ Items 1 to 4 are not in any group.
 | `<Element> Color` | Color | |
 | `<Element> Life` | Lifetime of emitted elements | |
 | `<Element> Twinkle` | Flicker of each element on its own | 0 = steady. Strength, not speed. |
+| `<Element> Jitter` | Fine, steady trembling of an element's shape | 0 = smooth. Strength, not speed. |
 | `<Force> Strength` | Strength of a force or reaction (`Wind Strength`, `Fall Strength`) | 0 = no effect. Negative only where the reverse makes sense. |
 | `<Element> On` | Switches an element on or off | |
 | `<Event>` | Starts an event (`Shooting Star`, `Lightning`) | Label is the event's name alone. 0 to 2, default 0: every rise through 1 starts one event; the value must fall below 1 before the next one. Nothing else in the patch starts it. Made for Arena's FFT, BPM Sync, a timeline or MIDI. |
