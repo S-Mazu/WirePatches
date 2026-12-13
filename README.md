@@ -28,6 +28,7 @@ Patches that process the clip below. In Arena they go onto a clip, layer, group 
 | [Autumn Wind](effects/Autumn%20Wind/) | 16 kinds of items (leaves, hats, newspapers, …) drift through a real space over the clip, across the picture, towards or away from the viewer, with gusts, tumble and eddies. |
 | [Deco Fan](effects/Deco%20Fan/) | One Art Deco fan of rays and rings; add it several times for several fans. |
 | [Deco Marquee](effects/Deco%20Marquee/) | Art Deco theatre frame with chasing marquee lamps. |
+| [Droste Spiral](effects/Droste%20Spiral/) | The clip winds into itself as an endless spiral, rectangular or round, with or without a black bar along the seam; it turns and zooms without end. |
 | [Fire Edges](effects/Fire%20Edges/) | Flames and smoke grow from the edges of the frame, from a glow to an inferno. |
 | [Fire Mask](effects/Fire%20Mask/) | The brightness of the clip decides what burns: logos, text, silhouettes. |
 | [Fire Point](effects/Fire%20Point/) | Flames and smoke rise from one burning shape: point, square or heart. |
