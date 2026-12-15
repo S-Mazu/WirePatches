@@ -29,6 +29,7 @@
 ├── .gitignore
 ├── sources/<Patch Name>/     source patches, one folder per patch, self-contained
 │   ├── <Patch Name>.wire
+│   ├── <Patch Name>.cwired   compiled version, for users without an up-to-date Wire
 │   ├── README.md
 │   └── Resource/             all other required files (*.fs, *.py, images, …), as Wire's Consolidate lays them out
 ├── effects/<Patch Name>/     effect patches, same layout as sources
@@ -79,6 +80,8 @@ All bugs, tasks and ideas live in GitHub Issues in `S-Mazu/WirePatches`.
 - Change `docs/PATCH_RULES.md` and `docs/GLOSSARY.md` only when the user explicitly instructs it, like this file.
 - One branch per task (issue or instruction), named `claude/<topic>`. In a cloud session, use the branch the session assigns.
 - One commit per patch, referencing its issue with `Refs #<n>`.
+- Before opening a PR, compile every source and effect changed on the branch (`.wire`, `.fs` or any other resource) and put the result next to its `.wire`, in the patch's commit:
+  `"C:\Program Files\Resolume Wire\Wire.exe" compile "<Patch Name>.wire" -o "<Patch Name>.cwired"`
 - One PR per branch, closing its issues with `Fixes #<n>`.
 - Claude merges only when the user explicitly says so.
 
