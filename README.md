@@ -25,6 +25,7 @@ Patches that process the clip below. In Arena they go onto a clip, layer, group 
 
 | Patch | Description |
 |---|---|
+| [Aqua Light](effects/Aqua%20Light/) | The light of an H2O water-effect projector: one spot of rippling water light with core and falloff, rippled or crumpled glass, sharp or soft, flowing and turning. |
 | [Autumn Wind](effects/Autumn%20Wind/) | 16 kinds of items (leaves, hats, newspapers, …) drift through a real space over the clip, across the picture, towards or away from the viewer, with gusts, tumble and eddies. |
 | [Deco Fan](effects/Deco%20Fan/) | One Art Deco fan of rays and rings; add it several times for several fans. |
 | [Deco Marquee](effects/Deco%20Marquee/) | Art Deco theatre frame with chasing marquee lamps. |
