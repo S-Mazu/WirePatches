@@ -34,6 +34,7 @@ Items 1 to 4 are not in any group.
 | `Light Source` | Position of the light, as an angle | Not a `Direction`. |
 | `History` | How many seconds of sound a patch shows at once | |
 | `Smoothing` | Time constant of a low-pass on a sound level | In `Sound Input`, after `Fade`. 0 = off. |
+| `Sharpness` | Sharpness of a projected image (light through glass, a lens) | 1 = sharp, lower values blur. |
 
 ## Naming patterns
 
@@ -59,6 +60,7 @@ Items 1 to 4 are not in any group.
 | `<Element> Twinkle` | Flicker of each element on its own | 0 = steady. Strength, not speed. |
 | `<Element> Jitter` | Fine, steady trembling of an element's shape | 0 = smooth. Strength, not speed. |
 | `<Force> Strength` | Strength of a force or reaction (`Wind Strength`, `Fall Strength`) | 0 = no effect. Negative only where the reverse makes sense. |
+| `<Thing> Speed` | Speed of a motion that runs in real time (`Ripple Speed`, `Wave Speed`) | 0 = stands still, 1 = the reference speed the README names. For patches without `Clock`. |
 | `<Element> On` | Switches an element on or off | |
 | `<Event>` | Starts an event (`Shooting Star`, `Lightning`) | Label is the event's name alone. 0 to 2, default 0: every rise through 1 starts one event; the value must fall below 1 before the next one. Nothing else in the patch starts it. Made for Arena's FFT, BPM Sync, a timeline or MIDI. |
 | `Show <X>` | Helper view or overlay (`Show Field`, `Show Meter`) | |
