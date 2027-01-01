@@ -2,7 +2,7 @@
 
 An effect that makes flames and smoke rise from one burning shape, on top of the clip below.
 
-Last updated: 2026-11-13
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -85,6 +85,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-11-13: Glossary (#98, #89): `Shape Z` removed (`Shape X`, `Shape Y` and `Shape Size` cover it); `Smoke Amount` → `Smoke Density`, `Smoke Life (s)` → `Smoke Life`; no degree unit in `Wind Direction` and `Shape Rotation`, which now ranges from -180 to 180.
 - 2026-11-13: New section `Timing` (#108). `licenseName` set to Unlicense (#91).
 - 2026-11-08: Wind now carries all of the smoke: none stays behind or moves against it. Flames stay smooth at a `Scale` above 1. The controls `Burn X`, `Burn Y`, `Burn Z`, `Burn Size` and `Burn Rotation (°)` are now named `Shape …`.

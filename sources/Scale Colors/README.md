@@ -2,7 +2,7 @@
 
 A source patch with alpha: an overlay that shows which of the 12 tones of the octave are sounding right now, as keys, pie, ring, grid or circles. It does not detect a key.
 
-Last updated: 2026-12-08
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -90,6 +90,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-12-08: `Gate` measured against the music's own recent loudness (peak memory with a 10 s time constant) instead of the absolute input level, so a quiet recording no longer stays dark; `Boost` is a gain on top of this automatic level. `Spectrum In` works with Composition too (tested; the old warning had no documented reason). Saved in Wire 7.29. Tested in Arena against the previous version with sine tones, silence, six songs of different kinds, the same song 26 dB quieter, Composition and External, all `Sound Input` sliders at both extremes and clip restart.
 - 2026-12-07: `Spectrum In` moved to the top, after `Scale` and outside the group `Sound Input` (glossary control order).
 - 2026-11-13: Angle convention (#89): no degree unit in `Hue Start` and `Hue Range`.

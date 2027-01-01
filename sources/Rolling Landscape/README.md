@@ -2,7 +2,7 @@
 
 A source patch with alpha: an Art Deco night skyline of the 1930s scrolls past as up to six parallax silhouette layers, with lit windows, stars, a moon, searchlights and airships.
 
-Last updated: 2026-11-13
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -106,6 +106,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-11-13: Glossary (#89): `Airship Dir` → `Airship Direction`.
 - 2026-11-13: Glossary names: `Density` → `Building Density` (#106).
 - 2026-11-13: `Scale` is now the first parameter, before `Clock` (#92). Section `Clock` renamed to `Timing` (#108). `licenseName` set to Unlicense (#91).

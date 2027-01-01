@@ -2,7 +2,7 @@
 
 A source patch with alpha: a flat, contour-drawn instrument in the style of Len Lye blows seven kinds of flowers (rose, daisy, tulip, blossom, poppy, lily, violet) into the room. The flowers grow, then fly on by themselves and fade.
 
-Last updated: 2026-11-13
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -107,6 +107,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-11-13: Glossary (#96, #89): `<Flower> Amount` → `<Flower> Count` (all flowers come from one instrument, so the number does not grow with the surface); `Max Items` → `Performance Cap` (limit only); `Color Variation` → `Hue Variation`; `Rotation` → `Instrument Rotation` (-180 to 180); no degree unit in `Spread`, `Hue Shift` and `Fall Direction`.
 - 2026-11-13: `Scale` is now the first parameter, before `Clock` (#92). Section `Clock` renamed to `Timing` (#108). `licenseName` set to Unlicense (#91).
 - 2026-11-06: Revision to the current rules (#44, #28). New `Instrument` selector with Trumpet, Snare Drum, Bass Drum, Double Bass and Piano; each has its own starting point and direction. The group `Saxophone` becomes `Instrument`, with its controls renamed. `Scale` is new; a camera and `Patch Info` follow the surface model, and flowers are no longer distorted outside 16:9. `Color Var (°)`, `Fall` and `Fall Angle (°)` become `Color Variation`, `Fall Strength` and `Fall Direction (°)`, matching Autumn Wind. Wider ranges for `Instrument X`, `Instrument Y`, `Reach` and `Flower Size`.

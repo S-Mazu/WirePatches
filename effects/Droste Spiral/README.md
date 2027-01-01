@@ -2,7 +2,7 @@
 
 Droste Spiral is an effect over the clip below: the clip winds into itself. Its edge never closes but runs on as a spiral into the next, smaller copy of the same clip, endlessly inwards and outwards.
 
-Last updated: 2026-12-13
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -101,6 +101,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-12-13: First version (#79).
 
 ---

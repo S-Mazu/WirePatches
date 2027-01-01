@@ -2,7 +2,7 @@
 
 A source patch with alpha: a tile collage of 67 flat geometric motifs in three colors. Each tile has its own motif, zoom, placement, rotation, mirror and color order.
 
-Last updated: 2026-11-13
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -84,6 +84,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-11-13: Glossary names: `Rows` → `Row Count` (#105).
 - 2026-11-13: `Scale` is now the first parameter, before `Clock` (#92). Section `Clock` renamed to `Timing` (#108). `licenseName` set to Unlicense (#91).
 - 2026-11-06: Revision to the current rules (#45). `Clock` replaces `Pattern Shift`, with a seamless loop. `Scale` and `Tile Aspect` are new, `Columns` and `Opacity` are gone, and `Rows` now reaches 200 and counts tiles per output height. `Fill`, `Big Tiles` and `Animate` run from 0 to 1. Motion rework (#29): `Animate` crossfades instead of jumping, moving tiles are sampled four times to soften hard cell edges, very fine patterns no longer shimmer, the accent of motifs 1, 15, 32, 39 and 49 no longer steps or splits a band. Shader moves to `Resource/` with a relative path (#5). Metadata filled in.

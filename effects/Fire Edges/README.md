@@ -2,7 +2,7 @@
 
 An effect that makes flames and smoke grow from the edges of the frame, on top of the clip below.
 
-Last updated: 2026-11-13
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -86,6 +86,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-11-13: Angle convention (#89): no degree unit in `Wind Direction`.
 - 2026-11-13: Glossary names: `Smoke Amount` → `Smoke Density`, `Smoke Life (s)` → `Smoke Life` (#99).
 - 2026-11-13: New section `Timing` (#108). `licenseName` set to Unlicense (#91).

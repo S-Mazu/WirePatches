@@ -9180,7 +9180,7 @@
 			"description": "Motion Bridge - Autumn Wind - an effect on the Motion Bridge field: the 16 kinds of items of Autumn Wind drift through a real space in front of the viewer over a transparent background; motion in the field stirs them up, stillness holds them. Needs the Motion Bridge (Spout texture 'Motion Bridge' as the clip below); without it the items just drift. Scale sizes everything relative to the output height. Show Field shows where the field lies and what is evaluated. Field: Field Plane (Floor = on the floor in perspective up to Horizon Y, Screen = flat on the frame), Field X, Field Y, Field Width, Field Height, Field Size, Field Rotation, Shadow Hold; every item reads the field where it is seen in the picture. Physics as in Autumn Wind (Wind Strength and Direction, Wind Direction Z, Fall, Gust Sway, Tumble, Speed Variation, Eddies, Eddy Size) plus Stir Strength (motion kicks items up and tears them off) and Stick Strength (stillness slows them down until they stop). Items, themes and Hue Variation as in Autumn Wind. View: Horizon Y (height of the floor's horizon for Field Plane Floor).",
 			"displayName": "Motion Bridge - Autumn Wind",
 			"identifier": "b2c7e1f4-6a3d-4e8b-9c51-2f0a7d4e6b13",
-			"licenseName": "Unlicense",
+			"licenseName": "GPL-3.0-or-later",
 			"mail": "S.Mazur@cati-co.de",
 			"note": {
 				"text": "",

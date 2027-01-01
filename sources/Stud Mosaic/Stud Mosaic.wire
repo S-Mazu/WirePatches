@@ -467,7 +467,7 @@
 			"description": "Stud Mosaic - a brick mosaic of 1x1 pieces on a baseplate, laid in square blocks of Cell Count x Cell Count studs. Random Blocks are filled at random; every other block is built by one entry of a library with at least one mirror axis: a rule that groups the studs by the block's symmetry and fills each group alike, or one of 15 motif families (gradients, squares, circles or diamonds inwards, disc, ring, quarter and half circles, diagonal split, plus cross, frame, stripes, checker, dots). Most blocks share a ground colour; gradients follow the order Color 1, 2, 3. Pieces are laid slightly irregular, as by hand. Pieces: switch each kind of piece off; it is replaced by the next kind that is on. Swap (0 to 2): every rise through 1 re-lays Swap Blocks of the blocks piece by piece within Swap Time Clock units; Clock standing still = nothing is re-laid. Clock: Timeline, Duration 1000 s. Follows the surface model: height is the reference, the grid is anchored at the bottom left edge.",
 			"displayName": "Stud Mosaic",
 			"identifier": "2813c115-7a01-4303-bec5-46781b5a12b9",
-			"licenseName": "Unlicense",
+			"licenseName": "GPL-3.0-or-later",
 			"mail": "S.Mazur@cati-co.de",
 			"note": {
 				"text": "",

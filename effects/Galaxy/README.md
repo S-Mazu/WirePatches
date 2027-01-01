@@ -2,7 +2,7 @@
 
 Galaxy is an effect over the clip below: a glowing, twinkling galaxy of light points, nebulae and dust lanes that turns, morphs from one form into another and lets supernovae flash on a trigger.
 
-Last updated: 2026-11-27
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -122,6 +122,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-11-27: `Star Twinkle` a little stronger: about 1 change per clock unit, a wider swing (up to about twice as bright), a third of individual variation, the core at less than half the strength. Tested in Arena (1920×1080) with the timeline on `Clock` at `Star Twinkle` 0.7. Patch loads in Wire.
 - 2026-11-27: `Star Twinkle` calmer: about 0.8 instead of 2.5 changes per clock unit, a smooth curve that fades in and out instead of a sharpened one, and the core twinkles with a third of the strength; before, the twinkling looked erratic, above all in the core. Tested in Arena (1920×1080) with the timeline on `Clock`: `Star Twinkle` 1, core and arms. Patch loads in Wire.
 - 2026-11-27: `Star Twinkle` rebuilt: three random groups of stars with their own restless rhythm (noise instead of a slow sine) and some individual flicker; stars now also brighten, up to almost twice as bright. Before, each star dimmed on its own slow sine, which evened out and barely showed. Tested in Arena (1920×1080) with the timeline on `Clock`: `Star Twinkle` 0, 0.5 and 1, core and arms. Patch loads in Wire.

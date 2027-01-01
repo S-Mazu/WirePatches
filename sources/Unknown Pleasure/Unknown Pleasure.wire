@@ -566,7 +566,7 @@
 			"description": "Unknown Pleasure is a source: densely stacked lines that rise into mountains with the music, band by band. The sound analysis runs inside the patch. With or without alpha.",
 			"displayName": "Unknown Pleasure",
 			"identifier": "b2c4cb2a-a24b-4359-a6ee-bd3acdb58e1f",
-			"licenseName": "Unlicense",
+			"licenseName": "GPL-3.0-or-later",
 			"mail": "S.Mazur@cati-co.de",
 			"note": {
 				"text": "",

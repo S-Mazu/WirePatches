@@ -2,7 +2,7 @@
 
 Stud Mosaic is a source: a brick mosaic of 1×1 pieces on a baseplate, laid in square blocks, with or without alpha. A trigger re-lays some of the blocks piece by piece.
 
-Last updated: 2026-12-07
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -109,6 +109,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-12-07: First version (#78). Library of a symmetry rule and 15 motif families, shared ground colours, mixed round and square pieces, pieces laid by hand, switches for each kind of piece, `Swap` event that re-lays blocks piece by piece over `Clock`. Tested in Arena at all six sizes, `Cell Count` 5, 6 and 10, `Color Count` 1, 2, 4 and 12, `Backdrop On` off, `Scale` 0.1, `Random Blocks` 1, BPM Sync and FFT on `Swap`; about 600 generated blocks of this version checked by eye for forbidden symbols.
 
 ---

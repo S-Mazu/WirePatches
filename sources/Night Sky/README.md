@@ -2,7 +2,7 @@
 
 Night Sky is a source: a realistic-looking fantasy night sky with stars, the Milky Way, nebulae, the moon and a comet, with or without alpha. An aurora dances to the music; bright stars, the comet's tail, heat lightning and shooting stars can be played with Arena's FFT, BPM Sync, a timeline or MIDI.
 
-Last updated: 2026-12-08
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -170,6 +170,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-12-08: New aurora sound analysis. Mel bands instead of linear bins (clean low end), and every band measured against its own recent level instead of one level for all bands: a calm glow plus an accent when the band gets louder. Before, the loudest (usually lowest) band set the scale, so quiet songs were driven by the bass. Tested in Arena with tones, silence and six songs of different kinds, `Boost`/`Gate`/`Fade` at both extremes, restart and `Spectrum In` switching.
 - 2026-12-07: `Spectrum In` moved to the top, after `Scale` and `Clock` and outside the group `Sound Input` (glossary control order).
 - 2026-12-06: Reworked. New aurora with folding ribbons and an adaptive sound analysis that fits any music; star sizes as factors; bright stars, comet, heat lightning from a distant storm, shooting stars; all control names follow the glossary (`Brightness` for light). `Lightning` and `Shooting Star` trigger at 1, `Lightning Brightness` only sets the brightness. Removed: spaceships, constellations, the cloud bank and `Horizon` (Arena's Transform does that). Tested in Arena at all six sizes, sliders at both extremes, with Arena's FFT and BPM Sync and seven songs of different kinds.
