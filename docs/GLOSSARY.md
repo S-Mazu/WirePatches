@@ -17,7 +17,7 @@ Items 1 to 4 are not in any group.
 - `<Element>` is the thing the control acts on (`Fan`, `Leaf`, `Ring`). If the label exceeds 20 characters, drop the prefix; the group names the element.
 - Plural for several elements (`Strings Opacity`), singular for one (`Moon Opacity`).
 - Lengths (size, width, height, spacing, offset) are in scene units ([PATCH_RULES](PATCH_RULES.md), "Surface model"). Never pixels.
-- Time is in seconds, angles are in degrees as in "Angles"; labels carry no unit for them. Other units are named in the label: `(Hz)`.
+- Time is in seconds, angles are in degrees as in "Angles"; labels carry no unit for them. Other units are named in the label: `(Hz)`, `(fps)`.
 
 ## Terms
 
@@ -35,6 +35,13 @@ Items 1 to 4 are not in any group.
 | `History` | How many seconds of sound a patch shows at once | |
 | `Smoothing` | Time constant of a low-pass on a sound level | In `Sound Input`, after `Fade`. 0 = off. |
 | `Sharpness` | Sharpness of a projected image (light through glass, a lens) | 1 = sharp, lower values blur. |
+| `Drawing Rate (fps)` | How many new drawings per second a patch makes from a running clip | The highest value redraws every frame. Without effect while `Beat Sync` is on. |
+| `Beat Sync` | Switch: the pace follows Arena's tempo instead of a rate | If the tempo stands still, so does the picture. |
+| `Drawings per Beat` | New drawings per beat while `Beat Sync` is on | Steps 1/4, 1/2, 1, 2, 4, 8. |
+| `Cutout On` | Switch: people are cut out of the clip and drawn apart from the rest | Off = the whole picture is treated alike. |
+| `Scenery Opacity` | Opacity of what is drawn around the people who are cut out | 0 = only the people. Without effect while `Cutout On` is off. |
+| `Paper On` | Switch: paper behind a drawing | Off = transparent. |
+| `Frame On` | Switch: draws the edge of black bars in the clip as a frame | |
 
 ## Naming patterns
 
@@ -59,6 +66,7 @@ Items 1 to 4 are not in any group.
 | `<Element> Life` | Lifetime of emitted elements | |
 | `<Element> Twinkle` | Flicker of each element on its own | 0 = steady. Strength, not speed. |
 | `<Element> Jitter` | Fine, steady trembling of an element's shape | 0 = smooth. Strength, not speed. |
+| `<Element> Threshold` | How strong something in the clip must be before the element is drawn (`Line Threshold`, `Hatching Threshold`) | Higher = less of the element. |
 | `<Force> Strength` | Strength of a force or reaction (`Wind Strength`, `Fall Strength`) | 0 = no effect. Negative only where the reverse makes sense. |
 | `<Thing> Speed` | Speed of a motion that runs in real time (`Ripple Speed`, `Wave Speed`) | 0 = stands still, 1 = the reference speed the README names. For patches without `Clock`. |
 | `<Element> On` | Switches an element on or off | |
