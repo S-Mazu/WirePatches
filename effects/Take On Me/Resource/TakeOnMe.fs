@@ -17,7 +17,9 @@
     { "NAME": "cutoutOn", "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.0, "MAX": 1.0 },
     { "NAME": "sceneryOpacity", "TYPE": "float", "DEFAULT": 0.25, "MIN": 0.0, "MAX": 1.0 },
     { "NAME": "lineThreshold", "TYPE": "float", "DEFAULT": 0.5, "MIN": 0.0, "MAX": 1.0 },
+    { "NAME": "shadowLift", "TYPE": "float", "DEFAULT": 0.0, "MIN": 0.0, "MAX": 1.0 },
     { "NAME": "lineWidth", "TYPE": "float", "DEFAULT": 0.01, "MIN": 0.003, "MAX": 0.06 },
+    { "NAME": "lineColor", "TYPE": "color", "DEFAULT": [0.125, 0.125, 0.125, 1.0] },
     { "NAME": "hatchingThreshold", "TYPE": "float", "DEFAULT": 0.5, "MIN": 0.0, "MAX": 1.0 },
     { "NAME": "paperOn", "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.0, "MAX": 1.0 },
     { "NAME": "frameOn", "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.0, "MAX": 1.0 }
@@ -94,7 +96,9 @@ vec4 n_sm2(vec2 p, vec2 s) { return IMG_NORM_PIXEL(sm2, (clamp(floor(p), vec2(0.
 vec4 n_sm3(vec2 p, vec2 s) { return IMG_NORM_PIXEL(sm3, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
 vec4 b_sm3(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_sm3(i, s), n_sm3(i + vec2(1.0, 0.0), s), f.x), mix(n_sm3(i + vec2(0.0, 1.0), s), n_sm3(i + 1.0, s), f.x), f.y); }
 vec4 n_tens(vec2 p, vec2 s) { return IMG_NORM_PIXEL(tens, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 b_tens(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_tens(i, s), n_tens(i + vec2(1.0, 0.0), s), f.x), mix(n_tens(i + vec2(0.0, 1.0), s), n_tens(i + 1.0, s), f.x), f.y); }
 vec4 n_tensH(vec2 p, vec2 s) { return IMG_NORM_PIXEL(tensH, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 b_tensH(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_tensH(i, s), n_tensH(i + vec2(1.0, 0.0), s), f.x), mix(n_tensH(i + vec2(0.0, 1.0), s), n_tensH(i + 1.0, s), f.x), f.y); }
 vec4 n_flow(vec2 p, vec2 s) { return IMG_NORM_PIXEL(flow, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
 vec4 n_dogA(vec2 p, vec2 s) { return IMG_NORM_PIXEL(dogA, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
 vec4 b_dogA(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_dogA(i, s), n_dogA(i + vec2(1.0, 0.0), s), f.x), mix(n_dogA(i + vec2(0.0, 1.0), s), n_dogA(i + 1.0, s), f.x), f.y); }
@@ -122,6 +126,11 @@ vec4 b_shadeMap(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 
 float ld() { return 1.0 - safe(lineThreshold, 0.0, 1.0, 0.5); }   // 0 = few lines, 1 = many
 float thin() { return exp2((ld() - 0.5) * 3.0); }          // low Line Threshold: weaker edges count
 float keepFrom() { return 0.40 - (ld() - 0.5) * 0.7; }   // and shorter lines stay
+// Dark places brighter, black and white stay: logarithmic curve, its slope at black is limited (a power curve would only raise noise there)
+float lifted(float l) {
+    float a = exp2(5.5 * safe(shadowLift, 0.0, 1.0, 0.0)) - 1.0;
+    return a < 1e-3 ? l : 100.0 * log(1.0 + a * l * 0.01) / log(1.0 + a);
+}
 // The persistent buffers feed themselves: one invalid value would stay for ever, so every read is checked.
 // Written as "inside the range", which is false for NaN and infinity alike.
 bool valid(float x, float lo, float hi) { return x >= lo && x <= hi; }
@@ -131,12 +140,12 @@ float bar(int i) { return IMG_NORM_PIXEL(bars, vec2((float(i) + 0.5) / 4.0, 0.5)
 // keeps a position inside the picture between black bars, so that they leave no edge
 vec2 inside(vec2 p, vec2 s) {
     if (frameOn > 0.5) return p;
-    vec2 m = vec2(4.0);
+    vec2 m = vec2(max(12.0 * k(s), 4.0));       // the edge of a film is frayed
     vec2 lo = vec2(bar(0), bar(2)) * s, hi = s - vec2(bar(1), bar(3)) * s;
-    return clamp(p, lo + m * step(1.0, lo), hi - m * step(hi, s - 1.0));
+    return clamp(p, lo + m, hi - m);
 }
 float lumAt(vec2 p, vec2 s, int it) {
-    if (it == 0) return n_held(inside(p, s), s).r;
+    if (it == 0) return lifted(n_held(inside(p, s), s).r);
     if (it == 1) return n_sm1(p, s).r;
     return n_sm2(p, s).r;
 }
@@ -173,6 +182,15 @@ float src(vec2 p, vec2 s, int which) {
     if (which == 1) return b_dogB(p, s).r;
     return sst(0.9, 2.0, b_lineB(p, s).r * thin());
 }
+vec2 flowAt(vec2 p, vec2 s, vec2 ref) {
+    vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i, sum = vec2(0.0);
+    for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) {
+        vec2 o = vec2(float(x), float(y)), t = n_flow(i + o, s).rg, w = mix(1.0 - f, f, o);
+        sum += (dot(t, ref) < 0.0 ? -t : t) * w.x * w.y;
+    }
+    float m = length(sum);
+    return m > 1e-3 ? sum / m : ref;
+}
 // Gaussian average along the edge
 float along(vec2 p, vec2 s, int which, float sigma, float stepPx, int n) {
     float a = src(p, s, which), w = 1.0, q = k(s) * stepPx;
@@ -181,8 +199,7 @@ float along(vec2 p, vec2 s, int which, float sigma, float stepPx, int n) {
         vec2 v = d == 0 ? t0 : -t0, x = p;
         for (int i = 1; i <= n; i++) {
             x += v * q;
-            vec2 t = n_flow(x, s).rg;
-            v = dot(t, v) < 0.0 ? -t : t;
+            v = flowAt(x, s, v);
             float g = gs(float(i) * stepPx, sigma);
             a += g * src(x, s, which); w += g;
         }
@@ -191,14 +208,14 @@ float along(vec2 p, vec2 s, int which, float sigma, float stepPx, int n) {
 }
 vec3 tensor(vec2 p, vec2 s) {
     float q = max(k(s), 1.0), v[9]; int j = 0;
-    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { v[j] = n_sm3(p + vec2(float(x), float(y)) * q, s).r; j++; }
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { v[j] = b_sm3(p + vec2(float(x), float(y)) * q, s).r; j++; }
     float gx = (v[2] + 2.0 * v[5] + v[8] - v[0] - 2.0 * v[3] - v[6]) * 0.25;
     float gy = (v[6] + 2.0 * v[7] + v[8] - v[0] - 2.0 * v[1] - v[2]) * 0.25;
     return vec3(gx * gx, gx * gy, gy * gy);
 }
 vec3 flowOf(vec3 e) {
     float l1 = 0.5 * (e.x + e.z + sqrt((e.x - e.z) * (e.x - e.z) + 4.0 * e.y * e.y));
-    vec2 t = vec2(l1 - e.x, -e.y);
+    vec2 t = e.x < e.z ? vec2(l1 - e.x, -e.y) : vec2(-e.y, l1 - e.z);   // of the two equal forms the one without cancellation
     float m = length(t);
     return vec3(m > 1e-6 ? t / m : vec2(0.0, 1.0), sqrt(max(l1, 0.0)));
 }
@@ -311,7 +328,7 @@ void main() {
         vec3 a = vec3(0.0); float w = 0.0;
         for (int i = -8; i <= 8; i++) {
             float g = gs(float(i), 4.0);
-            a += g * (PASSINDEX == 10 ? n_tens(p + vec2(float(i) * q, 0.0), s).rgb : n_tensH(p + vec2(0.0, float(i) * q), s).rgb); w += g;
+            a += g * (PASSINDEX == 10 ? b_tens(p + vec2(float(i) * q, 0.0), s).rgb : b_tensH(p + vec2(0.0, float(i) * q), s).rgb); w += g;
         }
         o.rgb = PASSINDEX == 10 ? a / w : flowOf(a / w);
     } else if (PASSINDEX == 12) o.r = across(p, s, 0);
@@ -320,7 +337,9 @@ void main() {
     else if (PASSINDEX == 15) o.r = max(n_lineA(p, s).r, 0.5 * along(p, s, 1, 7.0, 1.0, 14));
     else if (PASSINDEX == 16) o.r = along(p, s, 2, 30.0, 2.0, 30);
     else if (PASSINDEX == 17) {            // line, heaviness, crumbs
-        float d = n_lineB(p, s).r * thin(), sup = n_longness(p, s).r, lo = keepFrom();
+        float d = n_lineB(p, s).r * thin(), sup = 0.0, lo = keepFrom();
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++)          // the long steps along the edge leave a fine pattern
+            sup += n_longness(p + vec2(float(x), float(y)), s).r * (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0) / 16.0;
         float raw = sst(0.9, 2.0, d), keep = sst(lo, lo + 0.2, sup);
         o.rgb = vec3(max(raw, sst(0.3, 0.9, d) * sst(lo + 0.05, lo + 0.25, sup)) * keep, sst(0.68, 0.92, sup), raw * (1.0 - keep));
     } else if (PASSINDEX == 18 || PASSINDEX == 19) {   // quarter size: line, crumbs, brightness / brightness, mask
@@ -365,12 +384,15 @@ void main() {
         float inkv = max(max(line, spot * 0.9), 0.8 * hatching(x, seed)) * fig;
         inkv = max(inkv, line * f.g * safe(sceneryOpacity, 0.0, 1.0, 0.25) * (1.0 - fig));
         if (frameOn < 0.5) {
-            vec2 e = step(vec2(bar(0), bar(2)), uv) * step(uv, 1.0 - vec2(bar(1), bar(3)));
+            vec2 m = vec2(12.0 * k(s)) / s, a0 = uv - vec2(bar(0), bar(2)), a1 = 1.0 - vec2(bar(1), bar(3)) - uv;
+            vec2 e = smoothstep(0.7 * m, 1.1 * m, a0) * smoothstep(0.7 * m, 1.1 * m, a1);
             inkv *= e.x * e.y;
         }
         float gr = (vnoise(x / 1.7, seed + 5.0) + vnoise(x / 1.1 + 7.0, seed + 8.0) - 1.0) * 2.4;
         inkv = clamp(inkv * (1.0 + 0.2 * gr), 0.0, 1.0);
-        o = paperOn > 0.5 ? vec4(vec3(mix(0.969, 0.125, inkv)), 1.0) : vec4(vec3(0.125) * inkv, inkv);
+        vec3 pen = vec3(safe(lineColor.r, 0.0, 1.0, 0.125), safe(lineColor.g, 0.0, 1.0, 0.125), safe(lineColor.b, 0.0, 1.0, 0.125));
+        inkv *= safe(lineColor.a, 0.0, 1.0, 1.0);
+        o = paperOn > 0.5 ? vec4(mix(vec3(0.969), pen, inkv), 1.0) : vec4(pen * inkv, inkv);
     }
     gl_FragColor = o;
 }
