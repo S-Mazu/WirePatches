@@ -2,7 +2,7 @@
 
 An effect: a mechanical blade iris that closes over the clip below.
 
-Last updated: 2026-11-13
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -74,6 +74,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-11-13: Angle convention (#89): `Blade Rotation` range -180 to 180; no degree unit in `Blade Rotation` and `Blade Twist`.
 - 2026-11-13: Glossary names: `Center X` → `Iris X`, `Center Y` → `Iris Y` (#104).
 - 2026-11-13: `Scale` is now the first parameter, before `Clock` (#92). Section `Clock` renamed to `Timing` (#108). `licenseName` set to Unlicense (#91).

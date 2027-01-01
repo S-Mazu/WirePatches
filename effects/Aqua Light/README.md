@@ -2,7 +2,7 @@
 
 Aqua Light is an effect over the clip below: one round spot of rippling water light, like an H2O water-effect projector at a show, cast onto the picture or onto black.
 
-Last updated: 2026-12-17
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -87,6 +87,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-12-17: First version (#77). Caustic of two glass wheels (Rippled, Crinkled), hue-preserving light, beam with core and falloff, `Sharpness`, flow, rotation and changing shapes as separate motions.
 
 ---

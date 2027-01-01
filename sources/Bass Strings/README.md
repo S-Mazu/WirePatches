@@ -2,7 +2,7 @@
 
 A source patch with alpha: four round-wound double bass strings (E A D G) vibrate with the music, one frequency band per string.
 
-Last updated: 2026-12-08
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -92,6 +92,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-12-08: Each string measured against its own range, like a plucked double bass string: an entry swings it wide, a held note keeps it in calm motion. Before, the strings followed the absolute level with a fixed lift of the high strings, so quiet recordings barely moved them. `Boost` is a gain on top of the automatic level; `Spectrum In` works with Composition too. Warm-up after a fresh start and NaN catches added. Tested in Arena against the previous version with sine tones per string, silence, six songs of different kinds, the same song 26 dB quieter, Composition and External, `Boost`, `Gate`, `Fade` and `Vibe Speed (Hz)` at both extremes and clip restart.
 - 2026-12-07: `Spectrum In` moved to the top, after `Scale` and outside the group `Sound Input` (glossary control order).
 - 2026-11-13: Angle convention (#89): `String Angle` → `String Rotation`, now counter-clockwise. `Light Angle` → `Light Source`: a direction in the frame (default 135 = top left, as before), fixed when the strings turn.

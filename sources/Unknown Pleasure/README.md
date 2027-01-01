@@ -2,7 +2,7 @@
 
 Unknown Pleasure is a source: densely stacked lines that rise into mountains with the music, band by band. The sound analysis runs inside the patch. With or without alpha.
 
-Last updated: 2026-12-12
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -122,6 +122,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-12-12: First version. Tested in Arena with tones, silence and songs of different kinds (Joy Division, Mick Harvey, Nina Simone, Agnes Obel), in all four `Time Axis` modes, sliders at both extremes, at all six sizes, with `Backdrop` off over an image, frame rate at 1920×1080 and clip restart.
 
 ---

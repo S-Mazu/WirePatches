@@ -2,7 +2,7 @@
 
 A source patch with alpha: a flag that moves lightly in the wind, as a Rainbow, Straight Ally or Progress flag. Freely placed and sized.
 
-Last updated: 2026-11-13
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -83,6 +83,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-11-13: `Scale` is now the first parameter, before `Clock` (#92). Section `Clock` renamed to `Timing` (#108). `licenseName` set to Unlicense (#91).
 - 2026-11-06: First version, with Rainbow, Straight Ally and Progress flags.
 

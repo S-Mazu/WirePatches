@@ -2,7 +2,7 @@
 
 A source patch: a painted big-band score after Len Lye. Five shapes follow the music, one per sound band, with or without a transparent background.
 
-Last updated: 2026-12-07
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -88,6 +88,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-12-07: `Spectrum In` moved to the top, after `Scale` and outside the group `Sound Input` (glossary control order).
 - 2026-11-13: Glossary (#93, #89): group `Sound Input` with `Spectrum In` first; `Sensitivity` → `Boost` (same role as in Bass Strings and Scale Colors, range 0 to 20); `Fade (s)` → `Fade`; `Strokes Thickness` → `Strokes Width`; rotations -180 to 180 without degree unit.
 - 2026-11-13: New section `Timing` (#108). `licenseName` set to Unlicense (#91).

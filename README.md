@@ -82,4 +82,6 @@ Use the [issues](https://github.com/S-Mazu/WirePatches/issues). Issue titles sta
 
 ## License
 
-Public domain ([Unlicense](LICENSE)).
+[GNU General Public License](LICENSE), version 3 or later (`GPL-3.0-or-later`), with an [additional permission](LICENSE-EXCEPTION.md) to run and pass on the patches together with Resolume Wire, Arena and Avenue. Code by others keeps its own license, named in the README of the patch.
+
+Until 2027-01-01 the repository was in the public domain (Unlicense). Versions published before then stay available under those terms.

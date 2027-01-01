@@ -56,10 +56,11 @@ The implementation is binding, as in [Scaler](../examples/Scaler/):
 
 ## Metadata and README
 
-- `patch.meta`: `author` Stefan Mazur, `mail` S.Mazur@cati-co.de, `url` https://github.com/S-Mazu/WirePatches, `licenseName` Unlicense. `identifier` unique per patch.
+- `patch.meta`: `author` Stefan Mazur, `mail` S.Mazur@cati-co.de, `url` https://github.com/S-Mazu/WirePatches, `licenseName` GPL-3.0-or-later. `identifier` unique per patch.
 - Every patch has a README based on [Source](templates/Source.md) or [Effect](templates/Effect.md). A change to one template is made in both.
 - The `description` in the `.wire` file matches the README.
 - Every patch change updates its README in the same commit, including `Last updated` and the changelog.
+- Code by others: only under a license compatible with GPL-3.0-or-later. Its copyright and license notice stays in the file; the README names source and license.
 
 ## Examples, tools, archive
 

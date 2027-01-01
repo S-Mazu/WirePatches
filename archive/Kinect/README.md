@@ -4,7 +4,7 @@
 
 Made projections in Arena interactive with a Kinect v2: a Python tool sends the outlines and skeletons of people to Arena and Wire via Spout.
 
-Last updated: 2026-11-13
+Last updated: 2027-01-01
 
 **Status:** masks, bones and head were tested with people in front of the sensor. Pulling the sensor cable while running was not tested.
 
@@ -104,5 +104,6 @@ py -3.12 -m pip install kinect-next SpoutGL opencv-python numpy dearpygui
 
 ## Changelog
 
+- 2027-01-01: License changed from Unlicense to GPL-3.0-or-later (#172).
 - 2026-11-13: Moved from `Kinect - Discontinued/` to `archive/Kinect/` (#88).
 - 2026-11-08: Discontinued.

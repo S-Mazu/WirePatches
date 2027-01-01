@@ -212,7 +212,7 @@
 			"description": "Droste Spiral - the clip below winds into itself: its edge never closes but runs on as a spiral into the next, smaller copy of the same clip, endlessly inwards and outwards. Scale sizes the spiral relative to the output height. Spiral: Spiral Rotation (turns the whole spiral, counter-clockwise), Spiral Zoom (flies into the spiral; 1 = exactly one picture deeper and identical to 0, so it loops seamlessly), Spiral Reverse (winds the other way), Arm Count (1 or 2 arms of the seam; with Copy Count 2, two arms lie exactly opposite each other). Picture: Picture Shape (Rectangle = the whole clip, Round = a circle as large as the shorter side of the clip), Border Width (black bar along the seam, 0 = none). Copy: Copy Size (size of the next picture relative to the one before), Copy X and Copy Y (the point of the clip the spiral vanishes into; 0 = centre, -1 and 1 = edges), Copy Rotation (tilt of the next picture inside the one before), Copy Count (pictures per turn). Nothing moves by itself: animate Spiral Rotation and Spiral Zoom in Arena. Shader: Resource\/DrosteSpiral.fs.",
 			"displayName": "Droste Spiral",
 			"identifier": "e71192b0-f821-4929-8aa5-ab4c6b553aa4",
-			"licenseName": "Unlicense",
+			"licenseName": "GPL-3.0-or-later",
 			"mail": "S.Mazur@cati-co.de",
 			"note": {
 				"text": "",

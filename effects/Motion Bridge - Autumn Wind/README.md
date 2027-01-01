@@ -4,7 +4,7 @@ Motion Bridge - Autumn Wind is an effect on the [Motion Bridge](../../tools/Moti
 
 **It needs the Motion Bridge.** The patch reacts only to the bridge's Spout texture `Motion Bridge`: the bridge with a 2D lidar, set up for the room, must run on the same computer as Arena. Without it the items just drift, exactly as in Autumn Wind.
 
-Last updated: 2026-11-26
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -102,6 +102,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-11-26: The field is spread with a soft maximum instead of being averaged, so a real person (a thin arc in the lidar's view) holds and stirs the items as strongly as the simulated object; before, live there was almost no reaction. Tested in Arena (1920×1080) with the live sensor and the simulated object.
 - 2026-11-26: Rebuilt on the new [Autumn Wind](../Autumn%20Wind/) (#142), so both look and behave the same: the 16 kinds of items in the real space, `Wind Direction Z`, vanishing point, re-entry where the wind brings items in (fixes the poor spawning at `Wind Direction` 270, #134), `Hue Variation`, Oak Leaf. The field is placed freely in the picture as in Motion Bridge - Fabric Wind and Fireflies (`Field Plane` Floor / Screen); every item reads it where it is seen. The former Screen reading (distance from the surface = item depth) and `Item Plane` are gone; `Color Variation`, `Variation Color` and Chestnut are replaced as in Autumn Wind. The old shader `Resource/AutumnWind.fs` is replaced by `Resource/MotionField.fs` (field only). Tested in Arena (1920×1080) with the bridge's simulated object (walking, and standing for 30 s) and the live sensor: leaves gather at the standing object and let go when it walks off, motion kicks them up; `Show Field` Off and On, `Field Plane` Floor and Screen, `Horizon Y` 0.3, `Field Rotation` 90 and 180, `Field Size` 0.5; every field control, `Stir Strength`, `Stick Strength`, `Shadow Hold` and `Horizon Y` at both extremes; bridge stopped (everything hatched, items drift on, no NaN) and restarted (field back within seconds); all six sizes (Any surface). Patch loads in Wire.
 - 2026-11-22: `Scale` follows the surface model with the scene coordinates of the example Scaler, as in Rolling Landscape: one transform, everything in scene units; before, single quantities were multiplied by `Scale` by hand (#133). The floor plane is measured in scene units both ways, so at the default horizon about a third fewer items lie on the floor. `Show Field` is the second control after `Scale`, the group Field follows it; `Show Field` shows what is evaluated (light grey) and hatches the rest (all of it without the bridge); `Field Size` scales the field as set; `Field Height` documents true proportions on the floor. Controls and their ranges are unchanged. Tested in Arena (1920×1080) with the live sensor and a simulated object, next to the previous version: at `Scale` 1 items of the same size and number on the screen; `Scale` 0.33 (more, smaller) and 3 (few, big); floor plane; `Show Field` with the field on the screen and on the floor, `Field Size` 0.5; bridge stopped (all hatched, no NaN) and restarted (an item sticks to the standing object). Patch loads in Wire.

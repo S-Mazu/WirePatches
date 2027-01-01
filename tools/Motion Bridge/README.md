@@ -2,7 +2,7 @@
 
 Motion Bridge is a tool: it reads a 2D lidar (LDROBOT STL-27L or STL-19P) and sends patches a Spout texture, 30 times per second, that says where in a defined area something is and where something moves. In Arena the texture is a clip, and a patch sits on that clip as a clip effect.
 
-Last updated: 2026-11-30
+Last updated: 2027-01-01
 
 ## Purpose
 
@@ -288,6 +288,7 @@ See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: License changed from Unlicense to GPL-3.0-or-later (#172).
 - 2026-11-30: Two sensors in one room: *New position for another sensor* adds a position without moving the sensor; *Align automatically* places a position from its empty-room scan (`align.py`), undoable with Ctrl+Z; the minute line in the log counts each sensor; messages can be yellow (warnings). Tested on the show machine with the STL-27L and the STL-19P (see Status).
 - 2026-11-30: Sensor identity: a position holds the USB socket of its sensor's adapter (`connections.py`), not the COM number, so replugging with swapped COM numbers no longer swaps the sensors, for any number of sensors, also of one model. Older rooms are converted on loading. Each position remembers its sensor's model; if another model arrives on its socket, the status and the log warn once. The status shows one line per sensor with model, socket and COM port. Tested on the show machine with both sensors and swapped COM numbers; two sensors side by side do not disturb each other (see Status).
 - 2026-11-30: Second sensor model, the LDROBOT STL-19P. The reader (`lidar.py`, was `stl27l.py`) finds the model by its baud rate and finds it again when the data stop, so either sensor works on any port without a setting; *Find sensor* and the status show the model, and the status expects each model's number of points. The empty room counts a direction as "no return" against its own measurements, and a direction without a measurement in a turn takes its neighbours' reach, both needed for the STL-19P's 0.72° spacing. Hardware: both datasheets, the pinout and the PWM note. Tested with both sensors, one after the other, on the show machine (see Status).
