@@ -215,6 +215,36 @@
 					1,
 					"input"
 				]
+			},
+			{
+				"from": [
+					10,
+					"output"
+				],
+				"to": [
+					9,
+					"plainImage"
+				]
+			},
+			{
+				"from": [
+					15,
+					"output"
+				],
+				"to": [
+					24,
+					"input0"
+				]
+			},
+			{
+				"from": [
+					24,
+					"output0"
+				],
+				"to": [
+					1,
+					"bypass"
+				]
 			}
 		],
 		"inputOrder": {
@@ -335,7 +365,7 @@
 			"url": "https://github.com/S-Mazu/WirePatches",
 			"vendor": ""
 		},
-		"nextNodeId": 24,
+		"nextNodeId": 25,
 		"nodes": {
 			"1": {
 				"attributes": {
@@ -1540,6 +1570,61 @@
 				"name": "Shadow Lift",
 				"thumbnail_visible": true
 			},
+			"24": {
+				"attributes": {
+					"flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"input0-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"input0-type": {
+						"type": "type",
+						"value": "float"
+					},
+					"input1-dimensions": {
+						"type": "integer",
+						"value": 1
+					},
+					"input1-type": {
+						"type": "type",
+						"value": "float"
+					}
+				},
+				"bounds": {
+					"height": 82,
+					"width": 195,
+					"x": 350,
+					"y": 300
+				},
+				"class": {
+					"id": "77697265-1687-4E44-AFDB-302B2EE936B3",
+					"version": 1
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"input0": {
+						"type": "float",
+						"value": 1
+					},
+					"input1": {
+						"type": "float",
+						"value": 0.5
+					}
+				},
+				"hidden": [
+					"flow",
+					"input0-dimensions",
+					"input0-type",
+					"input1-dimensions",
+					"input1-type"
+				],
+				"name": "Cutout Off",
+				"thumbnail_visible": true
+			},
 			"3": {
 				"attributes": {
 					"instances": {
@@ -1637,6 +1722,10 @@
 									},
 									{
 										"name": "maskImage",
+										"type": "image"
+									},
+									{
+										"name": "plainImage",
 										"type": "image"
 									},
 									{
@@ -1873,6 +1962,10 @@
 					"paperOn": {
 						"type": "float",
 						"value": 1
+					},
+					"plainImage": {
+						"type": "texture2d",
+						"value": null
 					},
 					"scale": {
 						"type": "float",

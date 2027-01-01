@@ -2,7 +2,7 @@
 
 Take On Me is an effect over the clip below: it turns running film into a pencil drawing on white paper, with few clear lines, heavy outlines and hatching only in the shade. The drawing is renewed at its own pace, freely or on the beat.
 
-Last updated: 2027-01-01
+Last updated: 2027-01-02
 
 ## Vision
 
@@ -12,7 +12,7 @@ The pencil sequences of the music video "Take On Me" (a-ha, 1985): real film tra
 
 - Resolume Wire / Arena: 7.29.0 (uses Wire's `Human Segmentation`)
 - Inputs: the clip below (`Texture In`)
-- Performance: heavy. In Arena 7.29 on an RTX 5080 Laptop GPU at 1920×1080 the GPU load was 28 % with the effect bypassed and 61 % with it. Larger surfaces are not measured yet. `Cutout` Off does not save any load, the segmentation keeps running.
+- Performance: medium to heavy. Arena 7.29 on an RTX 5080 Laptop GPU, 24 pictures per second, 12 drawings per second: 22 % of the GPU at 1920×1080 with `Cutout` Off, 28 % with it On, 33 % at 5760×1080 with it On. The clip alone takes 1 %. Between two drawings the patch rests, so a lower `Drawing Rate (fps)` saves load; 60 redraws every picture (38 %, `Cutout` Off).
 
 ## Files
 
@@ -88,6 +88,10 @@ The last one works best with wide strokes, so with a high `Scale`.
 
 `Scale` sizes everything at once: the strokes of lines and hatching, the smallest detail that still counts, and the dark spots that are filled with black. At 1 only small spots such as eyes and mouth are filled, at 2 to 4 also hair, trousers and shadows, which makes the drawing bolder. Above 6 it turns abstract, below 0.4 the lines break up. For black areas with fine lines use `Scale` 3 and `Line Width` 0.0035; with `Hatching Threshold` 1 it looks like ink.
 
+## Trails
+
+Arena's `Trails` does not fade on a transparent ground: the lines pile up to a white area. Put `Invert RGB` between the two effects instead, with `Paper` On, a black `Line Color` and `Trails` set to `Lighten`. The result is white lines on black whose older drawings fade.
+
 ## Dark film
 
 Little is drawn where the film is almost black. `Shadow Lift` brings such places back, 0.5 to 0.75 is a good start; higher values also draw the noise.
@@ -103,23 +107,23 @@ Tested sizes:
 | Size | Aspect | Result |
 |---|---|---|
 | 1920×1080 | 16:9 | ok |
-| 5760×1080 | 3 side by side | not tested yet |
-| 1920×3240 | 3 stacked | not tested yet |
-| 1080×1920 | 9:16 | not tested yet |
-| 4096×512 | 8:1 | not tested yet |
-| 512×512 | 1:1 | not tested yet |
+| 5760×1080 | 3 side by side | ok |
+| 1920×3240 | 3 stacked | ok |
+| 1080×1920 | 9:16 | ok |
+| 4096×512 | 8:1 | ok |
+| 512×512 | 1:1 | ok |
 
 ## Known issues
 
 - From `Scale` 3 on a fine grid can show in dark areas, clearly from 6 on.
 - Only sharp edges become lines: fog and soft light stay almost empty, dense dust becomes a teeming pattern.
 - The cutout finds people only and can lose some of them for a few drawings; they then turn pale.
-- `Frame` Off is not tested in Arena yet.
 
 See also the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-02: About half the GPU load with the same picture: computes only when a new drawing starts or a control is moved, and the detection of people rests while `Cutout` is Off. Trails described, all sizes tested (#168).
 - 2027-01-01: `Shadow Lift` added (#168).
 - 2027-01-01: `Line Color` added; lines over the running film described (#168).
 - 2027-01-01: Smoother lines without jagged edges, `Frame` Off leaves hardly any remains of the edge, `Paper On`, `Frame On` and `Cutout On` renamed to `Paper`, `Frame` and `Cutout` (#168).
