@@ -1,0 +1,376 @@
+/*{
+  "DESCRIPTION": "Take On Me: draws the clip as a pencil drawing, redrawn at its own pace",
+  "CREDIT": "Stefan Mazur, https://github.com/S-Mazu/WirePatches",
+  "ISFVSN": "2",
+  "CATEGORIES": ["Effect"],
+  "INPUTS": [
+    { "NAME": "inputImage", "TYPE": "image" },
+    { "NAME": "maskImage", "TYPE": "image" },
+    { "NAME": "scale", "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.0, "MAX": 10.0 },
+    { "NAME": "clockM", "TYPE": "float", "DEFAULT": 0.0, "MIN": 0.0, "MAX": 60.0 },
+    { "NAME": "clockS", "TYPE": "float", "DEFAULT": 0.0, "MIN": 0.0, "MAX": 60.0 },
+    { "NAME": "clockMs", "TYPE": "float", "DEFAULT": 0.0, "MIN": 0.0, "MAX": 1000.0 },
+    { "NAME": "beats", "TYPE": "float", "DEFAULT": 0.0, "MIN": -1000000.0, "MAX": 1000000.0 },
+    { "NAME": "drawingRate", "TYPE": "float", "DEFAULT": 12.0, "MIN": 1.0, "MAX": 60.0 },
+    { "NAME": "beatSync", "TYPE": "float", "DEFAULT": 0.0, "MIN": 0.0, "MAX": 1.0 },
+    { "NAME": "drawingsPerBeat", "TYPE": "float", "DEFAULT": 4.0, "MIN": 0.0, "MAX": 16.0 },
+    { "NAME": "cutoutOn", "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.0, "MAX": 1.0 },
+    { "NAME": "sceneryOpacity", "TYPE": "float", "DEFAULT": 0.25, "MIN": 0.0, "MAX": 1.0 },
+    { "NAME": "lineThreshold", "TYPE": "float", "DEFAULT": 0.5, "MIN": 0.0, "MAX": 1.0 },
+    { "NAME": "lineWidth", "TYPE": "float", "DEFAULT": 0.01, "MIN": 0.003, "MAX": 0.06 },
+    { "NAME": "hatchingThreshold", "TYPE": "float", "DEFAULT": 0.5, "MIN": 0.0, "MAX": 1.0 },
+    { "NAME": "paperOn", "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.0, "MAX": 1.0 },
+    { "NAME": "frameOn", "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.0, "MAX": 1.0 }
+  ],
+  "PASSES": [
+    { "TARGET": "state", "PERSISTENT": true, "FLOAT": true, "WIDTH": "8", "HEIGHT": "1" },
+    { "TARGET": "held", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
+    { "TARGET": "rowMax", "PERSISTENT": true, "FLOAT": true, "WIDTH": "1", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
+    { "TARGET": "colMax", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "1" },
+    { "TARGET": "bars", "PERSISTENT": true, "FLOAT": true, "WIDTH": "4", "HEIGHT": "1" },
+    { "TARGET": "sm1", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
+    { "TARGET": "sm2", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
+    { "TARGET": "sm3", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
+    { "TARGET": "level", "PERSISTENT": true, "FLOAT": true, "WIDTH": "1", "HEIGHT": "1" },
+    { "TARGET": "tens", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
+    { "TARGET": "tensH", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
+    { "TARGET": "flow", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
+    { "TARGET": "dogA", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
+    { "TARGET": "lineA", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
+    { "TARGET": "dogB", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
+    { "TARGET": "lineB", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
+    { "TARGET": "longness", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
+    { "TARGET": "ink", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
+    { "TARGET": "packA", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
+    { "TARGET": "packB", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
+    { "TARGET": "blurAH", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
+    { "TARGET": "blurA", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
+    { "TARGET": "blurBH", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
+    { "TARGET": "blurB", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
+    { "TARGET": "shadeMap", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
+    {}
+  ]
+}*/
+
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2027 Stefan Mazur. Additional permission for Resolume: see LICENSE-EXCEPTION.md in the repository.
+//
+// Written from the papers, no code taken over:
+// - lines: flow-based difference of Gaussians. H. Kang, S. Lee, C. Chui, "Flow-Based Image Abstraction", 2009;
+//   J. E. Kyprianidis, J. Doellner, "Image Abstraction by Structure Adaptive Filtering", 2008
+// - a second run over the picture with the lines laid on it closes gaps (Kang 2009)
+// - long lines are drawn heavier, short ones dropped: D. DeCarlo, A. Santella, "Stylization and Abstraction of
+//   Photographs", 2002
+//
+// The clip is taken over only when a new drawing starts (pass "held"); everything else is drawn from that buffer.
+// Lengths marked "px" are pixels of a 720 line picture at Scale 1 (360 px = 1 scene unit).
+
+const float HATCH_MAX = 12.0;        // the hatching is redrawn at most this often per second, more would flicker
+const float PX = 360.0;
+
+float safe(float x, float lo, float hi, float d) { return x >= lo ? (x <= hi ? x : hi) : (x < lo ? lo : d); }   // d for NaN
+float scl() { return safe(scale, 0.05, 1000.0, 1.0); }
+float k(vec2 s) { return 0.5 * s.y * scl() / PX; }      // texels per px in a buffer of size s
+float sst(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+float gs(float x, float s) { return exp(-x * x / (2.0 * s * s)); }
+float hash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+float gauss(vec3 p) { return (hash(p) + hash(p + 17.3) + hash(p + 41.9) - 1.5) * 2.0; }
+float vnoise(vec2 p, float seed) {
+    vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(vec3(i, seed)), hash(vec3(i + vec2(1.0, 0.0), seed)), f.x),
+               mix(hash(vec3(i + vec2(0.0, 1.0), seed)), hash(vec3(i + 1.0, seed)), f.x), f.y);
+}
+float labL(vec3 c) {
+    c = clamp(c, 0.0, 1.0);
+    c = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+    float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    return y > 0.008856 ? 116.0 * pow(y, 1.0 / 3.0) - 16.0 : 903.3 * y;
+}
+
+// float buffers are not filtered by Wire: nearest (n) and bilinear (b) reads, p in texels
+vec4 n_held(vec2 p, vec2 s) { return IMG_NORM_PIXEL(held, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 n_sm1(vec2 p, vec2 s) { return IMG_NORM_PIXEL(sm1, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 n_sm2(vec2 p, vec2 s) { return IMG_NORM_PIXEL(sm2, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 n_sm3(vec2 p, vec2 s) { return IMG_NORM_PIXEL(sm3, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 b_sm3(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_sm3(i, s), n_sm3(i + vec2(1.0, 0.0), s), f.x), mix(n_sm3(i + vec2(0.0, 1.0), s), n_sm3(i + 1.0, s), f.x), f.y); }
+vec4 n_tens(vec2 p, vec2 s) { return IMG_NORM_PIXEL(tens, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 n_tensH(vec2 p, vec2 s) { return IMG_NORM_PIXEL(tensH, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 n_flow(vec2 p, vec2 s) { return IMG_NORM_PIXEL(flow, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 n_dogA(vec2 p, vec2 s) { return IMG_NORM_PIXEL(dogA, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 b_dogA(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_dogA(i, s), n_dogA(i + vec2(1.0, 0.0), s), f.x), mix(n_dogA(i + vec2(0.0, 1.0), s), n_dogA(i + 1.0, s), f.x), f.y); }
+vec4 n_lineA(vec2 p, vec2 s) { return IMG_NORM_PIXEL(lineA, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 b_lineA(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_lineA(i, s), n_lineA(i + vec2(1.0, 0.0), s), f.x), mix(n_lineA(i + vec2(0.0, 1.0), s), n_lineA(i + 1.0, s), f.x), f.y); }
+vec4 n_dogB(vec2 p, vec2 s) { return IMG_NORM_PIXEL(dogB, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 b_dogB(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_dogB(i, s), n_dogB(i + vec2(1.0, 0.0), s), f.x), mix(n_dogB(i + vec2(0.0, 1.0), s), n_dogB(i + 1.0, s), f.x), f.y); }
+vec4 n_lineB(vec2 p, vec2 s) { return IMG_NORM_PIXEL(lineB, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 b_lineB(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_lineB(i, s), n_lineB(i + vec2(1.0, 0.0), s), f.x), mix(n_lineB(i + vec2(0.0, 1.0), s), n_lineB(i + 1.0, s), f.x), f.y); }
+vec4 n_longness(vec2 p, vec2 s) { return IMG_NORM_PIXEL(longness, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 n_ink(vec2 p, vec2 s) { return IMG_NORM_PIXEL(ink, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 b_ink(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_ink(i, s), n_ink(i + vec2(1.0, 0.0), s), f.x), mix(n_ink(i + vec2(0.0, 1.0), s), n_ink(i + 1.0, s), f.x), f.y); }
+vec4 n_packA(vec2 p, vec2 s) { return IMG_NORM_PIXEL(packA, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 n_packB(vec2 p, vec2 s) { return IMG_NORM_PIXEL(packB, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 b_packB(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_packB(i, s), n_packB(i + vec2(1.0, 0.0), s), f.x), mix(n_packB(i + vec2(0.0, 1.0), s), n_packB(i + 1.0, s), f.x), f.y); }
+vec4 n_blurAH(vec2 p, vec2 s) { return IMG_NORM_PIXEL(blurAH, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 n_blurBH(vec2 p, vec2 s) { return IMG_NORM_PIXEL(blurBH, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 b_blurBH(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_blurBH(i, s), n_blurBH(i + vec2(1.0, 0.0), s), f.x), mix(n_blurBH(i + vec2(0.0, 1.0), s), n_blurBH(i + 1.0, s), f.x), f.y); }
+vec4 n_blurA(vec2 p, vec2 s) { return IMG_NORM_PIXEL(blurA, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 b_blurA(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_blurA(i, s), n_blurA(i + vec2(1.0, 0.0), s), f.x), mix(n_blurA(i + vec2(0.0, 1.0), s), n_blurA(i + 1.0, s), f.x), f.y); }
+vec4 n_blurB(vec2 p, vec2 s) { return IMG_NORM_PIXEL(blurB, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 b_blurB(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_blurB(i, s), n_blurB(i + vec2(1.0, 0.0), s), f.x), mix(n_blurB(i + vec2(0.0, 1.0), s), n_blurB(i + 1.0, s), f.x), f.y); }
+vec4 n_shadeMap(vec2 p, vec2 s) { return IMG_NORM_PIXEL(shadeMap, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 b_shadeMap(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_shadeMap(i, s), n_shadeMap(i + vec2(1.0, 0.0), s), f.x), mix(n_shadeMap(i + vec2(0.0, 1.0), s), n_shadeMap(i + 1.0, s), f.x), f.y); }
+float ld() { return 1.0 - safe(lineThreshold, 0.0, 1.0, 0.5); }   // 0 = few lines, 1 = many
+float thin() { return exp2((ld() - 0.5) * 3.0); }          // low Line Threshold: weaker edges count
+float keepFrom() { return 0.40 - (ld() - 0.5) * 0.7; }   // and shorter lines stay
+// The persistent buffers feed themselves: one invalid value would stay for ever, so every read is checked.
+// Written as "inside the range", which is false for NaN and infinity alike.
+bool valid(float x, float lo, float hi) { return x >= lo && x <= hi; }
+float st(int i) { float v = IMG_NORM_PIXEL(state, vec2((float(i) + 0.5) / 8.0, 0.5)).r; return valid(v, -1e8, 1e8) ? v : 0.0; }
+float bar(int i) { return IMG_NORM_PIXEL(bars, vec2((float(i) + 0.5) / 4.0, 0.5)).r; }   // left, right, bottom, top (share)
+
+// keeps a position inside the picture between black bars, so that they leave no edge
+vec2 inside(vec2 p, vec2 s) {
+    if (frameOn > 0.5) return p;
+    vec2 m = vec2(4.0);
+    vec2 lo = vec2(bar(0), bar(2)) * s, hi = s - vec2(bar(1), bar(3)) * s;
+    return clamp(p, lo + m * step(1.0, lo), hi - m * step(hi, s - 1.0));
+}
+float lumAt(vec2 p, vec2 s, int it) {
+    if (it == 0) return n_held(inside(p, s), s).r;
+    if (it == 1) return n_sm1(p, s).r;
+    return n_sm2(p, s).r;
+}
+// bilateral filter: flattens skin, cloth and film grain, keeps edges
+float bilateral(vec2 p, vec2 s, int it) {
+    float c = lumAt(p, s, it), a = 0.0, w = 0.0, q = k(s);
+    for (int y = -4; y <= 4; y++) for (int x = -4; x <= 4; x++) {
+        vec2 o = vec2(float(x), float(y));
+        if (dot(o, o) > 20.5) continue;
+        float v = lumAt(p + o * q, s, it);
+        float g = gs(length(o), 5.0) * gs(v - c, 3.1);
+        a += g * v; w += g;
+    }
+    return a / w;
+}
+float toLevel() { return 90.0 / max(IMG_NORM_PIXEL(level, vec2(0.5)).r, 15.0); }
+float lineSigma() { return 1.7 * clamp(safe(lineWidth, 0.0, 1.0, 0.01) / 0.01, 0.3, 6.0); }
+float lumLine(vec2 p, vec2 s, int run) {
+    float v = b_sm3(p, s).r;
+    return run == 0 ? v : v * (1.0 - 0.8 * sst(0.9, 2.0, b_lineA(p, s).r));
+}
+// difference of Gaussians across the edge
+float across(vec2 p, vec2 s, int run) {
+    vec2 t = n_flow(p, s).rg, nrm = vec2(-t.y, t.x);
+    float se = lineSigma(), sk = se * 1.6, st_ = max(sk * 2.2 / 8.0, 0.5), a = 0.0, b = 0.0, wa = 0.0, wb = 0.0, q = k(s);
+    for (int i = -8; i <= 8; i++) {
+        float x = float(i) * st_, v = lumLine(p + nrm * x * q, s, run), ga = gs(x, se), gb = gs(x, sk);
+        a += ga * v; wa += ga; b += gb * v; wb += gb;
+    }
+    return (b / wb - a / wa) * toLevel();
+}
+float src(vec2 p, vec2 s, int which) {
+    if (which == 0) return b_dogA(p, s).r;
+    if (which == 1) return b_dogB(p, s).r;
+    return sst(0.9, 2.0, b_lineB(p, s).r * thin());
+}
+// Gaussian average along the edge
+float along(vec2 p, vec2 s, int which, float sigma, float stepPx, int n) {
+    float a = src(p, s, which), w = 1.0, q = k(s) * stepPx;
+    vec2 t0 = n_flow(p, s).rg;
+    for (int d = 0; d < 2; d++) {
+        vec2 v = d == 0 ? t0 : -t0, x = p;
+        for (int i = 1; i <= n; i++) {
+            x += v * q;
+            vec2 t = n_flow(x, s).rg;
+            v = dot(t, v) < 0.0 ? -t : t;
+            float g = gs(float(i) * stepPx, sigma);
+            a += g * src(x, s, which); w += g;
+        }
+    }
+    return a / w;
+}
+vec3 tensor(vec2 p, vec2 s) {
+    float q = max(k(s), 1.0), v[9]; int j = 0;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { v[j] = n_sm3(p + vec2(float(x), float(y)) * q, s).r; j++; }
+    float gx = (v[2] + 2.0 * v[5] + v[8] - v[0] - 2.0 * v[3] - v[6]) * 0.25;
+    float gy = (v[6] + 2.0 * v[7] + v[8] - v[0] - 2.0 * v[1] - v[2]) * 0.25;
+    return vec3(gx * gx, gx * gy, gy * gy);
+}
+vec3 flowOf(vec3 e) {
+    float l1 = 0.5 * (e.x + e.z + sqrt((e.x - e.z) * (e.x - e.z) + 4.0 * e.y * e.y));
+    vec2 t = vec2(l1 - e.x, -e.y);
+    float m = length(t);
+    return vec3(m > 1e-6 ? t / m : vec2(0.0, 1.0), sqrt(max(l1, 0.0)));
+}
+
+// hatching: clusters of parallel strokes on a jittered grid, each stroke tapered, its pressure follows the shade
+float hatching(vec2 x, float seed) {       // x in px from the centre of the frame
+    const float CELL = 46.0;
+    vec2 c0 = floor(x / CELL), sz = IMG_SIZE(shadeMap);
+    vec2 toTex = vec2(k(sz));
+    float here = clamp(b_shadeMap(x * toTex + 0.5 * sz, sz).r, 0.0, 1.0);
+    if (here < 0.03) return 0.0;
+    float best = 0.0;
+    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+        vec2 c = c0 + vec2(float(i), float(j));
+        vec3 id = vec3(c + 500.0, seed);
+        vec2 ctr = (c + 0.5) * CELL + (vec2(hash(id), hash(id + 3.1)) - 0.5) * 32.0;
+        float s = clamp(n_shadeMap(ctr * toTex + 0.5 * sz, sz).r, 0.0, 1.0);
+        if (s < 0.12 || hash(id + 7.7) > 0.35 + 0.75 * s) continue;
+        float a = radians(52.0 + 9.0 * gauss(id + 11.0));
+        vec2 dir = vec2(cos(a), sin(a)), r = x - ctr;
+        float u = dot(r, dir), v = dot(r, vec2(-dir.y, dir.x));
+        float cnt = 5.0 + floor(hash(id + 13.0) * 5.0), gap = 7.0 * (1.25 - 0.5 * s);
+        float n0 = floor(v / gap + 0.5 * cnt + 0.5);
+        for (int m = -1; m <= 1; m++) {
+            float n = n0 + float(m);
+            if (n < 0.0 || n >= cnt) continue;
+            vec3 is = id + vec3(n * 1.7, n * 2.3, 19.0);
+            float ln = mix(38.0, 84.0, hash(is)) * (1.0 - 0.35 * abs(n - 0.5 * cnt) / cnt);
+            float t = (u - 7.0 * gauss(is + 1.0)) / ln;
+            if (abs(t) > 0.5) continue;
+            float off = (n - 0.5 * cnt) * gap + 1.1 * gauss(is + 2.0) + 3.5 * gauss(is + 5.0) * (1.0 - 4.0 * t * t);
+            float pr = mix(0.45, 1.0, hash(is + 8.0)) * min(1.0, here * 1.5) * (1.0 - pow(abs(2.0 * t), 3.0) * 0.7);
+            float wd = mix(0.5, 1.1, sst(0.3, 0.8, pr)), aa = max(0.6, 0.5 / k(RENDERSIZE));
+            best = max(best, pr * (1.0 - sst(wd - 0.5 * aa, wd + aa, abs(v - off))));
+        }
+    }
+    return best;
+}
+
+void main() {
+    vec2 uv = isf_FragNormCoord, s = RENDERSIZE, p = uv * s;
+    vec4 o = vec4(0.0, 0.0, 0.0, 1.0);
+    float q = k(s);
+
+    if (PASSINDEX == 0) {
+        // 0 number of the drawing, 1 new drawing?, 2 number of the hatching, 3 seconds since it was redrawn,
+        // 4 time, 5 share of the current drawing that has passed, 6 beat step, 7 frame time
+        float now = safe(clockM * 60.0 + clockS + clockMs * 0.001, 0.0, 3600.0, 0.0);
+        float dt = mod(now - st(4) + 3600.0, 3600.0); dt = min(dt, 0.5);   // slow frames must not stop the clock
+        float rate = safe(drawingRate, 0.0, 1000.0, 12.0), ph = st(5) + dt * rate;
+        float stp = floor(safe(beats, -1e6, 1e6, 0.0) * safe(drawingsPerBeat, 0.0, 64.0, 4.0) + 0.001);
+        bool fresh = beatSync > 0.5 ? abs(stp - st(6)) > 0.5 : (ph >= 1.0 || rate > 59.5);
+        float since = min(st(3) + dt, 10.0);
+        bool due = fresh && since >= 0.97 / HATCH_MAX;
+        int i = int(floor(p.x));
+        o.r = i == 0 ? mod(st(0) + (fresh ? 1.0 : 0.0), 9973.0) : i == 1 ? (fresh ? 1.0 : 0.0)
+            : i == 2 ? mod(st(2) + (due ? 1.0 : 0.0), 977.0) : i == 3 ? (due ? 0.0 : since)
+            : i == 4 ? now : i == 5 ? fract(ph) : i == 6 ? stp : dt;
+    } else if (PASSINDEX == 1) {           // held: brightness and mask of the clip at the start of the drawing
+        vec4 old = IMG_NORM_PIXEL(held, uv);
+        if (st(1) > 0.5 || !valid(old.b, 0.5, 1.5) || !valid(old.r, 0.0, 100.5) || !valid(old.g, 0.0, 1.0)) {
+            vec3 c = vec3(0.0); float m = 0.0;
+            for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) {
+                vec2 w = uv + (vec2(float(x), float(y)) - 0.5) * 0.5 / s;
+                vec4 t = IMG_NORM_PIXEL(inputImage, w);
+                c += t.rgb * 0.25; m += IMG_NORM_PIXEL(maskImage, w).r * 0.25;
+            }
+            o = vec4(safe(labL(c), 0.0, 100.0, 0.0), cutoutOn > 0.5 ? safe(m, 0.0, 1.0, 0.0) : 1.0, 1.0, 1.0);
+        } else o = vec4(old.rgb, 1.0);
+    } else if (PASSINDEX == 2) {           // lit samples per row
+        vec2 h = IMG_SIZE(held); float n = 0.0;
+        for (int i = 0; i < 256; i++) n += step(4.0, IMG_NORM_PIXEL(held, vec2((float(i) + 0.5) / 256.0, uv.y)).r);
+        o.r = n;
+    } else if (PASSINDEX == 3) {           // lit samples per column
+        float n = 0.0;
+        for (int i = 0; i < 256; i++) n += step(4.0, IMG_NORM_PIXEL(held, vec2(uv.x, (float(i) + 0.5) / 256.0)).r);
+        o.r = n;
+    } else if (PASSINDEX == 4) {           // black bars: shrink at once, grow slowly (short dark shots are no bars)
+        int i = int(floor(p.x)); bool col = i < 2;
+        float n = col ? IMG_SIZE(colMax).x : IMG_SIZE(rowMax).y, j = 0.0;
+        for (int a = 0; a < 2048; a++) {
+            j = float(a);
+            if (j > 0.45 * n) { j = 0.0; break; }        // nothing lit up to the middle: a black picture, not a bar
+            float c = (j + 0.5) / n; if (i == 1 || i == 3) c = 1.0 - c;
+            if ((col ? IMG_NORM_PIXEL(colMax, vec2(c, 0.5)).r : IMG_NORM_PIXEL(rowMax, vec2(0.5, c)).r) >= 2.0) break;
+        }
+        j /= n;
+        vec4 old = IMG_NORM_PIXEL(bars, uv);
+        bool first = !valid(old.b, 0.5, 1.5) || !valid(old.r, 0.0, 0.5) || !valid(old.g, 0.0, 100.0);
+        float wait = first ? 9.0 : (j > old.r + 0.003 ? old.g + st(7) : 0.0);
+        o = vec4(j < old.r || wait > 2.0 ? j : old.r, wait > 2.0 ? 0.0 : wait, 1.0, 1.0);
+    } else if (PASSINDEX == 5) o.r = bilateral(p, s, 0);
+    else if (PASSINDEX == 6) o.r = bilateral(p, s, 1);
+    else if (PASSINDEX == 7) o.r = bilateral(p, s, 2);
+    else if (PASSINDEX == 8) {             // bright level of the figure: 95 % of it is darker
+        float lo = 0.0, hi = 100.0;
+        for (int b = 0; b < 8; b++) {
+            float mid = 0.5 * (lo + hi), n = 0.0, d = 0.0, n1 = 0.0;
+            for (int y = 0; y < 27; y++) for (int x = 0; x < 48; x++) {
+                vec2 w = (vec2(float(x), float(y)) + 0.5) / vec2(48.0, 27.0);
+                float v = IMG_NORM_PIXEL(sm3, w).r, m = step(0.5, IMG_NORM_PIXEL(held, w).g);
+                n += m; d += m * step(v, mid); n1 += step(v, mid);
+            }
+            float sh = n > 26.0 ? d / n : n1 / 1296.0;
+            if (sh < 0.95) lo = mid; else hi = mid;
+        }
+        o.r = 0.5 * (lo + hi);
+    } else if (PASSINDEX == 9) o.rgb = tensor(p, s);
+    else if (PASSINDEX == 10 || PASSINDEX == 11) {
+        vec3 a = vec3(0.0); float w = 0.0;
+        for (int i = -8; i <= 8; i++) {
+            float g = gs(float(i), 4.0);
+            a += g * (PASSINDEX == 10 ? n_tens(p + vec2(float(i) * q, 0.0), s).rgb : n_tensH(p + vec2(0.0, float(i) * q), s).rgb); w += g;
+        }
+        o.rgb = PASSINDEX == 10 ? a / w : flowOf(a / w);
+    } else if (PASSINDEX == 12) o.r = across(p, s, 0);
+    else if (PASSINDEX == 13) o.r = along(p, s, 0, 6.0, 1.0, 12);
+    else if (PASSINDEX == 14) o.r = across(p, s, 1);
+    else if (PASSINDEX == 15) o.r = max(n_lineA(p, s).r, 0.5 * along(p, s, 1, 7.0, 1.0, 14));
+    else if (PASSINDEX == 16) o.r = along(p, s, 2, 30.0, 2.0, 30);
+    else if (PASSINDEX == 17) {            // line, heaviness, crumbs
+        float d = n_lineB(p, s).r * thin(), sup = n_longness(p, s).r, lo = keepFrom();
+        float raw = sst(0.9, 2.0, d), keep = sst(lo, lo + 0.2, sup);
+        o.rgb = vec3(max(raw, sst(0.3, 0.9, d) * sst(lo + 0.05, lo + 0.25, sup)) * keep, sst(0.68, 0.92, sup), raw * (1.0 - keep));
+    } else if (PASSINDEX == 18 || PASSINDEX == 19) {   // quarter size: line, crumbs, brightness / brightness, mask
+        vec2 h = IMG_SIZE(ink); vec3 a = vec3(0.0);
+        for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) {
+            vec2 w = uv + (vec2(float(x), float(y)) - 1.5) / h;
+            vec3 f = IMG_NORM_PIXEL(ink, w).rgb; float v = IMG_NORM_PIXEL(sm3, w).r * toLevel();
+            a += (PASSINDEX == 18 ? vec3(f.r, f.b, v) : vec3(v, IMG_NORM_PIXEL(held, w).g, 0.0)) / 16.0;
+        }
+        o.rgb = a;
+    } else if (PASSINDEX >= 20 && PASSINDEX <= 23) {
+        vec3 sg = PASSINDEX < 22 ? vec3(34.0, 8.0, 16.0) : vec3(6.0, 6.0, 6.0), a = vec3(0.0), w = vec3(0.0);
+        for (int i = -18; i <= 18; i++) {
+            float x = float(i) * (PASSINDEX < 22 ? 4.0 : 1.0);
+            vec2 d = (PASSINDEX == 20 || PASSINDEX == 22) ? vec2(x * q, 0.0) : vec2(0.0, x * q);
+            vec3 v = PASSINDEX == 20 ? n_packA(p + d, s).rgb : PASSINDEX == 21 ? n_blurAH(p + d, s).rgb
+                   : PASSINDEX == 22 ? b_packB(p + d, s).rgb : b_blurBH(p + d, s).rgb;
+            vec3 g = exp(-x * x / (2.0 * sg * sg)); a += g * v; w += g;
+        }
+        o.rgb = a / w;
+    } else if (PASSINDEX == 24) {          // where the hatching goes: dark places near lines, and the crumbs
+        vec3 a = n_blurA(p, s).rgb, b = n_blurB(p, s).rgb;
+        vec2 x = (p - 0.5 * s) / q; float seed = st(2), hd = 1.0 - safe(hatchingThreshold, 0.0, 1.0, 0.5);   // 0 = no hatching
+        float near = clamp(a.r / 0.07 * mix(0.3, 1.7, hd), 0.0, 1.0);
+        float sh = sst(0.0, 20.0, 72.0 * hd - b.r) * near * 0.95
+                 + sst(0.08, 0.22, a.g) * sst(0.0, 22.0, 66.0 - b.r) * 0.6;
+        float gp = (vnoise(x / 95.0, seed) + 0.5 * vnoise(x / 47.0 + 9.0, seed + 3.0) - 0.75) / 0.25;
+        sh *= sst(-1.0, 0.3, gp) * sst(0.0, 0.05, hd);
+        o.r = clamp(sh, 0.0, 1.0) * sst(0.15, 0.45, b.g);
+    } else {
+        vec2 h = IMG_SIZE(ink), a = uv * h, x = (uv - 0.5) * s / k(s);
+        float seed = st(2);
+        vec3 f = b_ink(a, h).rgb;
+        float l = f.r, dl = 0.0, r = 1.0 * k(h);
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (i * j == 0) dl = max(dl, b_ink(a + vec2(float(i), float(j)) * r, h).r);
+        vec2 qs = IMG_SIZE(blurA);
+        vec3 ba = b_blurA(uv * qs, qs).rgb, bb = b_blurB(uv * qs, qs).rgb;
+        float v = b_sm3(a, h).r * toLevel();
+        float spot = sst(13.0, 22.0, ba.b - v) * sst(0.0, 20.0, 60.0 - v);
+        float line = max(l * (0.5 + 0.5 * f.g), dl * f.g);
+        float fig = sst(0.15, 0.45, bb.g);
+        float inkv = max(max(line, spot * 0.9), 0.8 * hatching(x, seed)) * fig;
+        inkv = max(inkv, line * f.g * safe(sceneryOpacity, 0.0, 1.0, 0.25) * (1.0 - fig));
+        if (frameOn < 0.5) {
+            vec2 e = step(vec2(bar(0), bar(2)), uv) * step(uv, 1.0 - vec2(bar(1), bar(3)));
+            inkv *= e.x * e.y;
+        }
+        float gr = (vnoise(x / 1.7, seed + 5.0) + vnoise(x / 1.1 + 7.0, seed + 8.0) - 1.0) * 2.4;
+        inkv = clamp(inkv * (1.0 + 0.2 * gr), 0.0, 1.0);
+        o = paperOn > 0.5 ? vec4(vec3(mix(0.969, 0.125, inkv)), 1.0) : vec4(vec3(0.125) * inkv, inkv);
+    }
+    gl_FragColor = o;
+}
