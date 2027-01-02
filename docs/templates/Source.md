@@ -83,8 +83,7 @@ Tested sizes:
 
 ## Known issues
 
-See [open issues for this patch](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Apatch%3A<patch_name>).
-<!-- Replace <patch_name> with the label name after "patch:" (lowercase, no version suffix, spaces as "_"). See CLAUDE.md, "Issues and ideas". -->
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
@@ -105,7 +104,7 @@ CHECKLIST BEFORE COMMIT (delete this block)
 [ ] .wire is valid JSON:
       python3 -m json.tool "<Patch Name>.wire" > /dev/null
 [ ] Patch "description" in the .wire matches this README
-[ ] patch.meta: author, mail, url filled; licenseName "Unlicense"; identifier unique
+[ ] patch.meta: author, mail, url filled; licenseName "GPL-3.0-or-later"; identifier unique
 [ ] No controls duplicating Arena (global opacity/position/scale/rotation)
 [ ] `Scale` is the first parameter; `Clock` follows only if used (docs/GLOSSARY.md)
 [ ] Group `Backdrop` with `Backdrop On` and `Backdrop Color`
@@ -114,8 +113,6 @@ CHECKLIST BEFORE COMMIT (delete this block)
 [ ] Every control label has at most 20 characters
 [ ] Every slider tested at both extremes: no NaN, no black/frozen output
 [ ] README updated: Last updated, Changelog
-[ ] Tested on the show machine at the sizes listed above
-    (the commit states "Tested in <Wire/Arena> (<sizes>)" or "Untested")
+[ ] Tested thoroughly in Wire and Arena at the sizes listed above
 [ ] Folder is in sources/; root README.md lists the patch under "Sources"
-[ ] Label patch:<patch_name> exists (ask the repo owner)
 -->

@@ -2,7 +2,7 @@
 
 An effect in which the brightness of the clip below decides what burns: logos, text or silhouettes.
 
-Last updated: 2026-11-13
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -79,10 +79,11 @@ Tested sizes (in Wire):
 
 ## Known issues
 
-See [open issues for this patch](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Apatch%3Afire_mask).
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-11-13: Angle convention (#89): no degree unit in `Wind Direction`.
 - 2026-11-13: Glossary names: `Smoke Amount` → `Smoke Density`, `Smoke Life (s)` → `Smoke Life` (#100).
 - 2026-11-13: New section `Timing` (#108). `licenseName` set to Unlicense (#91).

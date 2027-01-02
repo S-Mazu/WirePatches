@@ -2,7 +2,7 @@
 
 An example source patch that shows how our patches adapt to any output surface: one projector, several projectors next to each other or on top of each other, or an LED wall of any shape. It has no show content. You load it to see the idea working, and you copy its nodes into your own patch.
 
-Last updated: 2026-11-13
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -243,10 +243,11 @@ Tested sizes (in Wire):
 
 ## Known issues
 
-See [open issues for this patch](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Aexample%3Ascaler).
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-11-13: `licenseName` set to Unlicense (#91).
 - 2026-11-13: Moved to `examples/Scaler/`; the surface model rules moved to `docs/PATCH_RULES.md`; label `example:scaler` (#88).
 - 2026-11-08: The picture now explains each element and how to try it. The README explains the logic and how to use it in your own patch.

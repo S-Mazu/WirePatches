@@ -1,70 +1,91 @@
 # Glossary
 
-Fixed terms for control names. Every patch and every revision uses only these.
+Fixed terms for control names. The same thing has the same name in every patch. New terms are added only after the names have been extracted from the patches and reconciled; never guessed.
 
-- **Consistent names**: the same thing has the same name in every patch.
-- New terms are added only after the names have been extracted from the patches and reconciled; never guessed.
-- Label length: at most 20 characters (see [PATCH_RULES.md](PATCH_RULES.md), "Controls").
+## Control order
+
+1. `Scale`
+2. `Clock`, if the patch has one
+3. `Show Field`, in patches that use the Motion Bridge
+4. `Spectrum In`, in patches that react to sound
+5. The groups. Patches that use the Motion Bridge start with `Field`.
+
+Items 1 to 4 are not in any group.
+
+## General
+
+- `<Element>` is the thing the control acts on (`Fan`, `Leaf`, `Ring`). If the label exceeds 20 characters, drop the prefix; the group names the element.
+- Plural for several elements (`Strings Opacity`), singular for one (`Moon Opacity`).
+- Lengths (size, width, height, spacing, offset) are in scene units ([PATCH_RULES](PATCH_RULES.md), "Surface model"). Never pixels.
+- Time is in seconds, angles are in degrees as in "Angles"; labels carry no unit for them. Other units are named in the label: `(Hz)`, `(fps)`.
 
 ## Terms
 
 | Term | Meaning | Rule |
 |---|---|---|
-| `Clock` | Controls the speed of the patch | Label exactly `Clock`. Directly after `Scale`, not in any group. Only for patches with a sequence (e.g. Rolling Landscape). Physical effects whose look breaks when slowed down or sped up (e.g. fire) have no `Clock`. Decide case by case for effects where slow motion just shows less action (e.g. Autumn Wind). |
-| `Backdrop` | Background behind the source | Group `Backdrop` containing `Backdrop On` and `Backdrop Color`. |
-| `Physics` | All physics and motion settings of a patch | One group `Physics` holding all of them. |
-| `Scale` | Size of all elements relative to the output height (surface model) | Label exactly `Scale`. Default 1, wide range. First parameter of every patch, not in any group. |
-| `Sound Input` | Audio input and its conditioning | Group `Sound Input`. `Spectrum In` is its first entry, followed by `Boost`, `Gate`, `Fade`, then patch-specific controls. |
+| `Scale` | Size of all elements relative to the output height | Default 1, wide range. |
+| `Clock` | Speed of the patch | Only for patches with a sequence (e.g. Rolling Landscape). No `Clock` for physical effects whose look breaks when slowed down or sped up (fire). Case by case where slow motion just shows less action (Autumn Wind). |
+| `Spectrum In` | Sound source | |
+| `Sound Input` | Group: conditioning of the sound | `Boost`, `Gate`, `Fade`, then patch-specific controls. |
+| `Physics` | Group: all physics and motion settings | |
+| `Backdrop` | Group: background behind a source | |
 | `Performance Cap` | Upper limit of simultaneous items, for performance only | Default high. The README states that on very large surfaces it can limit the density. |
 | `Seed` | Random start value | |
-| `Light Source` | Where the light comes from | Angle as in "Angles": 0 = right, 90 = up, 135 = top left. Describes the position of the source, so it is not a `Direction`. |
+| `Light Source` | Position of the light, as an angle | Not a `Direction`. |
+| `History` | How many seconds of sound a patch shows at once | |
+| `Smoothing` | Time constant of a low-pass on a sound level | In `Sound Input`, after `Fade`. 0 = off. |
+| `Sharpness` | Sharpness of a projected image (light through glass, a lens) | 1 = sharp, lower values blur. |
+| `Drawing Rate (fps)` | How many new drawings per second a patch makes from a running clip | The highest value redraws every frame. Without effect while `Beat Sync` is on. |
+| `Beat Sync` | Switch: the pace follows Arena's tempo instead of a rate | If the tempo stands still, so does the picture. |
+| `Drawings per Beat` | New drawings per beat while `Beat Sync` is on | Steps 1/4, 1/2, 1, 2, 4, 8. |
+| `Shadow Lift` | Brightens the dark places of the clip for the drawing only, so that what is hidden there gets drawn | 0 = off. The clip itself stays as it is. |
+| `Cutout` | Switch: people are cut out of the clip and drawn apart from the rest | Off = the whole picture is treated alike. |
+| `Scenery Opacity` | Opacity of what is drawn around the people who are cut out | 0 = only the people. Without effect while `Cutout` is off. |
+| `Look` | Choice: the style in which the whole patch draws (`Pencil`, `Scratch`, `Ink Brush`) | All other controls act in every look. Also the name of its group. |
+| `Background` | Choice: what lies behind the drawing of an effect | `Off` = transparent. Sources have the group `Backdrop` instead. |
+| `Frame` | Switch: draws the edge of black bars in the clip as a frame | |
 
 ## Naming patterns
 
-`<Element>` is the thing the control acts on (e.g. `Fan`, `Leaf`, `Ring`). If the prefixed label exceeds 20 characters, drop the prefix; the group name identifies the element.
-
 | Pattern | Meaning | Rule |
 |---|---|---|
-| `<Element> X`, `<Element> Y` | Position of an element | |
-| `<Element> Z` | Depth | Only for depth in a scene with parallax. |
-| `<Element> Size` | Size of an element | Relative to the output height, multiplied by `Scale`. |
-| `<Element> Count` | Explicit number of parts of one object (rays, blades, layers, copies) | Does not grow with the surface. |
-| `<Element> Density` | Population: amount per reference area (output height × output height at `Scale` 1) | Grows with the surface. |
-| `<Element> Width` | Thickness of a line (line, edge, outline, border, ray, ring) | Relative to the output height, multiplied by `Scale`; never pixels. |
-| `<Element> Width`, `<Element> Height` | Dimensions of an element, used as a pair | Relative to the output height, multiplied by `Scale`; never pixels. |
-| `<Thing> Direction` | Where something moves or points to (wind, fall, flight) | Angle as in "Angles", 0 to 360. Always where it goes, never where it comes from. |
-| `<Thing> Direction Z` | Where something moves in depth, for a scene with real depth (e.g. wind towards the viewer) | Angle as in "Angles", 0 to 360, together with `<Thing> Direction`: 0 = away from the viewer into the depth (tailwind), 180 = towards the viewer (headwind), 90 = in the picture plane along `<Thing> Direction`, 270 = in the picture plane against it. |
-| `<Element> Rotation` | Orientation of an element | Angle as in "Angles", -180 to 180. 0 = the element's rest position. |
-| `<Element> Tilt` | Tilt of a flat element out of the picture plane, into depth | Angle as in "Angles", -180 to 180. 0 = facing the viewer, 90 = seen edge-on with its top edge turned away. `Rotation` turns in the picture plane, `Tilt` out of it. |
+| `<Element> X`, `<Element> Y` | Position | |
+| `<Element> Z` | Depth | Only in a scene with parallax. |
+| `<Element> Size` | Size | Point-like elements (stars) use a factor instead, 1 = default look. |
+| `<Element> Count` | Number of parts of one object (rays, blades, layers, copies) | Does not grow with the surface. |
+| `<Element> Density` | Amount per reference area (output height × output height at `Scale` 1) | Grows with the surface. |
+| `<Element> Width` | Thickness of a line (line, edge, outline, border, ray, ring) | |
+| `<Element> Width`, `<Element> Height` | Dimensions of an element, used as a pair | |
 | `<Element> Aspect` | Proportions of a shape | |
-| `<Element> Spacing` | Distance between copies | Relative to the output height, multiplied by `Scale`; never pixels. |
-| `<Element> Opacity` | Opacity of an element | Plural for several elements (`Strings Opacity`), singular for one (`Moon Opacity`). |
-| `<Element> Color` | Color of an element | |
+| `<Element> Spacing` | Distance between copies | |
+| `<Thing> Direction` | Where something moves or points to | Where it goes, never where it comes from. |
+| `<Thing> Direction Z` | Where something moves in depth | Together with `<Thing> Direction`. |
+| `<Element> Rotation` | Orientation in the picture plane | 0 = rest position. |
+| `<Element> Tilt` | Tilt out of the picture plane | |
+| `<Element> Opacity` | Opacity of an element that covers what lies behind it (moon, dust, clouds) | Light uses `Brightness`. |
+| `<Element> Brightness` | Brightness of an element that gives light (glow, aurora, nebula) | 0 = off. |
+| `<Element> Color` | Color | |
 | `<Element> Life` | Lifetime of emitted elements | |
-| `<Element> Twinkle` | Flicker of each element on its own, as stars twinkle | 0 = steady. Strength of the flicker, not its speed. |
-| `<Force> Strength` | Strength of a force or of a reaction (`Wind Strength`, `Fall Strength`, later e.g. `Wave Strength`) | 0 = no effect. Negative only where the reverse makes sense. |
-| `<Element> On` | Switches an element on or off | |
-| `Show <X>` | Helper view or overlay (`Show Input`, `Show Meter`) | |
-| `Scatter` | Random offset per copy | Stable over time, in reference units multiplied by `Scale`. |
-| `Spread` | Random range around a point or direction | |
-| `<Property> Variation` | Random deviation per item | Stable over the item's life, as a share of the base value. Hue in degrees. |
+| `<Element> Twinkle` | Flicker of each element on its own | 0 = steady. Strength, not speed. |
+| `<Element> Jitter` | Fine, steady trembling of an element's shape | 0 = smooth. Strength, not speed. |
+| `<Element> Threshold` | How strong something in the clip must be before the element is drawn (`Line Threshold`, `Hatching Threshold`) | Higher = less of the element. |
+| `<Force> Strength` | Strength of a force or reaction (`Wind Strength`, `Fall Strength`) | 0 = no effect. Negative only where the reverse makes sense. |
+| `<Thing> Speed` | Speed of a motion that runs in real time (`Ripple Speed`, `Wave Speed`) | 0 = stands still, 1 = the reference speed the README names. For patches without `Clock`. |
+| `<Element>` | Switches an element on or off (`Cutout`, `Frame`) | The label never contains `On` or `Off`; the switch shows them. |
+| `<Event>` | Starts an event (`Shooting Star`, `Lightning`) | Label is the event's name alone. 0 to 2, default 0: every rise through 1 starts one event; the value must fall below 1 before the next one. Nothing else in the patch starts it. Made for Arena's FFT, BPM Sync, a timeline or MIDI. |
+| `Show <X>` | Helper view or overlay (`Show Field`, `Show Meter`) | |
+| `Scatter` | Random position offset per item | Stable over time. |
+| `<Property> Variation` | Random deviation per item from the base value, ± | Stable over the item's life. Share of the base value; angles and hue in degrees. |
 
 ## Angles
 
-One convention for every angle in every patch:
-
-- 0 = to the right, 90 = up, 180 = to the left, 270 = down. Positive turns are counter-clockwise.
-  Example: rising smoke is 90; an element at `Rotation` 90 that pointed right now points up.
-- Directions (`<Thing> Direction`): 0 to 360, where something goes.
-  In depth (`<Thing> Direction Z`): 0 = away from the viewer, 180 = towards the viewer, 90 = along `<Thing> Direction` in the picture plane.
-- Rotations (`<Element> Rotation`): -180 to 180, one full turn with the rest position in the middle.
-- Tilts (`<Element> Tilt`): -180 to 180; 0 = facing the viewer, 90 = edge-on.
-  Amounts of turning that are not an orientation (e.g. `Blade Twist`) may exceed one turn.
-- Spans (`Spread`, `<Element> Fill`, `Hue Range`): 0 to 360; `<Property> Variation` 0 to 180.
-- Hue: 0 to 360 on the color wheel.
+- 0 = right, 90 = up, 180 = left, 270 = down. Positive turns are counter-clockwise. Example: rising smoke is 90.
+- `Direction`: 0 to 360.
+- `Direction Z`: 0 to 360. 0 = away from the viewer (tailwind), 180 = towards the viewer (headwind), 90 = in the picture plane along `Direction`, 270 = against it.
+- `Rotation`: -180 to 180.
+- `Tilt`: -180 to 180. 0 = facing the viewer, 90 = edge-on with the top edge turned away.
+- `Light Source`: 0 to 360, like `Direction`, but the position.
+- Amounts of turning that are not an orientation (e.g. `Blade Twist`) may exceed one turn.
+- Spans (`<Element> Fill`, `Hue Range`): 0 to 360. `<Property> Variation`: 0 to 180.
+- Hue: 0 to 360.
 - Not used as labels: `Angle`, `Dir`.
-
-## Units
-
-- Time is in seconds and angles are in degrees; labels carry no unit for them.
-- Other units are named in the label: `(Hz)`.

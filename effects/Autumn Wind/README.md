@@ -2,7 +2,7 @@
 
 An effect: 16 kinds of items drift through a real space in front of the viewer, over the clip below, with depth, gusts, tumble and eddies.
 
-Last updated: 2026-11-25
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -102,10 +102,11 @@ When the clip's aspect ratio differs from the composition's, Arena also shows it
 
 ## Known issues
 
-See [open issues for this patch](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Apatch%3Aautumn_wind).
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-11-25: Item sizes balanced against each other (raindrops, snowflakes and stars smaller, newspaper larger). `Hue Variation` (degrees) replaces `Color Variation` and `Variation Color`. Only flat items flip (bowlers no longer look stretched). Eddies whirl heavy items less, so raindrops fall straight. Oak Leaf replaces Chestnut (`Oak Leaf Density`, `Oak Leaf Color`).
 - 2026-11-25: Real depth (#142). The items fly in a space in front of the viewer; new `Wind Direction Z` (towards and away from the viewer), `Vanishing Point X`, `Vanishing Point Y`. Real time instead of `Clock`. Items leaving the space re-enter where the wind brings them in. Gusts travel as fronts, `Tumble` also flips the items (darker back), eddies are volumes with their own axis and are carried by the wind. Near items are drawn over far ones.
 - 2026-11-13: Glossary (#95, #89): `<Item> Amount` → `<Item> Density` (items per reference area, so wider surfaces and a smaller `Scale` get more items; defaults adjusted to keep the 16:9 look); `Max Items` → `Performance Cap` (limit only); `Object Size` → `Item Size`; no degree unit in `Wind Direction` and `Fall Direction`. `Variation Color` stays.

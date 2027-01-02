@@ -2,7 +2,7 @@
 
 An effect: glowing points over the clip below. Fireflies that roam the whole frame, or stars caught in a vessel that fall, bounce, collide and simmer.
 
-Last updated: 2026-11-13
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -84,10 +84,11 @@ Tested sizes:
 
 ## Known issues
 
-See [open issues for this patch](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Apatch%3Astar_globe).
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-11-13: Glossary (#97, #89): `Gravity` → `Fall Strength`, `Gravity Dir` → `Fall Direction`; `Shape`, `Size`, `Width`, `Rotation` → `Container Shape`, `Container Size`, `Container Aspect`, `Container Rotation` (-180 to 180); `Corners` → `Corner Count`; `Amount` → `Star Count`; `Twinkle` → `Star Twinkle`.
 - 2026-11-13: Section `Time` renamed to `Timing` (#108). `licenseName` set to Unlicense (#91).
 - 2026-11-11: Rebuilt as an effect with one shader (#50, #35). Real time instead of `Physics Clock`; the motion no longer repeats. Shapes Frame, Circle, Polygon and Heart instead of a stepless morph; Trapezoid removed. New `Simmer`, `Wander`, `Twinkle`, `Scale`. Physics in one group; `Jolt` and `Jitter` removed (Simmer replaces Jitter). `Line Width` in output heights instead of pixels. `Opacity` and `Backdrop` removed. Shader in `Resource/` with a relative path (#8).

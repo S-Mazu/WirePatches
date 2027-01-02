@@ -4,7 +4,7 @@ Motion Bridge - Fireflies is an effect on the [Motion Bridge](../../tools/Motion
 
 **It needs the Motion Bridge.** The patch reacts only to the bridge's Spout texture `Motion Bridge`: the bridge with a 2D lidar, set up for the room, must run on the same computer as Arena. Without it the fireflies just fly about.
 
-Last updated: 2026-11-26
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -119,10 +119,11 @@ Tested sizes:
 
 ## Known issues
 
-See [open issues for this patch](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Apatch%3Amotion_bridge_-_fireflies).
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-11-26: The field is spread with a soft maximum instead of an average, as in Motion Bridge - Autumn Wind: the sensor sees a person only as a thin arc, which the average thinned out below the thresholds, so live the fireflies barely gathered and barely fled. Controls unchanged. Tested in Arena with the live sensor (fireflies gather at someone standing and flee from motion) and a simulated object, at 1920×1080, 5760×1080, 1920×3240, 1080×1920, 4096×512 and 512×512.
 - 2026-11-22: `Show Field` without the bridge hatches everything (before: the whole field light grey, as if it were evaluated). Tested in Arena (1920×1080): bridge stopped, all hatched; bridge started, the seen area light grey again.
 - 2026-11-22: `Scale` follows the surface model with the scene coordinates of the example Scaler, as in Rolling Landscape: one transform, everything in scene units; before, single quantities were multiplied by `Scale` by hand (#133). The floor plane is measured in scene units both ways, so at the default horizon about a third fewer fireflies are on the floor. `Show Field` is the second control after `Scale`, the group Field follows it; `Show Field` shows what is evaluated (light grey) and hatches the rest; `Field Size` scales the field as set; `Field Height` documents true proportions. Controls and their ranges are unchanged. Tested in Arena (1920×1080) with the live sensor and a simulated object, next to the previous version: at `Scale` 1 fireflies of the same size and number on the screen and on the floor; `Scale` 0.33 (more, smaller; on the floor the horizon lower) and 3 (few, big); field placement as before; `Show Field` on the screen and on the floor, `Field Size` 0.5; bridge stopped (no NaN) and restarted; the fireflies gather at a standing object. Patch loads in Wire.

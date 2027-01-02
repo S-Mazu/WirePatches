@@ -1,0 +1,95 @@
+{
+	"meta": {
+		"deploymentTarget": {
+			"branch": "",
+			"name": "Wire",
+			"version": {
+				"major": 7,
+				"minor": 29,
+				"patch": 0
+			}
+		},
+		"saveTarget": {
+			"branch": "",
+			"name": "Wire",
+			"version": {
+				"major": 7,
+				"minor": 29,
+				"patch": 0
+			}
+		}
+	},
+	"preset": {
+		"Hakuin Ink Brush": {
+			"10": {
+				"type": "string",
+				"value": "Test Card"
+			},
+			"11": {
+				"type": "float",
+				"value": 1
+			},
+			"12": {
+				"type": "float",
+				"value": 12
+			},
+			"13": {
+				"type": "float",
+				"value": 0
+			},
+			"14": {
+				"type": "float",
+				"value": 4
+			},
+			"15": {
+				"type": "float",
+				"value": 1
+			},
+			"16": {
+				"type": "float",
+				"value": 0.25
+			},
+			"17": {
+				"type": "float",
+				"value": 0.65
+			},
+			"18": {
+				"type": "float",
+				"value": 0.018
+			},
+			"19": {
+				"type": "float",
+				"value": 0.8
+			},
+			"20": {
+				"type": "float",
+				"value": 1
+			},
+			"21": {
+				"type": "float",
+				"value": 0
+			},
+			"22": {
+				"type": "color",
+				"value": [
+					0.1256,
+					0.1256,
+					0.1256,
+					1
+				]
+			},
+			"23": {
+				"type": "float",
+				"value": 0
+			},
+			"25": {
+				"type": "float",
+				"value": 2
+			},
+			"26": {
+				"type": "float",
+				"value": 0
+			}
+		}
+	}
+}

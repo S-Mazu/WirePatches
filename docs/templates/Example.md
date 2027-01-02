@@ -81,8 +81,7 @@ Tested sizes:
 
 ## Known issues
 
-See [open issues for this example](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Aexample%3A<example_name>).
-<!-- Replace <example_name> with the label name after "example:" (lowercase, spaces as "_"). See CLAUDE.md, "Issues and ideas". -->
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
@@ -103,11 +102,10 @@ CHECKLIST BEFORE COMMIT (delete this block)
 [ ] .wire is valid JSON:
       python3 -m json.tool "<Example Name>.wire" > /dev/null
 [ ] Patch "description" in the .wire matches this README
-[ ] patch.meta: author, mail, url filled; licenseName "Unlicense"; identifier unique
+[ ] patch.meta: author, mail, url filled; licenseName "GPL-3.0-or-later"; identifier unique
 [ ] Follows the surface model
 [ ] Every slider tested at both extremes: no NaN, no black/frozen output
 [ ] README updated: Last updated, Changelog
-[ ] Tested on the show machine (the commit states "Tested in <Wire/Arena> (<sizes>)" or "Untested")
+[ ] Tested thoroughly in Wire and Arena
 [ ] Root README.md lists the example under "Examples"
-[ ] Label example:<example_name> exists (ask the repo owner)
 -->

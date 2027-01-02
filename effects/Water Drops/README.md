@@ -2,7 +2,7 @@
 
 An effect: a view straight down onto water over the clip below. Objects fall in, rings spread, interfere and reflect at the edges of the frame.
 
-Last updated: 2026-11-13
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -77,10 +77,11 @@ Tested sizes:
 
 ## Known issues
 
-See [open issues for this patch](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Apatch%3Awater_drops).
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-11-13: Angle convention (#89): `Light Angle` renamed to `Light Source`; same values.
 - 2026-11-13: Glossary names: `Wave Life (s)` → `Wave Life`, `Fall Time (s)` → `Fall Time` (#101).
 - 2026-11-13: Section `Time` renamed to `Timing` (#108). `licenseName` set to Unlicense (#91).

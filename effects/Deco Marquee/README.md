@@ -2,7 +2,7 @@
 
 An effect: an Art Deco theatre frame with chasing marquee lamps, on top of the clip below.
 
-Last updated: 2026-11-13
+Last updated: 2027-01-01
 
 ## Vision
 
@@ -76,10 +76,11 @@ Tested sizes (in Wire):
 
 ## Known issues
 
-See [open issues for this patch](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Apatch%3Adeco_marquee).
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: `licenseName` set to GPL-3.0-or-later (#172).
 - 2026-11-13: `Scale` is now the first parameter, before `Clock` (#92). Section `Clock` renamed to `Timing` (#108). `licenseName` set to Unlicense (#91).
 - 2026-11-09: Split from Deco Marquee v2 and rebuilt as an effect with the frame and the lamps; the fan moved to Deco Fan (#42, #25). New border styles and chase modes, `Filament`, `Scale`. Lamps stay clear of the corners.
 

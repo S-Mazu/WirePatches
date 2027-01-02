@@ -2,7 +2,7 @@
 
 Motion Bridge is a tool: it reads a 2D lidar (LDROBOT STL-27L or STL-19P) and sends patches a Spout texture, 30 times per second, that says where in a defined area something is and where something moves. In Arena the texture is a clip, and a patch sits on that clip as a clip effect.
 
-Last updated: 2026-12-01
+Last updated: 2027-01-02
 
 ## Purpose
 
@@ -294,10 +294,11 @@ All settings are made in the window. Detection and field settings are saved in `
 
 ## Known issues
 
-See [open issues for this tool](https://github.com/S-Mazu/WirePatches/issues?q=is%3Aissue+is%3Aopen+label%3Atool%3Amotion_bridge).
+See the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-01: License changed from Unlicense to GPL-3.0-or-later (#172).
 - 2026-12-03: The fan is gone: it was set in the sensor's own frame and turned with a sensor that was turned or moved. What counts is decided by things fixed in the room: area, exclusions, barriers. Rooms with a fan still load. A sensor found at a new place reads its empty room from the map up to the first cell not known to be free; space that sensors placed well see through is carved free during the show (free-space carving), and its empty room is read again every 3 s, so it grows as the sensor sees. Before, rays stopped at the edge of what the measurement had seen (43 % of the rays of a sensor in the test room), and nothing behind that edge counted as foreground. A lost sensor's log line says what its last turn consisted of (same, closer, farther, inside the near field, no return, new). Unit tests: 159 pass.
 - 2026-12-03: First live test at a measured venue, and what it showed: a sensor found again by a search was lost again at once (its short-term fit still held the bad turns; it now starts anew, as AMCL resets its means after a relocation); searches found wrong places 4.5 to 5 m away (a find now needs the best other place to score at most 80 % of it, Lowe's ratio test, and is confirmed by 3 s of turns that fit before the sensor is back in the field); a find overwrote the measured empty room on disk (the file now keeps the measured place and empty room; what the map gives is used until the room is measured again); a sensor at rest was corrected by 1 to 4 mm every 10 to 20 s (successive turns are not independent; the standard errors now use the effective number of samples, n (1 - rho) / (1 + rho)). The change layer is counted in the minute line instead of a line per change; rotations stay within +-180 degrees. Unit tests: 159 pass.
 - 2026-12-03: Watching the sensors reworked, every threshold from the datasheets, a published method or the user's choice (see "How it works", 9). A ring buffer per sensor compares every turn with the last 3 s; a turn of which half or more differs (inside the fan) is left out of the field at once, no accepted turn for 3 s means lost (`revwatch.py`). Locating in the room map uses a likelihood field with the datasheet's scatter and an interpolated distance map; every accepted turn is placed, moves are corrected from the sensor's angle step or 1 mm when the last 3 s agree (`localize.py`, `drift.py`). A lost sensor that sees something steady again is searched in the whole room map and works on where it is found, its empty room read from the map. What stays changed for 10 s goes into a change layer of the room map; the measured map never moves (`roommap.py`). Near field 6 cm, settable per sensor (*Ignore closer than*, step 4). The seen region shows only what was measured: no echo, nothing seen; a covered or lost sensor shows nothing. The datasheet values of both models are in `lidar.py`. Replaces the trial thresholds of 2026-12-02. Unit tests: 159 pass. Tested on the show machine only at a venue that was not measured: both sensors were rightly lost and not found elsewhere (best places 15 % and 40 % of their normal fit); the live test at a measured venue is still to do.
