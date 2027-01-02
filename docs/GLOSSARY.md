@@ -41,7 +41,7 @@ Items 1 to 4 are not in any group.
 | `Shadow Lift` | Brightens the dark places of the clip for the drawing only, so that what is hidden there gets drawn | 0 = off. The clip itself stays as it is. |
 | `Cutout` | Switch: people are cut out of the clip and drawn apart from the rest | Off = the whole picture is treated alike. |
 | `Scenery Opacity` | Opacity of what is drawn around the people who are cut out | 0 = only the people. Without effect while `Cutout` is off. |
-| `Look` | Choice: the style in which the whole patch draws (`Pencil`, `Scratch`) | All other controls act in every look. Also the name of its group. |
+| `Look` | Choice: the style in which the whole patch draws (`Pencil`, `Scratch`, `Ink Brush`) | All other controls act in every look. Also the name of its group. |
 | `Background` | Choice: what lies behind the drawing of an effect | `Off` = transparent. Sources have the group `Backdrop` instead. |
 | `Frame` | Switch: draws the edge of black bars in the clip as a frame | |
 

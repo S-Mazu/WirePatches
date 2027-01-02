@@ -1,6 +1,6 @@
 # Take On Me
 
-Take On Me is an effect over the clip below: it draws running film by hand, with a pencil on white paper or scratched into black film with a needle. Few clear lines, heavy outlines, hatching only in the shade. The drawing is renewed at its own pace, freely or on the beat.
+Take On Me is an effect over the clip below: it draws running film by hand, with a pencil on white paper, scratched into black film with a needle, or with an ink brush. Few clear lines, heavy outlines, hatching only in the shade. The drawing is renewed at its own pace, freely or on the beat.
 
 Last updated: 2027-01-02
 
@@ -10,13 +10,15 @@ Last updated: 2027-01-02
 
 **Scratch:** Len Lye's film "Free Radicals" (1958/79), scratched into black film frame by frame: short straight pieces with hard kinks, uneven thickness, frayed edges, grooves in the stroke, every frame scratched anew. Only the stroke is taken from it, there are no figures in that film.
 
-Both looks draw the same lines, hatching and filled places; only the stroke differs. The effect is made for trying out with film material; it does not have to work with every clip.
+**Ink Brush:** the brush drawings of the Japanese monk Hakuin (1686 to 1769): broad strokes in one sweep that start full and run out of ink at the end, where the bristles leave streaks. Only the stroke is taken from them. There is no ink wash. Fine things and short strokes get lost, and that is wanted.
+
+All looks draw the same lines, hatching and filled places; only the stroke differs. The effect is made for trying out with film material; it does not have to work with every clip.
 
 ## Requirements
 
 - Resolume Wire / Arena: 7.29.0 (uses Wire's `Human Segmentation`)
 - Inputs: the clip below (`Texture In`)
-- Performance: medium to heavy. Arena 7.29 on an RTX 5080 Laptop GPU, 24 pictures per second, 12 drawings per second: 22 % of the GPU at 1920×1080 with `Cutout` Off, 28 % with it On, 33 % at 5760×1080 with it On. With a 120 Hz screen Arena renders more pictures and the load rises, at 1920×1080 with `Cutout` Off to 41 % (Scratch: 42 %, with 24 drawings per second 56 %; 76 % at 5760×1080). The clip alone takes 1 to 4 %. Between two drawings the patch rests, so a lower `Drawing Rate (fps)` saves load; 60 redraws every picture (38 %, `Cutout` Off).
+- Performance: medium to heavy. Arena 7.29 on an RTX 5080 Laptop GPU, 24 pictures per second, 12 drawings per second: 22 % of the GPU at 1920×1080 with `Cutout` Off, 28 % with it On, 33 % at 5760×1080 with it On. With a 120 Hz screen Arena renders more pictures and the load rises, at 1920×1080 with `Cutout` Off to 41 to 45 % in all three looks; with 24 drawings per second to 56 % with Scratch and 59 % with Ink Brush. At 5760×1080 Ink Brush takes 59 % with 12 drawings per second, Scratch 76 % with 24. The clip alone takes 1 to 4 %. Between two drawings the patch rests, so a lower `Drawing Rate (fps)` saves load; 60 redraws every picture (38 %, `Cutout` Off).
 
 ## Files
 
@@ -24,7 +26,7 @@ Both looks draw the same lines, hatching and filled places; only the stroke diff
 |---|---|
 | `Take On Me.wire` | The patch |
 | `Take On Me.cwired` | Compiled version, for users without an up-to-date Wire (needs Arena 7.29 or newer) |
-| `Resource/TakeOnMe.fs` | ISF shader: pace and hold buffer, detection of black bars, smoothing, lines along the edges, line weight by length, hatching, pencil, scratches and background. Written from the papers named in its header, no code taken over |
+| `Resource/TakeOnMe.fs` | ISF shader: pace and hold buffer, detection of black bars, smoothing, lines along the edges, line weight by length, hatching, pencil, scratches, brush strokes and background. Written from the papers named in its header, no code taken over |
 
 ## Installation
 
@@ -43,7 +45,7 @@ There is no `Clock`. The clip is taken over only when a new drawing starts; unti
 - `Scale` (0 to 10, default 1): size of the strokes relative to the output height. The clip itself keeps its size.
 
 **Look**
-- `Look` (Pencil / Scratch, default Pencil): the stroke everything is drawn with. Scratch needs a light `Line Color` and looks best with `Background` Film.
+- `Look` (Pencil / Scratch / Ink Brush, default Pencil): the stroke everything is drawn with. Scratch needs a light `Line Color` and looks best with `Background` Film. Ink Brush draws lines about three times as broad as Pencil at the same `Line Width`.
 - `Background` (Paper / Film / Off, default Paper): Paper = white. Film = black. Off = only the strokes on a transparent background, for mixing and coloring.
 - `Frame` (default On): On = the edge of black bars in the clip is drawn as a frame. Off = no line there. Only for clips with black bars.
 
@@ -69,6 +71,12 @@ There is no `Clock`. The clip is taken over only when a new drawing starts; unti
 ## Scratch
 
 A good start, close to the original: `Look` Scratch, `Background` Film, `Line Color` white, `Line Width` 0.014, `Line Jitter` 0.5, `Drawing Rate (fps)` 24. Up to a `Line Width` of about 0.02 the single scratches stay visible, from about 0.04 on they clump together. Filled dark places such as hair turn light.
+
+## Ink Brush
+
+A good start: `Look` Ink Brush, `Line Width` 0.018, `Line Threshold` 0.65, `Hatching Threshold` 0.62. With fewer lines and less hatching the single strokes stand free. For white ink on black set `Background` Film and a light `Line Color`.
+
+Each line is one stroke: it starts full, swells, and breaks into streaks at the end, where the ground shows through. Very long lines are divided into several strokes. The hatching is made of small strokes of the same kind. `Scale` from about 0.7 to 4 works best: below that the strokes break into pieces, above it they fray.
 
 ## Coloring
 
@@ -132,6 +140,7 @@ See also the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-02: Third look, `Ink Brush`, after the brush drawings of Hakuin. Pencil and Scratch stay as they were.
 - 2027-01-02: Second look, scratched into black film after Len Lye: `Look`, `Background` (replaces the switch `Paper`) and `Line Jitter` added, new group `Look` at the top. With the default values nothing changes (#168).
 - 2027-01-02: About half the GPU load with the same picture: computes only when a new drawing starts or a control is moved, and the detection of people rests while `Cutout` is Off. Trails described, all sizes tested (#168).
 - 2027-01-01: `Shadow Lift` added (#168).

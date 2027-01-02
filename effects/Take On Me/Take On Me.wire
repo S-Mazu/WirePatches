@@ -350,7 +350,7 @@
 					"patch": 0
 				}
 			},
-			"description": "Take On Me - the clip below drawn by hand, in two looks: with a pencil on white paper, after the video of the same name, or scratched into black film with a needle, after Len Lye's \"Free Radicals\". Few clear lines, heavy outlines, hatching only in the shade, redrawn at its own pace. Scale sizes the strokes relative to the output height. Look: Look (Pencil or Scratch), Background (Paper = white, Film = black, Off = only the strokes, transparent), Frame (draws the edge of black bars in the clip). Timing: Drawing Rate (fps) (new drawings per second, 60 = every frame), Beat Sync (the drawings follow Arena's tempo instead; if the tempo stands still, so does the drawing), Drawings per Beat (with Beat Sync; 1/4 = one drawing every 4 beats). Cutout: Cutout (people are cut out; Off = the whole picture is drawn, for clips without people or when the cutout fails), Scenery Opacity (long lines around the people). Lines: Line Threshold (how strong and long an edge must be to get a line; higher = fewer lines), Shadow Lift (brings back what is hidden in dark places, in the drawing only; 0 = off), Line Width, Line Jitter (shifts the lines at random with every new drawing; 0 = off), Line Color (of all strokes, also the hatching; default pencil gray, choose a light one on Film). Hatching: Hatching Threshold (how dark and close to a line a place must be to be hatched; higher = less, 1 = none). Shader: Resource/TakeOnMe.fs.",
+			"description": "Take On Me - the clip below drawn by hand, in three looks: with a pencil on white paper, after the video of the same name, scratched into black film with a needle, after Len Lye's \"Free Radicals\", or with an ink brush whose ink runs out at the end of each stroke, after Hakuin. Few clear lines, heavy outlines, hatching only in the shade, redrawn at its own pace. Scale sizes the strokes relative to the output height. Look: Look (Pencil, Scratch or Ink Brush), Background (Paper = white, Film = black, Off = only the strokes, transparent), Frame (draws the edge of black bars in the clip). Timing: Drawing Rate (fps) (new drawings per second, 60 = every frame), Beat Sync (the drawings follow Arena's tempo instead; if the tempo stands still, so does the drawing), Drawings per Beat (with Beat Sync; 1/4 = one drawing every 4 beats). Cutout: Cutout (people are cut out; Off = the whole picture is drawn, for clips without people or when the cutout fails), Scenery Opacity (long lines around the people). Lines: Line Threshold (how strong and long an edge must be to get a line; higher = fewer lines), Shadow Lift (brings back what is hidden in dark places, in the drawing only; 0 = off), Line Width, Line Jitter (shifts the lines at random with every new drawing; 0 = off), Line Color (of all strokes, also the hatching; default pencil gray, choose a light one on Film). Hatching: Hatching Threshold (how dark and close to a line a place must be to be hatched; higher = less, 1 = none). Shader: Resource/TakeOnMe.fs.",
 			"displayName": "Take On Me",
 			"identifier": "48c3fa3e-ecd7-46a6-9746-d9315853e7e2",
 			"licenseName": "GPL-3.0-or-later",
@@ -1677,7 +1677,7 @@
 					},
 					"max": {
 						"type": "float",
-						"value": 1
+						"value": 2
 					},
 					"min": {
 						"type": "float",
@@ -1699,9 +1699,17 @@
 						"type": "float",
 						"value": 1
 					},
+					"option2-label": {
+						"type": "string",
+						"value": "Ink Brush"
+					},
+					"option2-value": {
+						"type": "float",
+						"value": 2
+					},
 					"options-count": {
 						"type": "integer",
-						"value": 2
+						"value": 3
 					},
 					"unit": {
 						"type": "integer",
@@ -2041,7 +2049,7 @@
 									},
 									{
 										"defaultValue": 0,
-										"max": 1,
+										"max": 2,
 										"min": 0,
 										"name": "strokeLook",
 										"type": "float"
