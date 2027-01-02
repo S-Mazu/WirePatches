@@ -2,22 +2,24 @@
 whether any position sees it.
 
 A ray of the lidar ends at the first surface it hits. Behind that point the sensor knows nothing: the
-cell may be empty or taken, it lies in the shadow. The seen region of one position is, for each 0.5
-degree direction, the distance up to
+cell may be empty or taken, it lies in the shadow. The seen region of one position is what its last
+revolution really measured: for each 0.5 degree direction the distance up to
 
 - the nearest measured point in that direction (a body, a wall, a pole: anything physical); a direction
   between two points of a coarser sensor (STL-19P: one point every 0.72 degrees) takes its neighbours',
-- or, without a return in that direction, the empty room's distance there (FAR_MM if the empty room had
-  no return either: nothing within the sensor's range),
-- but at most up to the first barrier (a sensor does not look through barriers),
-- and nothing outside the position's fan.
+- nothing in a direction without a return beyond the near field (no echo, or something right on the
+  sensor: a hand, a box over it): no distance was measured there, so nothing counts as seen,
+- at most up to the first barrier (a sensor does not look through barriers),
+
+A sensor whose revolution was dropped or that is lost (revwatch.py) sees nothing at all: it is not in the
+measurement.
 
 Several positions see the union of their regions. Simulated objects cast no shadow.
 """
 import numpy as np
 
 from field import area_mask
-from scene import BINS, FAR_MM, MIN_MM, bin_of, to_xy
+from scene import BINS, bin_of, to_xy
 
 CENTRES = (np.arange(BINS) + 0.5) * (360.0 / BINS)     # sensor angle of each bin, degrees
 
@@ -47,19 +49,15 @@ def reach(st, angle, dist, barriers=()):
     """Seen distance (mm) per 0.5 degree bin of one position, from one revolution."""
     angle, dist = np.asarray(angle, float), np.asarray(dist, float)
     r = np.full(BINS, np.inf)
-    ok = dist >= MIN_MM
+    ok = dist >= st.near_mm
     if ok.any():
         np.minimum.at(r, bin_of(angle[ok]), dist[ok])
     measured = np.zeros(BINS, bool)             # bins that got a measurement, with or without a return
     measured[bin_of(angle)] = True
     if len(angle) and not measured.all():       # STL-19P: a point every 0.72 deg leaves single bins without one;
         r = np.where(measured, r, np.minimum(np.roll(r, 1), np.roll(r, -1)))    # they see as far as their neighbours
-    empty = ~np.isfinite(r)
-    bg = st.bg.dist if st.bg is not None and st.bg.ok else np.full(BINS, np.nan)
-    fallback = np.where(np.isfinite(bg), bg, FAR_MM)
-    r = np.where(empty, fallback, r)
+    r = np.where(np.isfinite(r), r, 0.0)        # no return measured: nothing seen in that direction
     r = np.minimum(r, ray_barrier(st, barriers))
-    r[~st.fan_mask(CENTRES)] = 0.0
     return r.astype(np.float32)
 
 

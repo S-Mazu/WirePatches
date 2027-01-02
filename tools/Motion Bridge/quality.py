@@ -5,7 +5,7 @@ import os
 import statistics
 import time
 
-from scene import MIN_MM
+from scene import NEAR_MM
 
 log = logging.getLogger(__name__)
 
@@ -31,7 +31,7 @@ class Quality:
         self.last_t = 0.0
 
     def add(self, rev, n_objects: int, crc_bad: int) -> None:
-        v = 100.0 * float((rev.dist >= MIN_MM).mean())
+        v = 100.0 * float((rev.dist >= NEAR_MM).mean())
         self.revs += 1
         self.hz.append(rev.hz)
         self.valid.append(v)

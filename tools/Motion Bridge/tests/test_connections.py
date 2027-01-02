@@ -111,11 +111,10 @@ class EnginePositions(unittest.TestCase):
 
     def test_a_second_sensor_gets_its_own_position(self):
         eng, _ = engine_with([Station('A', 'A', port='usb@1-1.2')])
-        b = eng.new_position('A')
-        self.assertIsNone(b.port)
-        self.assertEqual(eng.room.station('A').port, 'usb@1-1.2')               # A keeps its sensor
-        eng.set_port(b.sid, 'COM20')
+        done = eng.assign_sensors([('COM19', 'STL-19P'), ('COM20', 'STL-27L')])
+        self.assertEqual(done, [('B', 'usb@1-1.1', True)])                     # COM19 is A's already
         self.assertEqual([s.port for s in eng.room.stations], ['usb@1-1.2', 'usb@1-1.1'])
+        self.assertEqual(eng.room.station('B').model, 'STL-27L')
         self.assertEqual(sorted(eng.readers), ['usb@1-1.1', 'usb@1-1.2'])       # both read at once
 
     def test_model_is_learned_and_a_swap_reported_once(self):

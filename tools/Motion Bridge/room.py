@@ -22,7 +22,7 @@ import re
 
 import numpy as np
 
-from scene import Background, to_xy
+from scene import NEAR_MM, Background, to_xy
 
 MIN_BASE_MM = 300.0             # a base line shorter than this is not a base line
 MIN_SIZE_MM = 300.0             # the field is at least this wide and deep
@@ -38,20 +38,20 @@ def _rot(x, y, deg):
 class Station:
     """One sensor position: where it stands, where it looks, what it watches."""
 
-    def __init__(self, sid, name, x=0.0, y=0.0, rot=0.0, flip=False, fan_dir=0.0, fan_span=360.0, port=None,
-                 model=''):
+    def __init__(self, sid, name, x=0.0, y=0.0, rot=0.0, flip=False, port=None, model='', near_mm=NEAR_MM):
         self.sid, self.name = sid, name
         self.x, self.y, self.rot = float(x), float(y), float(rot)   # mm, degrees counter-clockwise
         self.flip = bool(flip)                                       # sensor mounted mirrored
-        self.fan_dir = float(fan_dir)          # sensor degrees (0 = front, clockwise)
-        self.fan_span = float(fan_span)        # degrees, 360 = all around
         self.port = port                       # connection of the sensor while it stands here (connections.py)
         self.model = model                     # model of that sensor, learned from its data ('' = not yet)
+        self.near_mm = float(near_mm)          # closer than this is ignored (its mount, cables, stand)
+        self.kept = None                       # (x, y, rot) it was measured at, while it was found elsewhere (not saved)
+        self.bg_from_map = False               # its empty room is read from the room map (found elsewhere; not saved)
         self.bg = None                         # Background, set by Room
 
     def to_dict(self):
-        return {k: getattr(self, k) for k in ('sid', 'name', 'x', 'y', 'rot', 'flip', 'fan_dir', 'fan_span', 'port',
-                                              'model')}
+        return {k: getattr(self, k) for k in ('sid', 'name', 'x', 'y', 'rot', 'flip', 'port',
+                                              'model', 'near_mm')}
 
     def to_map(self, sx, sy):
         """Sensor frame -> map frame (arrays or scalars, mm)."""
@@ -63,36 +63,6 @@ class Station:
     def to_sensor(self, mx, my):
         sx, sy = _rot(mx - self.x, my - self.y, -self.rot)
         return (-sx if self.flip else sx), sy
-
-    def fan_mask(self, angle):
-        """True for sensor angles inside the fan."""
-        if self.fan_span >= 360.0:
-            return np.ones(len(angle), bool)
-        diff = (angle - self.fan_dir + 180.0) % 360.0 - 180.0
-        return np.abs(diff) <= self.fan_span / 2.0
-
-    def fan_outline(self, radius_mm, step=3.0):
-        """Map points of the fan wedge (closed line), for drawing."""
-        span = min(self.fan_span, 360.0)
-        angs = np.arange(-span / 2.0, span / 2.0 + 1e-6, step) + self.fan_dir
-        if len(angs) < 2:
-            angs = np.array([self.fan_dir - span / 2.0, self.fan_dir + span / 2.0])
-        sx, sy = to_xy(angs, np.full(len(angs), radius_mm))
-        mx, my = self.to_map(sx, sy)
-        if span >= 360.0:
-            return list(mx), list(my)
-        return [self.x] + list(mx) + [self.x], [self.y] + list(my) + [self.y]
-
-    def set_fan_towards(self, mx, my):
-        """Points the fan at a map position (used by the fan handle)."""
-        sx, sy = self.to_sensor(mx, my)
-        if math.hypot(sx, sy) > 1.0:
-            self.fan_dir = math.degrees(math.atan2(sx, sy)) % 360.0
-
-    def fan_handle(self, radius_mm):
-        sx, sy = to_xy(np.array([self.fan_dir]), np.array([radius_mm]))
-        mx, my = self.to_map(sx, sy)
-        return float(mx[0]), float(my[0])
 
 
 def inside_polygon(px, py, poly):
@@ -189,6 +159,9 @@ class Room:
         self.exclusions = []                    # [[[x, y], ...], ...] polygons inside which nothing counts
         self.barriers = []                      # [[[x, y], [x, y]], ...]
         self.ref = None                         # reference marker [x, y] (e.g. a pole)
+        self.primary = None                     # sid of the position the others are aligned to (None: the first)
+        self.hints = []                         # [{'x', 'y', 'r', 'sid'}]: circles where a sensor stands (mm);
+                                                # sid None until known, then the position it belongs to
 
     # ------------------------------------------------ files
     @staticmethod
@@ -209,7 +182,9 @@ class Room:
         room = cls(folder, os.path.basename(folder))
         with open(os.path.join(folder, 'room.json')) as f:
             d = json.load(f)
-        room.stations = [Station(**s) for s in d.get('stations', [])]
+        keys = ('sid', 'name', 'x', 'y', 'rot', 'flip', 'port', 'model', 'near_mm')    # rooms before 2026-12-03 also
+        room.stations = [Station(**{k: v for k, v in s.items() if k in keys})             # had a fan: no longer used
+                         for s in d.get('stations', [])]
         if 'screen' in d or 'areas' in d:
             room.area, front, room.exclusions = cls._legacy(d)
         else:
@@ -220,6 +195,8 @@ class Room:
             room.base = cls._base_from_front(room.area, front)
         room.barriers = d.get('barriers', [])
         room.ref = d.get('ref')
+        room.primary = d.get('primary')
+        room.hints = d.get('hints', [])
         for st in room.stations:
             st.bg = Background(room.scan_path(st.sid))
             st.bg.load()
@@ -257,7 +234,8 @@ class Room:
     def save(self) -> None:
         os.makedirs(self.folder, exist_ok=True)
         d = {'stations': [s.to_dict() for s in self.stations], 'area': self.area, 'base': self.base,
-             'exclusions': self.exclusions, 'barriers': self.barriers, 'ref': self.ref}
+             'exclusions': self.exclusions, 'barriers': self.barriers, 'ref': self.ref,
+             'primary': self.primary, 'hints': self.hints}
         tmp = os.path.join(self.folder, 'room.json.tmp')
         with open(tmp, 'w') as f:
             json.dump(d, f, indent=2)
@@ -278,8 +256,17 @@ class Room:
         self.stations.append(st)
         return st
 
+    def primary_sid(self):
+        """The position the others are aligned to: the one chosen, else the first."""
+        if self.station(self.primary) is not None:
+            return self.primary
+        return self.stations[0].sid if self.stations else None
+
     def remove_station(self, sid):
         self.stations = [s for s in self.stations if s.sid != sid]
+        for h in self.hints:
+            if h.get('sid') == sid:
+                h['sid'] = None
         p = self.scan_path(sid)
         if os.path.exists(p):
             os.remove(p)
@@ -410,8 +397,9 @@ class Room:
 
     # ------------------------------------------------ filters
     def keep_points(self, st, angle, mx, my):
-        """Which points of one station count: inside its fan, not behind a barrier, counting."""
-        keep = st.fan_mask(angle)
+        """Which points of one station count: not behind a barrier, counting (area, exclusions). Everything that
+        decides it is fixed in the room, so it stays right when a sensor is turned or moved."""
+        keep = np.ones(len(np.atleast_1d(mx)), bool)
         if self.barriers:
             keep &= ~blocked(st.x, st.y, mx, my, self.barriers)
         return keep & self.counts(mx, my)

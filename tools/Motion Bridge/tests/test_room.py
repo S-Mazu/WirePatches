@@ -114,15 +114,27 @@ class FilterTest(unittest.TestCase):
         room = make_room(area=None)
         np.testing.assert_array_equal(room.counts([9e6], [9e6]), [True])
 
-    def test_keep_points_with_fan_and_barrier(self):
+    def test_keep_points_with_barrier_and_area(self):
         room = make_room()
         st = room.stations[0]
-        st.x, st.y, st.fan_span, st.fan_dir = 2000.0, 500.0, 90.0, 180.0     # looks into the area (sensor y+ = map y-)
+        st.x, st.y = 2000.0, 500.0
         room.barriers = [[[2500, -1000], [3500, -1000]]]
         angle = np.array([180.0, 180.0, 0.0])
         mx = np.array([2000.0, 3000.0, 2000.0])
-        my = np.array([-500.0, -2000.0, 1500.0])
+        my = np.array([-500.0, -2000.0, 1500.0])               # in the area, behind the barrier, outside the area
         np.testing.assert_array_equal(room.keep_points(st, angle, mx, my), [True, False, False])
+
+    def test_an_old_room_with_a_fan_still_loads(self):
+        import json
+        room = make_room()
+        room.save()
+        path = os.path.join(room.folder, 'room.json')
+        with open(path) as f:
+            d = json.load(f)
+        d['stations'][0].update(fan_dir=90.0, fan_span=120.0)
+        with open(path, 'w') as f:
+            json.dump(d, f)
+        self.assertEqual(Room.load(room.folder).stations[0].sid, room.stations[0].sid)
 
 
 class FileTest(unittest.TestCase):

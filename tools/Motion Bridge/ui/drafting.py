@@ -11,14 +11,17 @@ from room import nearest_corner, nearest_edge
 CLOSE_MM = 250.0            # a click this close to the first corner closes a polygon
 PICK_MM = 600.0             # a click this close to an edge picks it (base line)
 POLYGONS = ('area', 'exclude')
-LINES = {'barrier': 2, 'ref': 1, 'base': 1}     # clicks that complete these
+LINES = {'barrier': 2, 'ref': 1, 'base': 1, 'hint': 2}     # clicks that complete these
+MIN_HINT_MM = 300.0         # smallest radius of a circle where a sensor stands
 
 LABELS = {'area': 'Drawing the area: click its corners in the view, then Finish (or click the first corner). '
                   'The edge from the first to the second corner becomes the base line.',
           'exclude': 'Drawing an exclusion: click the corners in the view, then Finish.',
           'barrier': 'Drawing a barrier: click its two ends in the view.',
           'ref': 'Click the reference object in the view.',
-          'base': 'Click the edge of the area that becomes the base line.'}
+          'base': 'Click the edge of the area that becomes the base line.',
+          'hint': 'Click where another sensor stands, then click a second time at the edge of the circle it '
+                  'stands in (roughly is enough).'}
 
 
 class Draft:
@@ -83,6 +86,9 @@ class Draft:
             room.ref = pts[0]
         elif mode == 'base':
             ok = self._base(room, pts[0])
+        elif mode == 'hint':
+            r = max(math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]), MIN_HINT_MM)
+            room.hints.append({'x': pts[0][0], 'y': pts[0][1], 'r': r, 'sid': None})
         self.cancel()
         return ok
 

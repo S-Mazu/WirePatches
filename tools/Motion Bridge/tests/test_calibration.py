@@ -36,19 +36,21 @@ class CalibrationTest(unittest.TestCase):
         self.room = Room(tempfile.mkdtemp(), 'T')
         self.room.stations = [Station('A', 'Position A', port='COMX')]
         self.messages = []
-        self.saved = 0
+        self.learned = []
         self.cal = Calibration(lambda: 0.0, lambda text, level='info': self.messages.append((text, level)),
-                               lambda: setattr(self, 'saved', self.saved + 1))
+                               self.learned.append)
 
     def test_background_is_learned_after_enough_revolutions(self):
         reader = FakeReader([wall_revolution()] * CAL_REVS)
-        self.cal.request('background', 'A')
+        self.cal.request('background', ['A'])
+        self.cal.step(self.room, lambda sid: reader, [])
         self.assertEqual(self.cal.task['phase'], 'measure')             # countdown 0: measuring at once
-        self.cal.step(self.room, reader, [])
+        self.cal.step(self.room, lambda sid: reader, [])
         self.assertIsNotNone(self.cal.task)                             # nothing learned yet
         reader.rev_count = CAL_REVS
-        self.cal.step(self.room, reader, [])
+        self.cal.step(self.room, lambda sid: reader, [])
         self.assertIsNone(self.cal.task)
+        self.assertEqual(self.learned, [['A']])
         st = self.room.stations[0]
         self.assertTrue(st.bg.ok)
         self.assertAlmostEqual(float(np.nanmedian(st.bg.dist)), 3000.0)
@@ -56,17 +58,19 @@ class CalibrationTest(unittest.TestCase):
         self.assertEqual(self.messages[-1][1], 'ok')
 
     def test_background_fails_without_a_sensor(self):
-        self.cal.request('background', 'A')
-        self.cal.step(self.room, None, [])
+        self.cal.request('background', ['A'])
+        self.cal.step(self.room, lambda sid: None, [])                  # countdown over: measuring
+        self.cal.step(self.room, lambda sid: None, [])
         self.assertIsNone(self.cal.task)
         self.assertEqual(self.messages[-1][1], 'error')
+        self.assertEqual(self.learned, [])
 
     def test_state_text_and_progress(self):
-        self.assertIsNone(self.cal.state(self.room, None))
-        self.cal.request('background', 'A')
-        text, progress = self.cal.state(self.room, None)
-        self.assertIn('Learning the empty room at Position A', text)
-        self.assertEqual(progress, 0.0)
+        self.assertIsNone(self.cal.state(self.room, lambda sid: None))
+        self.cal.request('background', ['A'])
+        text, progress = self.cal.state(self.room, lambda sid: None)
+        self.assertIn('Learning the empty room at A: leave the scan planes', text)
+        self.assertTrue(0.0 <= progress <= 1.0)
         self.cal.cancel()
         self.assertIsNone(self.cal.task)
 

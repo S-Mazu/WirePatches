@@ -5,6 +5,7 @@ import time
 import dearpygui.dearpygui as dpg
 
 import connections
+import drift
 from field import Grid
 from lidar import RATE
 
@@ -22,6 +23,8 @@ CRC_RISING_S = 5.0        # a CRC error in this time counts as rising
 class StatusLines:
     def __init__(self, eng, state, draft, on_finish, panel_w):
         self.eng, self.state, self.draft, self.on_finish = eng, state, draft, on_finish
+        self._moved_key = None
+        self.panel_w = panel_w
         self._crc = {}              # connection: (CRC errors last seen, time they last rose)
         self._build(panel_w)
 
@@ -33,6 +36,7 @@ class StatusLines:
                     tip(dpg.add_text('', tag=key, wrap=panel_w - 60), key)
                 if key == 'st_signal':
                     tip(dpg.add_text('', tag='st_session', color=DIM, indent=22, wrap=panel_w - 60), 'st_signal')
+            dpg.add_group(tag='moved_box')          # sensors moved since they were measured, each with Correct
             dpg.add_text('', tag='st_msg', wrap=panel_w - 30)
             with dpg.group(tag='mode_group', show=False):
                 dpg.add_text('', tag='mode_text', color=WARN, wrap=panel_w - 30)
@@ -49,9 +53,29 @@ class StatusLines:
         dpg.set_value(tag, text)
         dpg.configure_item(tag + '_dot', color=color)
 
+    def _moved(self):
+        """One line and a Correct button per sensor that was moved since its room was measured. The lines are
+        built only when a sensor joins or leaves the list; the text changes in place, so nothing jumps while
+        a sensor is being turned."""
+        moved = dict(self.eng.drift.moved)
+        key = tuple(sorted(moved))
+        if key != self._moved_key:
+            self._moved_key = key
+            dpg.delete_item('moved_box', children_only=True)
+            for sid in key:
+                with dpg.group(horizontal=True, parent='moved_box'):
+                    dpg.add_text('●', color=WARN)
+                    dpg.add_text('', tag=f'moved_{sid}', color=WARN, wrap=self.panel_w - 160)
+                    tip(dpg.add_button(label=f'Correct {sid}', callback=lambda s, a, u: self.eng.correct_sensor(u),
+                                       user_data=sid), 'correct')
+        for sid, est in moved.items():
+            if dpg.does_item_exist(f'moved_{sid}'):
+                dpg.set_value(f'moved_{sid}', f'Sensor {sid} was moved: {drift.describe(*est[:3])}.')
+
     def frame(self, n_sim, n_objects):
         eng = self.eng
         now = time.time()
+        self._moved()
         self._sensor_and_signal()
         self._room()
         self._map()
@@ -81,6 +105,20 @@ class StatusLines:
         if rd is None:
             return f'Sensor at {st.sid}: {where}, not started', BAD
         rev = rd.latest(1)
+        state = self.eng.sensor_state(st.sid)
+        if state == 'confirming':
+            return (f'Sensor at {st.sid}: found in the room map, confirming for 3 s before it is back in the '
+                    'field', WARN)
+        if state == 'searching':
+            return f'Sensor at {st.sid}: LOST, looking for it in the room map; left out of the field', BAD
+        if state == 'lost':
+            return (f'Sensor at {st.sid}: LOST (covered, fallen, carried away?); left out of the field until it '
+                    'sees the room again', BAD)
+        if state == 'dropping':
+            rw = self.eng.drift.rev.get(st.sid)
+            share = f'{rw.last_share * 100:.0f} %' if rw else 'much'
+            return (f'Sensor at {st.sid}: {share} of its view changed at once, turns left out (covered, '
+                    'someone right in front of it?)', WARN)
         if rd.connected and rev and time.time() - rev[0].t < LIVE_S:
             mismatch = st.model and rd.model and st.model != rd.model
             now = time.time()
@@ -104,14 +142,18 @@ class StatusLines:
         rq = eng.quality.recent()
         live = rd is not None and rd.connected and rq and rq['age'] < LIVE_S
         sensors = [(st, eng.readers.get(st.port)) for st in eng.room.stations if st.port]
+        empty = [st for st in eng.room.stations if not st.port and (st.bg is None or not st.bg.ok)]
         if not sensors:
-            self._set('st_sensor', BAD, 'Sensor: no position holds a port (see Sensor)')
+            self._set('st_sensor', BAD, 'Sensor: no sensor yet. Step 1: Detect sensors.')
         else:
             lines, cols = [], []
             for st, r in sensors:
                 text, col = self._sensor_line(st, r)
                 lines.append(text)
                 cols.append(col)
+            for st in empty:                    # a position that is neither a sensor's place nor a scan
+                lines.append(f'Position {st.sid}: no sensor. Step 1: Detect sensors, or remove it.')
+                cols.append(WARN)
             self._set('st_sensor', BAD if BAD in cols else (WARN if WARN in cols else OK), '\n'.join(lines))
         if live:
             exp_pts = RATE.get(rd.model, RATE['STL-27L']) / max(rq['hz'], 0.1)   # expected points per turn
@@ -130,14 +172,19 @@ class StatusLines:
         dpg.set_value('log_path', f"Log: logs/{os.path.basename(eng.quality.log_path)}" if eng.quality.log else '')
 
     def _room(self):
-        st = self.state.selected(self.eng)
-        if st.bg is not None and st.bg.ok:
-            cover, n_med, _ = st.bg.stats()
-            when = time.strftime('%d.%m. %H:%M', time.localtime(st.bg.learned_at)) if st.bg.learned_at else '?'
-            self._set('st_room', OK, f'{st.sid}: empty room learned {when}, {cover:.0f} % coverage, '
-                                     f'noise {n_med:.1f} mm')
-        else:
-            self._set('st_room', WARN, f'{st.sid}: empty room not learned (step 3)')
+        """One line per position with a sensor: when its empty room was learned, or that it is missing."""
+        stations = [st for st in self.eng.room.stations if st.port] or [self.state.selected(self.eng)]
+        lines, missing = [], []
+        for st in stations:
+            if st.bg is not None and st.bg.ok:
+                cover, n_med, _ = st.bg.stats()
+                when = time.strftime('%d.%m. %H:%M', time.localtime(st.bg.learned_at)) if st.bg.learned_at else '?'
+                lines.append(f'{st.sid}: empty room learned {when}, {cover:.0f} % coverage, noise {n_med:.1f} mm')
+            else:
+                missing.append(st.sid)
+        if missing:
+            lines.append(f'Empty room not learned at {", ".join(missing)}. Step 3: Measure room.')
+        self._set('st_room', WARN if missing else OK, '\n'.join(lines))
 
     def _map(self):
         r = self.eng.room
