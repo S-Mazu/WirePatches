@@ -183,7 +183,7 @@
 				],
 				"to": [
 					9,
-					"paperOn"
+					"background"
 				]
 			},
 			{
@@ -245,6 +245,26 @@
 					1,
 					"bypass"
 				]
+			},
+			{
+				"from": [
+					25,
+					"output"
+				],
+				"to": [
+					9,
+					"strokeLook"
+				]
+			},
+			{
+				"from": [
+					26,
+					"output"
+				],
+				"to": [
+					9,
+					"lineJitter"
+				]
 			}
 		],
 		"inputOrder": {
@@ -271,6 +291,7 @@
 						17,
 						23,
 						18,
+						26,
 						22
 					],
 					"collapsed": false,
@@ -285,11 +306,12 @@
 				},
 				"1798822322164": {
 					"children": [
+						25,
 						20,
 						21
 					],
 					"collapsed": false,
-					"name": "Paper"
+					"name": "Look"
 				}
 			},
 			"roots": [
@@ -298,6 +320,9 @@
 				},
 				{
 					"node": 10
+				},
+				{
+					"group": 1798822322164
 				},
 				{
 					"group": 1798822322156
@@ -310,9 +335,6 @@
 				},
 				{
 					"group": 1798822322162
-				},
-				{
-					"group": 1798822322164
 				}
 			]
 		},
@@ -328,7 +350,7 @@
 					"patch": 0
 				}
 			},
-			"description": "Take On Me - the clip below as a pencil drawing on white paper, after the video of the same name: few clear lines, heavy outlines, hatching only in the shade, redrawn at its own pace. Scale sizes the strokes relative to the output height. Timing: Drawing Rate (fps) (new drawings per second, 60 = every frame), Beat Sync (the drawings follow Arena's tempo instead; if the tempo stands still, so does the drawing), Drawings per Beat (with Beat Sync; 1/4 = one drawing every 4 beats). Cutout: Cutout (people are cut out; Off = the whole picture is drawn, for clips without people or when the cutout fails), Scenery Opacity (long lines around the people). Lines: Line Threshold (how strong and long an edge must be to get a line; higher = fewer lines), Shadow Lift (brings back what is hidden in dark places, in the drawing only; 0 = off), Line Width, Line Color (of all strokes, also the hatching; default pencil gray). Hatching: Hatching Threshold (how dark and close to a line a place must be to be hatched; higher = less, 1 = none). Paper: Paper (Off = only the strokes, on a transparent background), Frame (draws the edge of black bars in the clip). Shader: Resource/TakeOnMe.fs.",
+			"description": "Take On Me - the clip below drawn by hand, in two looks: with a pencil on white paper, after the video of the same name, or scratched into black film with a needle, after Len Lye's \"Free Radicals\". Few clear lines, heavy outlines, hatching only in the shade, redrawn at its own pace. Scale sizes the strokes relative to the output height. Look: Look (Pencil or Scratch), Background (Paper = white, Film = black, Off = only the strokes, transparent), Frame (draws the edge of black bars in the clip). Timing: Drawing Rate (fps) (new drawings per second, 60 = every frame), Beat Sync (the drawings follow Arena's tempo instead; if the tempo stands still, so does the drawing), Drawings per Beat (with Beat Sync; 1/4 = one drawing every 4 beats). Cutout: Cutout (people are cut out; Off = the whole picture is drawn, for clips without people or when the cutout fails), Scenery Opacity (long lines around the people). Lines: Line Threshold (how strong and long an edge must be to get a line; higher = fewer lines), Shadow Lift (brings back what is hidden in dark places, in the drawing only; 0 = off), Line Width, Line Jitter (shifts the lines at random with every new drawing; 0 = off), Line Color (of all strokes, also the hatching; default pencil gray, choose a light one on Film). Hatching: Hatching Threshold (how dark and close to a line a place must be to be hatched; higher = less, 1 = none). Shader: Resource/TakeOnMe.fs.",
 			"displayName": "Take On Me",
 			"identifier": "48c3fa3e-ecd7-46a6-9746-d9315853e7e2",
 			"licenseName": "GPL-3.0-or-later",
@@ -365,7 +387,7 @@
 			"url": "https://github.com/S-Mazu/WirePatches",
 			"vendor": ""
 		},
-		"nextNodeId": 25,
+		"nextNodeId": 27,
 		"nodes": {
 			"1": {
 				"attributes": {
@@ -778,7 +800,7 @@
 					},
 					"option0-label": {
 						"type": "string",
-						"value": "1\/4"
+						"value": "1/4"
 					},
 					"option0-value": {
 						"type": "float",
@@ -786,7 +808,7 @@
 					},
 					"option1-label": {
 						"type": "string",
-						"value": "1\/2"
+						"value": "1/2"
 					},
 					"option1-value": {
 						"type": "float",
@@ -1282,7 +1304,7 @@
 					},
 					"max": {
 						"type": "float",
-						"value": 1
+						"value": 2
 					},
 					"min": {
 						"type": "float",
@@ -1290,23 +1312,31 @@
 					},
 					"option0-label": {
 						"type": "string",
-						"value": "Off"
+						"value": "Paper"
 					},
 					"option0-value": {
 						"type": "float",
-						"value": 0
+						"value": 1
 					},
 					"option1-label": {
 						"type": "string",
-						"value": "On"
+						"value": "Film"
 					},
 					"option1-value": {
 						"type": "float",
-						"value": 1
+						"value": 2
+					},
+					"option2-label": {
+						"type": "string",
+						"value": "Off"
+					},
+					"option2-value": {
+						"type": "float",
+						"value": 0
 					},
 					"options-count": {
 						"type": "integer",
-						"value": 2
+						"value": 3
 					},
 					"unit": {
 						"type": "integer",
@@ -1347,11 +1377,13 @@
 					"option0-value",
 					"option1-label",
 					"option1-value",
+					"option2-label",
+					"option2-value",
 					"options-count",
 					"unit",
 					"widget"
 				],
-				"name": "Paper",
+				"name": "Background",
 				"thumbnail_visible": true
 			},
 			"21": {
@@ -1625,6 +1657,170 @@
 				"name": "Cutout Off",
 				"thumbnail_visible": true
 			},
+			"25": {
+				"attributes": {
+					"flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"has-max": {
+						"type": "bool",
+						"value": true
+					},
+					"has-min": {
+						"type": "bool",
+						"value": true
+					},
+					"instances": {
+						"type": "integer",
+						"value": 1
+					},
+					"max": {
+						"type": "float",
+						"value": 1
+					},
+					"min": {
+						"type": "float",
+						"value": 0
+					},
+					"option0-label": {
+						"type": "string",
+						"value": "Pencil"
+					},
+					"option0-value": {
+						"type": "float",
+						"value": 0
+					},
+					"option1-label": {
+						"type": "string",
+						"value": "Scratch"
+					},
+					"option1-value": {
+						"type": "float",
+						"value": 1
+					},
+					"options-count": {
+						"type": "integer",
+						"value": 2
+					},
+					"unit": {
+						"type": "integer",
+						"value": 0
+					},
+					"widget": {
+						"type": "integer",
+						"value": 0
+					}
+				},
+				"bounds": {
+					"height": 82,
+					"width": 130,
+					"x": 450,
+					"y": 2100
+				},
+				"class": {
+					"id": "77697265-D235-4A6A-B661-02ABE55C72FF",
+					"version": 4
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"input": {
+						"type": "float",
+						"value": 0
+					}
+				},
+				"hidden": [
+					"flow",
+					"has-max",
+					"has-min",
+					"input",
+					"instances",
+					"max",
+					"min",
+					"option0-label",
+					"option0-value",
+					"option1-label",
+					"option1-value",
+					"options-count",
+					"unit",
+					"widget"
+				],
+				"name": "Look",
+				"thumbnail_visible": true
+			},
+			"26": {
+				"attributes": {
+					"flow": {
+						"type": "flow",
+						"value": "signal"
+					},
+					"has-max": {
+						"type": "bool",
+						"value": true
+					},
+					"has-min": {
+						"type": "bool",
+						"value": true
+					},
+					"instances": {
+						"type": "integer",
+						"value": 1
+					},
+					"max": {
+						"type": "float",
+						"value": 1
+					},
+					"min": {
+						"type": "float",
+						"value": 0
+					},
+					"options-count": {
+						"type": "integer",
+						"value": 0
+					},
+					"unit": {
+						"type": "integer",
+						"value": 0
+					},
+					"widget": {
+						"type": "integer",
+						"value": 0
+					}
+				},
+				"bounds": {
+					"height": 82,
+					"width": 130,
+					"x": 450,
+					"y": 2200
+				},
+				"class": {
+					"id": "77697265-D235-4A6A-B661-02ABE55C72FF",
+					"version": 4
+				},
+				"clock": "video",
+				"color": "ffff6a00",
+				"constants": {
+					"input": {
+						"type": "float",
+						"value": 0
+					}
+				},
+				"hidden": [
+					"flow",
+					"has-max",
+					"has-min",
+					"input",
+					"instances",
+					"max",
+					"min",
+					"options-count",
+					"unit",
+					"widget"
+				],
+				"name": "Line Jitter",
+				"thumbnail_visible": true
+			},
 			"3": {
 				"attributes": {
 					"instances": {
@@ -1711,7 +1907,7 @@
 						"type": "resourceIsf",
 						"value": {
 							"path": {
-								"main": "Resource\/TakeOnMe.fs",
+								"main": "Resource/TakeOnMe.fs",
 								"sub": ""
 							},
 							"value": {
@@ -1820,6 +2016,13 @@
 										"type": "float"
 									},
 									{
+										"defaultValue": 0,
+										"max": 1,
+										"min": 0,
+										"name": "lineJitter",
+										"type": "float"
+									},
+									{
 										"defaultValue": [
 											0.125,
 											0.125,
@@ -1837,10 +2040,17 @@
 										"type": "float"
 									},
 									{
-										"defaultValue": 1,
+										"defaultValue": 0,
 										"max": 1,
 										"min": 0,
-										"name": "paperOn",
+										"name": "strokeLook",
+										"type": "float"
+									},
+									{
+										"defaultValue": 1,
+										"max": 2,
+										"min": 0,
+										"name": "background",
 										"type": "float"
 									},
 									{
@@ -1890,6 +2100,10 @@
 				"clock": "video",
 				"color": "ffff6a00",
 				"constants": {
+					"background": {
+						"type": "float",
+						"value": 1
+					},
 					"beatSync": {
 						"type": "float",
 						"value": 0
@@ -1947,6 +2161,10 @@
 							1
 						]
 					},
+					"lineJitter": {
+						"type": "float",
+						"value": 0
+					},
 					"lineThreshold": {
 						"type": "float",
 						"value": 0.5
@@ -1958,10 +2176,6 @@
 					"maskImage": {
 						"type": "texture2d",
 						"value": null
-					},
-					"paperOn": {
-						"type": "float",
-						"value": 1
 					},
 					"plainImage": {
 						"type": "texture2d",
@@ -1976,6 +2190,10 @@
 						"value": 0.25
 					},
 					"shadowLift": {
+						"type": "float",
+						"value": 0
+					},
+					"strokeLook": {
 						"type": "float",
 						"value": 0
 					},

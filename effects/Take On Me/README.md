@@ -1,18 +1,22 @@
 # Take On Me
 
-Take On Me is an effect over the clip below: it turns running film into a pencil drawing on white paper, with few clear lines, heavy outlines and hatching only in the shade. The drawing is renewed at its own pace, freely or on the beat.
+Take On Me is an effect over the clip below: it draws running film by hand, with a pencil on white paper or scratched into black film with a needle. Few clear lines, heavy outlines, hatching only in the shade. The drawing is renewed at its own pace, freely or on the beat.
 
 Last updated: 2027-01-02
 
 ## Vision
 
-The pencil sequences of the music video "Take On Me" (a-ha, 1985): real film traced by hand, about 12 drawings per second, with much empty paper. The look is meant to be sparse: few lines that close cleanly, long and outer lines heavier, small leftovers turned into hatching. It is made for trying out with film material; it does not have to work with every clip.
+**Pencil:** the pencil sequences of the music video "Take On Me" (a-ha, 1985): real film traced by hand, about 12 drawings per second, with much empty paper. The look is meant to be sparse: few lines that close cleanly, long and outer lines heavier, small leftovers turned into hatching.
+
+**Scratch:** Len Lye's film "Free Radicals" (1958/79), scratched into black film frame by frame: short straight pieces with hard kinks, uneven thickness, frayed edges, grooves in the stroke, every frame scratched anew. Only the stroke is taken from it, there are no figures in that film.
+
+Both looks draw the same lines, hatching and filled places; only the stroke differs. The effect is made for trying out with film material; it does not have to work with every clip.
 
 ## Requirements
 
 - Resolume Wire / Arena: 7.29.0 (uses Wire's `Human Segmentation`)
 - Inputs: the clip below (`Texture In`)
-- Performance: medium to heavy. Arena 7.29 on an RTX 5080 Laptop GPU, 24 pictures per second, 12 drawings per second: 22 % of the GPU at 1920×1080 with `Cutout` Off, 28 % with it On, 33 % at 5760×1080 with it On. The clip alone takes 1 %. Between two drawings the patch rests, so a lower `Drawing Rate (fps)` saves load; 60 redraws every picture (38 %, `Cutout` Off).
+- Performance: medium to heavy. Arena 7.29 on an RTX 5080 Laptop GPU, 24 pictures per second, 12 drawings per second: 22 % of the GPU at 1920×1080 with `Cutout` Off, 28 % with it On, 33 % at 5760×1080 with it On. With a 120 Hz screen Arena renders more pictures and the load rises, at 1920×1080 with `Cutout` Off to 41 % (Scratch: 42 %, with 24 drawings per second 56 %; 76 % at 5760×1080). The clip alone takes 1 to 4 %. Between two drawings the patch rests, so a lower `Drawing Rate (fps)` saves load; 60 redraws every picture (38 %, `Cutout` Off).
 
 ## Files
 
@@ -20,7 +24,7 @@ The pencil sequences of the music video "Take On Me" (a-ha, 1985): real film tra
 |---|---|
 | `Take On Me.wire` | The patch |
 | `Take On Me.cwired` | Compiled version, for users without an up-to-date Wire (needs Arena 7.29 or newer) |
-| `Resource/TakeOnMe.fs` | ISF shader: pace and hold buffer, detection of black bars, smoothing, lines along the edges, line weight by length, hatching, paper and graphite. Written from the papers named in its header, no code taken over |
+| `Resource/TakeOnMe.fs` | ISF shader: pace and hold buffer, detection of black bars, smoothing, lines along the edges, line weight by length, hatching, pencil, scratches and background. Written from the papers named in its header, no code taken over |
 
 ## Installation
 
@@ -38,6 +42,11 @@ There is no `Clock`. The clip is taken over only when a new drawing starts; unti
 
 - `Scale` (0 to 10, default 1): size of the strokes relative to the output height. The clip itself keeps its size.
 
+**Look**
+- `Look` (Pencil / Scratch, default Pencil): the stroke everything is drawn with. Scratch needs a light `Line Color` and looks best with `Background` Film.
+- `Background` (Paper / Film / Off, default Paper): Paper = white. Film = black. Off = only the strokes on a transparent background, for mixing and coloring.
+- `Frame` (default On): On = the edge of black bars in the clip is drawn as a frame. Off = no line there. Only for clips with black bars.
+
 **Timing**
 - `Drawing Rate (fps)` (1 to 60, default 12): new drawings per second while `Beat Sync` is Off. 60 = every frame.
 - `Beat Sync` (default Off): On = the drawings follow Arena's tempo.
@@ -51,34 +60,34 @@ There is no `Clock`. The clip is taken over only when a new drawing starts; unti
 - `Line Threshold` (0 to 1, default 0.5): how strong and how long an edge must be to get a line. Higher = fewer lines.
 - `Shadow Lift` (0 to 1, default 0): brightens the dark places before the lines and the hatching are found, so that what is hidden there gets drawn. 0 = off. Only the drawing changes, not the film below it. On bright film higher values thin out the drawing.
 - `Line Width` (0.003 to 0.06, default 0.01): thickness of the lines in scene units (1 = half the output height at `Scale` 1).
-- `Line Color` (default pencil gray, #202020): color of all strokes, also the hatching. A lower alpha makes the strokes more transparent. The paper stays white.
+- `Line Jitter` (0 to 1, default 0): shifts and bends the lines at random with every new drawing; in between they stand still. 0 = the lines lie on the edges in the film. Hatching and filled places are not shifted.
+- `Line Color` (default pencil gray, #202020): color of all strokes, also the hatching. A lower alpha makes the strokes more transparent. The background keeps its color.
 
 **Hatching**
 - `Hatching Threshold` (0 to 1, default 0.5): how dark, and how close to a line, a place must be to be hatched. Higher = less hatching, 1 = none.
 
-**Paper**
-- `Paper` (default On): On = white paper. Off = only the strokes on a transparent background, for mixing and coloring.
-- `Frame` (default On): On = the edge of black bars in the clip is drawn as a frame. Off = no line there. Only for clips with black bars.
+## Scratch
+
+A good start, close to the original: `Look` Scratch, `Background` Film, `Line Color` white, `Line Width` 0.014, `Line Jitter` 0.5, `Drawing Rate (fps)` 24. Up to a `Line Width` of about 0.02 the single scratches stay visible, from about 0.04 on they clump together. Filled dark places such as hair turn light.
 
 ## Coloring
 
-`Line Color` colors the strokes. Arena's `Colorize` after this effect does the rest:
+`Line Color` colors the strokes. Arena's `Colorize` after this effect does the rest. Colored lines on black need only `Background` Film.
 
-| Goal | `Paper` | `Colorize` |
+| Goal | `Background` | `Colorize` |
 |---|---|---|
-| Color the paper | On | Mode Color, Invert off |
-| Colored lines on black | On | Mode Color, Invert on |
-| Color lines and paper by brightness | On | Mode Palette |
+| Color the paper | Paper | Mode Color, Invert off |
+| Color lines and paper by brightness | Paper | Mode Palette |
 
 ## Lines over the film
 
 The effect can also draw over the running film instead of replacing it. One clip is enough; set the blend mode and `Opacity` of the effect itself:
 
-| Film | `Paper` | `Line Color` | Blend mode | `Opacity` |
+| Film | `Background` | `Line Color` | Blend mode | `Opacity` |
 |---|---|---|---|---|
 | Dark or colorful | Off | a light color | `Add`, `Screen` or `Lighten` | 0.5 |
-| Bright | On | dark | `Multiply` | 0.5 |
-| Film only inside the strokes, the rest white | On | black | `Add` | 0.5 |
+| Bright | Paper | dark | `Multiply` | 0.5 |
+| Film only inside the strokes, the rest white | Paper | black | `Add` | 0.5 |
 
 At 0.5 the film keeps its full brightness, above 0.5 Arena fades it out. Dark strokes cannot be seen on dark film. With the blend mode `Alpha` the white paper turns the film gray.
 
@@ -86,11 +95,11 @@ The last one works best with wide strokes, so with a high `Scale`.
 
 ## What Scale does to the look
 
-`Scale` sizes everything at once: the strokes of lines and hatching, the smallest detail that still counts, and the dark spots that are filled with black. At 1 only small spots such as eyes and mouth are filled, at 2 to 4 also hair, trousers and shadows, which makes the drawing bolder. Above 6 it turns abstract, below 0.4 the lines break up. For black areas with fine lines use `Scale` 3 and `Line Width` 0.0035; with `Hatching Threshold` 1 it looks like ink.
+`Scale` sizes everything at once: the strokes of lines and hatching, the smallest detail that still counts, and the dark spots that are filled with black. At 1 only small spots such as eyes and mouth are filled, at 2 to 4 also hair, trousers and shadows, which makes the drawing bolder. Above 6 it turns abstract, below 0.4 the lines break up, with Scratch into single splinters. For black areas with fine lines use `Scale` 3 and `Line Width` 0.0035; with `Hatching Threshold` 1 it looks like ink.
 
 ## Trails
 
-Arena's `Trails` does not fade on a transparent ground: the lines pile up to a white area. Put `Invert RGB` between the two effects instead, with `Paper` On, a black `Line Color` and `Trails` set to `Lighten`. The result is white lines on black whose older drawings fade.
+Arena's `Trails` does not fade on a transparent ground: the lines pile up to a white area. Use `Background` Film with a light `Line Color` and set `Trails` to `Lighten`: the older drawings fade on black.
 
 ## Dark film
 
@@ -117,12 +126,13 @@ Tested sizes:
 
 - From `Scale` 3 on a fine grid can show in dark areas, clearly from 6 on.
 - Only sharp edges become lines: fog and soft light stay almost empty, dense dust becomes a teeming pattern.
-- The cutout finds people only and can lose some of them for a few drawings; they then turn pale.
+- The cutout finds people only and can lose some of them for a few drawings; they then turn pale. On black this is more noticeable than on paper.
 
 See also the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-02: Second look, scratched into black film after Len Lye: `Look`, `Background` (replaces the switch `Paper`) and `Line Jitter` added, new group `Look` at the top. With the default values nothing changes (#168).
 - 2027-01-02: About half the GPU load with the same picture: computes only when a new drawing starts or a control is moved, and the detection of people rests while `Cutout` is Off. Trails described, all sizes tested (#168).
 - 2027-01-01: `Shadow Lift` added (#168).
 - 2027-01-01: `Line Color` added; lines over the running film described (#168).
