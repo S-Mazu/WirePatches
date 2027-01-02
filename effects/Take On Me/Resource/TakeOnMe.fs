@@ -1,5 +1,5 @@
 /*{
-  "DESCRIPTION": "Take On Me: draws the clip with a pencil or scratches it into black film, redrawn at its own pace",
+  "DESCRIPTION": "Take On Me: draws the clip with a pencil, a needle or an ink brush, redrawn at its own pace",
   "CREDIT": "Stefan Mazur, https://github.com/S-Mazu/WirePatches",
   "ISFVSN": "2",
   "CATEGORIES": ["Effect"],
@@ -23,7 +23,7 @@
     { "NAME": "lineJitter", "TYPE": "float", "DEFAULT": 0.0, "MIN": 0.0, "MAX": 1.0 },
     { "NAME": "lineColor", "TYPE": "color", "DEFAULT": [0.125, 0.125, 0.125, 1.0] },
     { "NAME": "hatchingThreshold", "TYPE": "float", "DEFAULT": 0.5, "MIN": 0.0, "MAX": 1.0 },
-    { "NAME": "strokeLook", "TYPE": "float", "DEFAULT": 0.0, "MIN": 0.0, "MAX": 1.0 },
+    { "NAME": "strokeLook", "TYPE": "float", "DEFAULT": 0.0, "MIN": 0.0, "MAX": 2.0 },
     { "NAME": "background", "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.0, "MAX": 2.0 },
     { "NAME": "frameOn", "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.0, "MAX": 1.0 }
   ],
@@ -46,14 +46,16 @@
     { "TARGET": "lineB", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
     { "TARGET": "longness", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
     { "TARGET": "ink", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))),1.0)" },
-    { "TARGET": "packA", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
-    { "TARGET": "packB", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
-    { "TARGET": "blurAH", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
-    { "TARGET": "blurA", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
-    { "TARGET": "blurBH", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
-    { "TARGET": "blurB", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
+    { "TARGET": "pack", "PERSISTENT": true, "FLOAT": true, "WIDTH": "2.0*max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
+    { "TARGET": "blurH", "PERSISTENT": true, "FLOAT": true, "WIDTH": "2.0*max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
+    { "TARGET": "blur", "PERSISTENT": true, "FLOAT": true, "WIDTH": "2.0*max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
     { "TARGET": "shadeMap", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
-    { "TARGET": "strokes", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
+    { "TARGET": "marks", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/2.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/2.0),1.0)" },
+    { "TARGET": "brushPath", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/2.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/2.0),1.0)" },
+    { "TARGET": "near0", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/2.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/2.0),1.0)" },
+    { "TARGET": "near1", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/2.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/2.0),1.0)" },
+    { "TARGET": "near2", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/2.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/2.0),1.0)" },
+    { "TARGET": "near3", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/2.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/2.0),1.0)" },
     { "TARGET": "drawing", "PERSISTENT": true, "FLOAT": true },
     {}
   ]
@@ -73,7 +75,11 @@
 // - Line Jitter: the place where a line is read is shifted by noise. M. Nienhaus, J. Doellner, "Sketchy Drawings", 2004
 // - grooves in a scratch: noise stretched along the stroke. B. Cabral, L. Leedom, "Imaging Vector Fields Using Line
 //   Integral Convolution", 1993
+// - ink brush: bristles that run out of ink one by one. S. Strassmann, "Hairy Brushes", 1986; texture laid along the length
+//   of a stroke: R. Kalnins et al., "Coherent Stylized Silhouettes", 2003; the nearest line of every place by jump flooding:
+//   G. Rong, T.-S. Tan, "Jump Flooding in GPU with Applications to Voronoi Diagram and Distance Transform", 2006
 //
+// Arena allows 32 textures in one shader: 3 images and 29 buffers, so there is no room for another pass with a buffer.
 // The clip is taken over only when a new drawing starts (pass "held"); everything else is drawn from that buffer.
 // The finished drawing is kept (pass "drawing"). Between two drawings the passes in front of it do nothing, unless
 // a control was moved.
@@ -82,6 +88,8 @@
 const float HATCH_MAX = 12.0;        // the hatching is redrawn at most this often per second, more would flicker
 const float PX = 360.0;
 const float JITTER = 48.0;           // px, span of the shift at Line Jitter 1
+const float BROAD = 3.0;             // width of the brush against the pencil
+const float SWEEP = 330.0;           // px, size of the patches in which a brush stroke stays; longer lines are cut
 const float CELL_PX = 15.0;          // grid of the scratches, one per cell
 
 float safe(float x, float lo, float hi, float d) { return x >= lo ? (x <= hi ? x : hi) : (x < lo ? lo : d); }   // d for NaN
@@ -125,15 +133,16 @@ vec4 b_lineB(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5
 vec4 n_longness(vec2 p, vec2 s) { return IMG_NORM_PIXEL(longness, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
 vec4 n_ink(vec2 p, vec2 s) { return IMG_NORM_PIXEL(ink, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
 vec4 b_ink(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_ink(i, s), n_ink(i + vec2(1.0, 0.0), s), f.x), mix(n_ink(i + vec2(0.0, 1.0), s), n_ink(i + 1.0, s), f.x), f.y); }
-vec4 n_packA(vec2 p, vec2 s) { return IMG_NORM_PIXEL(packA, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
-vec4 n_packB(vec2 p, vec2 s) { return IMG_NORM_PIXEL(packB, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+// Arena allows a shader 32 textures, so pack, blurH and blur hold two quarter size pictures each: A on the left, B on the right
+vec4 n_packA(vec2 p, vec2 s) { return IMG_NORM_PIXEL(pack, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / (s * vec2(2.0, 1.0))); }
+vec4 n_packB(vec2 p, vec2 s) { return IMG_NORM_PIXEL(pack, (clamp(floor(p), vec2(0.0), s - 1.0) + vec2(s.x, 0.0) + 0.5) / (s * vec2(2.0, 1.0))); }
 vec4 b_packB(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_packB(i, s), n_packB(i + vec2(1.0, 0.0), s), f.x), mix(n_packB(i + vec2(0.0, 1.0), s), n_packB(i + 1.0, s), f.x), f.y); }
-vec4 n_blurAH(vec2 p, vec2 s) { return IMG_NORM_PIXEL(blurAH, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
-vec4 n_blurBH(vec2 p, vec2 s) { return IMG_NORM_PIXEL(blurBH, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 n_blurAH(vec2 p, vec2 s) { return IMG_NORM_PIXEL(blurH, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / (s * vec2(2.0, 1.0))); }
+vec4 n_blurBH(vec2 p, vec2 s) { return IMG_NORM_PIXEL(blurH, (clamp(floor(p), vec2(0.0), s - 1.0) + vec2(s.x, 0.0) + 0.5) / (s * vec2(2.0, 1.0))); }
 vec4 b_blurBH(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_blurBH(i, s), n_blurBH(i + vec2(1.0, 0.0), s), f.x), mix(n_blurBH(i + vec2(0.0, 1.0), s), n_blurBH(i + 1.0, s), f.x), f.y); }
-vec4 n_blurA(vec2 p, vec2 s) { return IMG_NORM_PIXEL(blurA, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 n_blurA(vec2 p, vec2 s) { return IMG_NORM_PIXEL(blur, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / (s * vec2(2.0, 1.0))); }
 vec4 b_blurA(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_blurA(i, s), n_blurA(i + vec2(1.0, 0.0), s), f.x), mix(n_blurA(i + vec2(0.0, 1.0), s), n_blurA(i + 1.0, s), f.x), f.y); }
-vec4 n_blurB(vec2 p, vec2 s) { return IMG_NORM_PIXEL(blurB, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+vec4 n_blurB(vec2 p, vec2 s) { return IMG_NORM_PIXEL(blur, (clamp(floor(p), vec2(0.0), s - 1.0) + vec2(s.x, 0.0) + 0.5) / (s * vec2(2.0, 1.0))); }
 vec4 b_blurB(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_blurB(i, s), n_blurB(i + vec2(1.0, 0.0), s), f.x), mix(n_blurB(i + vec2(0.0, 1.0), s), n_blurB(i + 1.0, s), f.x), f.y); }
 vec4 n_shadeMap(vec2 p, vec2 s) { return IMG_NORM_PIXEL(shadeMap, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
 vec4 b_shadeMap(vec2 p, vec2 s) { vec2 q = p - 0.5, i = floor(q) + 0.5, f = q + 0.5 - i; return mix(mix(n_shadeMap(i, s), n_shadeMap(i + vec2(1.0, 0.0), s), f.x), mix(n_shadeMap(i + vec2(0.0, 1.0), s), n_shadeMap(i + 1.0, s), f.x), f.y); }
@@ -183,8 +192,10 @@ float bilateral(vec2 p, vec2 s, int it) {
     }
     return a / w;
 }
+bool brushed() { return strokeLook >= 1.5; }
+float drawnWidth() { return safe(lineWidth, 0.003, 1.0, 0.01) * (brushed() ? BROAD : 1.0); }   // a brush is broader than a pencil
 float toLevel() { return 90.0 / max(IMG_NORM_PIXEL(level, vec2(0.5)).r, 15.0); }
-float lineSigma() { return 1.7 * clamp(safe(lineWidth, 0.0, 1.0, 0.01) / 0.01, 0.3, 6.0); }
+float lineSigma() { return 1.7 * clamp(drawnWidth() / 0.01, 0.3, 6.0); }
 float lumLine(vec2 p, vec2 s, int run) {
     float v = b_sm3(p, s).r;
     return run == 0 ? v : v * (1.0 - 0.8 * sst(0.9, 2.0, b_lineA(p, s).r));
@@ -242,7 +253,8 @@ vec3 flowOf(vec3 e) {
     return vec3(m > 1e-6 ? t / m : vec2(0.0, 1.0), sqrt(max(l1, 0.0)));
 }
 
-bool scratched() { return strokeLook > 0.5; }
+bool scratched() { return strokeLook > 0.5 && strokeLook < 1.5; }
+
 
 // Line Jitter: a random shift, new with every drawing; the same field for both looks. x and result in px
 vec2 jitterAt(vec2 x) {
@@ -275,16 +287,16 @@ float needle(float u, float v, float ln, float hw, vec3 id) {
     return body * (1.0 - 0.6 * deep * sst(0.6, 0.85, groove)) * (1.0 - 0.75 * sst(0.74, 0.86, rest));
 }
 
-// Lines as single scratches: every cell of a grid holds one straight stroke along the line it meets (pass "strokes")
+// Lines as single scratches: every cell of a grid holds one straight stroke along the line it meets (pass "marks")
 float cellPx(vec2 sz) { return max(CELL_PX * clamp(safe(lineWidth, 0.003, 1.0, 0.01) / 0.012, 1.0, 2.6), 1.02 * max(360.0 * 2.0 / (scl() * sz.y), 360.0 * 2.0 * RENDERSIZE.x / (RENDERSIZE.y * scl() * sz.x))); }
 float scratches(vec2 x) {
-    vec2 sz = IMG_SIZE(strokes), h = IMG_SIZE(ink), hf = IMG_SIZE(flow), mid = floor(0.5 * sz);
+    vec2 sz = IMG_SIZE(marks), h = IMG_SIZE(ink), hf = IMG_SIZE(flow), mid = floor(0.5 * sz);
     float C = cellPx(sz), best = 0.0, kh = k(h);
     vec2 c0 = floor(x / C);
     for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
         vec2 c = c0 + vec2(float(i), float(j)), tx = (c + mid + 0.5) / sz;
         if (tx.x <= 0.0 || tx.y <= 0.0 || tx.x >= 1.0 || tx.y >= 1.0) continue;
-        vec3 q = IMG_NORM_PIXEL(strokes, tx).rgb;
+        vec3 q = IMG_NORM_PIXEL(marks, tx).rgb;
         if (!(q.b > 0.15)) continue;
         vec2 p0 = (c + q.rg) * C, at = p0 * kh + 0.5 * h;
         vec3 id = vec3(c + 500.0, st(0));
@@ -300,13 +312,94 @@ float scratches(vec2 x) {
     return best;
 }
 
+// A stroke of an ink brush: u from its start, v across, L length, hw half width (px). It begins wet and swells; towards the
+// end the ink runs out (past: way beyond a place where the line breaks off, rounds the outline there): it turns lighter, one bristle after the other stops, and the ground shows through in streaks.
+float brush(float u, float v, float L, float hw, float sd, float past) {
+    float aa = max(0.55, 0.5 / k(RENDERSIZE)), t = clamp(u / L, 0.0, 1.0);
+    float w = hw * mix(0.35, 1.0, sst(0.0, 0.35, t)) * mix(1.0, 0.6, sst(0.55, 1.0, t)) * (0.8 + 0.4 * vnoise(vec2(u / 60.0, 5.0), sd));
+    float over = max(max(-u, u - L), 0.0);                                // beyond the ends: round start, open end
+    float d = past > 0.0 ? length(vec2(v, past)) : u > L ? max(abs(v), over) : length(vec2(v, over));
+    float side = v < 0.0 ? 11.0 : 57.0, dry = clamp((t - 0.3) / 0.7, 0.0, 1.0);
+    float body = 1.0 - sst(-aa, aa, d - w - (vnoise(vec2(u / 22.0, side), sd) - 0.5) * (0.5 + 2.5 * dry) * min(w / 5.0, 1.0));
+    float hair = 0.65 * vnoise(vec2(u / 70.0, v / 1.5 + 60.0), sd + 5.0) + 0.35 * vnoise(vec2(u / 28.0, v / 0.8 + 90.0), sd + 9.0);
+    hair -= 0.16 * sst(0.5, 1.0, abs(v) / max(w, 0.1));                   // the outer bristles run dry first
+    float left = 1.0 - sst(-0.07, 0.07, mix(-0.1, 0.72, dry) - hair);    // ink left in this bristle
+    return body * left * mix(1.0, 0.55, dry * dry);
+}
+
+// Where a stroke is cut: patches with wavy edges, a line that crosses into the next one is taken up anew there
+vec2 sweep(vec2 x) { return floor((x + 150.0 * (vec2(vnoise(x / 170.0 + 20.0, 3.0), vnoise(x / 170.0 + 70.0, 8.0)) - 0.5)) / SWEEP + 0.37); }
+// onto the middle of the line: x in px, d along the line
+vec2 centred(vec2 x, vec2 d, vec2 h, float kh, out float top) {
+    vec2 nr = vec2(-d.y, d.x); float rr = 0.5 * lineSigma(), sum = 0.0, n = 1e-4; top = 0.0;
+    for (int i = -3; i <= 3; i++) { float e = float(i) * rr, f = n_ink((x + nr * e) * kh + 0.5 * h, h).r; top = max(top, f); f *= max(n_lineB((x + nr * e) * kh + 0.5 * h, h).r, 0.0); f *= f; sum += f * e; n += f; }
+    return x + nr * sum / n;
+}
+vec2 flowPx(vec2 x, vec2 ref) { vec2 s = IMG_SIZE(flow); return flowAt(x * k(s) + 0.5 * s, s, ref); }
+// does a stroke end at z (on the way v)? No line any more, the next patch, or a sharp bend. c: z on the middle of the line
+bool ends(vec2 z, vec2 v, vec2 cell, vec2 h, float kh, out vec2 c) {
+    float f; c = centred(z, v, h, kh, f);
+    return f < 0.2 || any(notEqual(sweep(c), cell)) || dot(flowPx(c + v * 9.0, v), flowPx(c - v * 9.0, v)) < 0.6;
+}
+vec4 n_path(vec2 p, vec2 s) { return IMG_NORM_PIXEL(brushPath, (clamp(floor(p), vec2(0.0), s - 1.0) + 0.5) / s); }
+
+// half width of a stroke of length L: short ones are made with the tip
+float brushHalf(float L) { return 180.0 * drawnWidth() * mix(0.22, 1.0, sst(10.0, 220.0, L)); }
+
+// A seed is a cell of brushPath on the middle of a line. How far x lies outside its stroke; u, v, L, past of x in it
+float toStroke(vec2 x, vec2 seed, vec2 s, out vec4 uvL) {
+    vec3 b = n_path(seed, s).rgb; uvL = vec4(0.0, 1e4, 1.0, 0.0);
+    if (!(abs(b.g) > 1.0)) return 1e6;
+    vec2 c = (seed - 0.5 * s) / k(s), hf = IMG_SIZE(flow), d = n_flow(seed / s * hf, hf).rg;
+    c += vec2(-d.y, d.x) * b.b; if (b.g < 0.0) d = -d;
+    vec2 q = x - c; float L = abs(b.g);
+    float past = max(abs(dot(q, d)) - 3.0, 0.0);
+    uvL = vec4(b.r + dot(q, d), dot(q, vec2(-d.y, d.x)), L, b.r > 6.0 && b.r < L - 6.0 ? past : 0.0);
+    return length(q) - brushHalf(L);
+}
+// Neighbours along a stroke measure its ends a little differently: their average counts, and who stands alone drops out
+vec3 balanced(vec2 w, vec2 s) {
+    vec3 b = IMG_NORM_PIXEL(marks, w / s).rgb; float L = abs(b.g), q = k(s), n = 0.0, met = 0.0;
+    if (!(L > 1.0)) return vec3(0.0);
+    vec2 hf = IMG_SIZE(flow), d = n_flow(w / s * hf, hf).rg; if (b.g < 0.0) d = -d;
+    vec2 nr = vec2(-d.y, d.x); vec3 sum = vec3(0.0); float st_ = max(2.5 * q, 1.0);
+    for (int i = -6; i <= 6; i++) {
+        vec3 c; vec2 z; float a = 1e9;
+        for (int j = -2; j <= 2; j++) {                                  // the place on the line next to this one
+            vec2 y = floor(w + d * float(i) * st_ + nr * float(j)) + 0.5; vec3 g = IMG_NORM_PIXEL(marks, clamp(y, vec2(0.5), s - 0.5) / s).rgb;
+            if (abs(g.g) > 1.0 && abs(g.b) < a) { a = abs(g.b); c = g; z = y; }
+        }
+        if (a > 1e8) continue;
+        met += gs(float(i), 3.0);
+        vec2 e = n_flow(z / s * hf, hf).rg, to = (z - w) / q + vec2(-e.y, e.x) * c.b; if (c.g < 0.0) e = -e; float Li = abs(c.g);
+        float g = gs(float(i), 3.0) * step(0.5, dot(e, d)) * step(abs(Li - L), 0.3 * L + 8.0) * step(abs(c.r - dot(to, d) - b.r), 0.2 * L + 6.0);
+        sum += g * vec3(c.r - dot(to, d), Li, dot(to, nr)); n += g;
+    }
+    if (n < max(2.0, 0.5 * met)) return vec3(0.0);
+    sum /= n;
+    return vec3(sum.r, b.g < 0.0 ? -sum.g : sum.g, b.g < 0.0 ? -sum.b : sum.b);
+}
+vec2 brushLine(vec2 x) {                     // amount of ink, heaviness of the line
+    vec2 s = IMG_SIZE(near3), q = x * k(s) + 0.5 * s, i0 = floor(q - 0.5) + 0.5, got = vec2(0.0);
+    for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
+        vec3 c = IMG_NORM_PIXEL(near3, clamp(i0 + vec2(float(i), float(j)), vec2(0.5), s - 0.5) / s).rgb; vec4 a;
+        if (!(c.b > 0.5)) continue;
+        if (toStroke(x, c.rg, s, a) > 3.0) continue;
+        vec2 cell = sweep((c.rg - 0.5 * s) / k(s)), h = IMG_SIZE(ink);
+        float v = brush(a.x, a.y, a.z, brushHalf(a.z), cell.x * 3.1 + cell.y * 7.7 + 50.0, a.w);
+        vec2 f = 1.0 - abs(q - i0 - vec2(float(i), float(j)));
+        got += vec2(v, n_ink(c.rg / s * h, h).g) * f.x * f.y;
+    }
+    return got;
+}
+
 // hatching: clusters of parallel strokes on a jittered grid, each stroke tapered, its pressure follows the shade
 float hatching(vec2 x, float seed) {       // x in px from the centre of the frame
     const float CELL = 46.0;
     vec2 c0 = floor(x / CELL), sz = IMG_SIZE(shadeMap);
     vec2 toTex = vec2(k(sz));
     float here = clamp(b_shadeMap(x * toTex + 0.5 * sz, sz).r, 0.0, 1.0);
-    if (here < 0.03) return 0.0;
+    if (here < 0.03 && !brushed()) return 0.0;
     float best = 0.0;
     for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
         vec2 c = c0 + vec2(float(i), float(j));
@@ -327,9 +420,15 @@ float hatching(vec2 x, float seed) {       // x in px from the centre of the fra
             float t = (u - 7.0 * gauss(is + 1.0)) / ln;
             if (abs(t) > 0.5) continue;
             float off = (n - 0.5 * cnt) * gap + 1.1 * gauss(is + 2.0) + 3.5 * gauss(is + 5.0) * (1.0 - 4.0 * t * t);
-            float pr = mix(0.45, 1.0, hash(is + 8.0)) * min(1.0, here * 1.5) * (1.0 - pow(abs(2.0 * t), 3.0) * 0.7);
+            float at = here;
+            if (brushed()) {                     // a brush stroke stays whole: the shade at its middle counts
+                at = clamp(n_shadeMap((ctr + dir * 7.0 * gauss(is + 1.0) + vec2(-dir.y, dir.x) * off) * toTex + 0.5 * sz, sz).r, 0.0, 1.0);
+                if (at < 0.12) continue;
+            }
+            float pr = mix(0.45, 1.0, hash(is + 8.0)) * min(1.0, at * 1.5) * (1.0 - pow(abs(2.0 * t), 3.0) * 0.7);
             float wd = mix(0.5, 1.1, sst(0.3, 0.8, pr)), aa = max(0.6, 0.5 / k(RENDERSIZE));
             if (scratched()) best = max(best, min(1.0, 0.5 + pr) * needle(t * ln, v - off, 0.5 * ln, 1.0 + 0.5 * pr, is));
+            else if (brushed()) best = max(best, min(1.0, 0.55 + pr) * brush(t * ln + 0.5 * ln, v - off, ln, 1.9 + 1.3 * pr, is.x * 3.1 + is.y * 7.7 + is.z, 0.0));
             else best = max(best, pr * (1.0 - sst(wd - 0.5 * aa, wd + aa, abs(v - off))));
         }
     }
@@ -395,7 +494,7 @@ void main() {
         bool first = !valid(old.b, 0.5, 1.5) || !valid(old.r, 0.0, 0.5) || !valid(old.g, 0.0, 100.0);
         float wait = first ? 9.0 : (j > old.r + 0.003 ? old.g + st(7) : 0.0);
         o = vec4(j < old.r || wait > 2.0 ? j : old.r, wait > 2.0 ? 0.0 : wait, 1.0, 1.0);
-    } else if (PASSINDEX < 26 && st(8) < 0.5) {   // the drawing stands: nothing to do
+    } else if (PASSINDEX < 28 && st(8) < 0.5) {   // the drawing stands: nothing to do
     } else if (PASSINDEX == 5) o.r = bilateral(p, s, 0);
     else if (PASSINDEX == 6) o.r = bilateral(p, s, 1);
     else if (PASSINDEX == 7) o.r = bilateral(p, s, 2);
@@ -414,10 +513,10 @@ void main() {
         o.r = 0.5 * (lo + hi);
     } else if (PASSINDEX == 9) o.rgb = tensor(p, s);
     else if (PASSINDEX == 10 || PASSINDEX == 11) {
-        vec3 a = vec3(0.0); float w = 0.0;
+        vec3 a = vec3(0.0); float w = 0.0, calm = brushed() ? clamp(37.0 * drawnWidth(), 1.0, 3.0) : 1.0;   // a brush turns slowly
         for (int i = -8; i <= 8; i++) {
             float g = gs(float(i), 4.0);
-            a += g * (PASSINDEX == 10 ? b_tens(p + vec2(float(i) * q, 0.0), s).rgb : b_tensH(p + vec2(0.0, float(i) * q), s).rgb); w += g;
+            a += g * (PASSINDEX == 10 ? b_tens(p + vec2(float(i) * q * calm, 0.0), s).rgb : b_tensH(p + vec2(0.0, float(i) * q * calm), s).rgb); w += g;
         }
         o.rgb = PASSINDEX == 10 ? a / w : flowOf(a / w);
     } else if (PASSINDEX == 12) o.r = across(p, s, 0);
@@ -431,37 +530,40 @@ void main() {
             sup += n_longness(p + vec2(float(x), float(y)), s).r * (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0) / 16.0;
         float raw = sst(0.9, 2.0, d), keep = sst(lo, lo + 0.2, sup);
         o.rgb = vec3(max(raw, sst(0.3, 0.9, d) * sst(lo + 0.05, lo + 0.25, sup)) * keep, sst(0.68, 0.92, sup), raw * (1.0 - keep));
-    } else if (PASSINDEX == 18 || PASSINDEX == 19) {   // quarter size: line, crumbs, brightness / brightness, mask
-        vec2 h = IMG_SIZE(ink); vec3 a = vec3(0.0);
-        for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) {
-            vec2 w = uv + (vec2(float(x), float(y)) - 1.5) / h;
-            vec3 f = IMG_NORM_PIXEL(ink, w).rgb; float v = IMG_NORM_PIXEL(sm3, w).r * toLevel();
-            a += (PASSINDEX == 18 ? vec3(f.r, f.b, v) : vec3(v, IMG_NORM_PIXEL(held, w).g, 0.0)) / 16.0;
+    } else if (PASSINDEX >= 18 && PASSINDEX <= 20) {
+        vec2 hs = s * vec2(0.5, 1.0), c = p; bool left = p.x < hs.x; if (!left) c.x -= hs.x;       // A or B
+        if (PASSINDEX == 18) {             // quarter size: A line, crumbs, brightness, B brightness, mask
+            vec2 h = IMG_SIZE(ink); vec3 a = vec3(0.0);
+            for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) {
+                vec2 w = c / hs + (vec2(float(x), float(y)) - 1.5) / h;
+                vec3 f = IMG_NORM_PIXEL(ink, w).rgb; float v = IMG_NORM_PIXEL(sm3, w).r * toLevel();
+                a += (left ? vec3(f.r, f.b, v) : vec3(v, IMG_NORM_PIXEL(held, w).g, 0.0)) / 16.0;
+            }
+            o.rgb = a;
+        } else {                           // softened, along x and along y
+            vec3 sg = left ? vec3(34.0, 8.0, 16.0) : vec3(6.0, 6.0, 6.0), a = vec3(0.0), w = vec3(0.0); bool first = PASSINDEX == 19;
+            for (int i = -18; i <= 18; i++) {
+                float x = float(i) * (left ? 4.0 : 1.0);
+                vec2 d = c + (first ? vec2(x * q, 0.0) : vec2(0.0, x * q));
+                vec3 v = left ? (first ? n_packA(d, hs).rgb : n_blurAH(d, hs).rgb) : (first ? b_packB(d, hs).rgb : b_blurBH(d, hs).rgb);
+                vec3 g = exp(-x * x / (2.0 * sg * sg)); a += g * v; w += g;
+            }
+            o.rgb = a / w;
         }
-        o.rgb = a;
-    } else if (PASSINDEX >= 20 && PASSINDEX <= 23) {
-        vec3 sg = PASSINDEX < 22 ? vec3(34.0, 8.0, 16.0) : vec3(6.0, 6.0, 6.0), a = vec3(0.0), w = vec3(0.0);
-        for (int i = -18; i <= 18; i++) {
-            float x = float(i) * (PASSINDEX < 22 ? 4.0 : 1.0);
-            vec2 d = (PASSINDEX == 20 || PASSINDEX == 22) ? vec2(x * q, 0.0) : vec2(0.0, x * q);
-            vec3 v = PASSINDEX == 20 ? n_packA(p + d, s).rgb : PASSINDEX == 21 ? n_blurAH(p + d, s).rgb
-                   : PASSINDEX == 22 ? b_packB(p + d, s).rgb : b_blurBH(p + d, s).rgb;
-            vec3 g = exp(-x * x / (2.0 * sg * sg)); a += g * v; w += g;
-        }
-        o.rgb = a / w;
-    } else if (PASSINDEX == 24) {          // where the hatching goes: dark places near lines, and the crumbs
+    } else if (PASSINDEX == 21) {          // where the hatching goes: dark places near lines, and the crumbs
         vec3 a = n_blurA(p, s).rgb, b = n_blurB(p, s).rgb;
         vec2 x = (p - 0.5 * s) / q; float seed = st(2), hd = 1.0 - safe(hatchingThreshold, 0.0, 1.0, 0.5);   // 0 = no hatching
-        float near = clamp(a.r / 0.07 * mix(0.3, 1.7, hd), 0.0, 1.0);
+        float near = clamp(a.r / (brushed() ? 0.07 * BROAD : 0.07) * mix(0.3, 1.7, hd), 0.0, 1.0);
         float sh = sst(0.0, 20.0, 72.0 * hd - b.r) * near * 0.95
                  + sst(0.08, 0.22, a.g) * sst(0.0, 22.0, 66.0 - b.r) * 0.6;
         float gp = (vnoise(x / 95.0, seed) + 0.5 * vnoise(x / 47.0 + 9.0, seed + 3.0) - 0.75) / 0.25;
         sh *= sst(-1.0, 0.3, gp) * sst(0.0, 0.05, hd);
         o.r = clamp(sh, 0.0, 1.0) * sst(0.15, 0.45, b.g);
-    } else if (PASSINDEX == 25) {          // one scratch per cell: place on the line (share of the cell), strength
+    } else if (PASSINDEX == 22) {          // scratches, one per cell: place on the line (share of the cell), strength
         if (scratched()) {
             vec2 h = IMG_SIZE(ink), c = floor(p) - floor(0.5 * s); float C = cellPx(s), kh = k(h), top = 0.0; vec2 at = vec2(0.5);
-            for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) {
+            bool used = all(lessThan(abs(c + 0.5) * C * kh, 0.5 * h + 3.0 * C * kh));       // most cells lie outside the picture
+            if (used) for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) {
                 vec2 w = (vec2(float(x), float(y)) + 0.5) / 8.0;
                 float f = n_ink((c + w) * C * kh + 0.5 * h, h).r, sc = f * (0.8 + 0.2 * hash(vec3(c + w * 8.0 + 300.0, st(0))));
                 if (sc > top) { top = sc; at = w; }
@@ -478,7 +580,57 @@ void main() {
             }
             o.rgb = vec3(at, min(top, 1.0));
         }
-    } else if (PASSINDEX == 26) {          // the finished drawing: amount of pencil
+        else if (brushed()) {              // brush strokes: for places on a line the distance from the start of the stroke, its
+                                           // length (negative: the flow runs towards the start), the way to the middle of the line
+            vec2 h = IMG_SIZE(ink), x = (p - 0.5 * s) / q, hf = IMG_SIZE(flow), d = n_flow(uv * hf, hf).rg; float kh = k(h), top;
+            vec2 c = x; c = centred(c, d, h, kh, top);
+            if (top > 0.3) {
+                c = centred(c, d, h, kh, top); float e = dot(c - x, vec2(-d.y, d.x));
+                if (abs(e) * q < 0.9) {
+                    vec2 cell = sweep(c), at[2], mids[18]; int seen[2]; float len[2]; const float STEP = 6.0;
+                    for (int g = 0; g < 2; g++) {
+                        vec2 v = g == 0 ? d : -d, y = c; float n = 0.0;
+                        for (int i = 0; i < 9; i++) mids[g * 9 + i] = y;
+                        seen[g] = 0;
+                        for (int i = 0; i < 72; i++) {
+                            vec2 z;
+                            if (ends(y + v * STEP, v, cell, h, kh, z)) {    // the exact place of the end, not the last full step
+                                float a = 0.0, b = STEP;
+                                for (int j = 0; j < 5; j++) { float m = 0.5 * (a + b); if (ends(y + v * m, v, cell, h, kh, z)) b = m; else a = m; }
+                                n += a; y += v * a; break;
+                            }
+                            n += length(z - y); y = z; v = flowPx(z, v);
+                            if (i < 8) { mids[g * 9 + i + 1] = y; seen[g] = i + 1; }
+                        }
+                        at[g] = y; len[g] = n;
+                    }
+                    float L = len[0] + len[1]; bool fwd = dot(at[0] - at[1], vec2(0.45, -0.89)) > 0.0;   // from the top, from the left
+                    {                                // swing: the middle of the line averaged along the stroke
+                        vec2 m = c; float w = 1.0; int both = min(seen[0], seen[1]);
+                        for (int i = 1; i <= both; i++) { float g = gs(float(i), 3.5) * clamp(min(len[0], len[1]) / STEP - float(i), 0.0, 1.0); m += g * (mids[i] + mids[9 + i]); w += 2.0 * g; }
+                        e = dot(m / w - x, vec2(-d.y, d.x));
+                    }
+                    if (L > 20.0 + 1.1 * 360.0 * drawnWidth()) o.rgb = vec3(fwd ? len[1] : len[0], fwd ? L : -L, e);
+                }
+            }
+        }
+    } else if (PASSINDEX == 23) {          // the measurements of a stroke balanced along it
+        if (brushed()) o.rgb = balanced(p, s);
+    } else if (PASSINDEX >= 24 && PASSINDEX <= 27) {   // the nearest stroke of every place: from wide steps to single ones
+        if (brushed()) {
+            float far = (brushHalf(1e3) * 1.2 + 4.0) * q / 2.5, m = 1e5, e; int n = PASSINDEX - 24;
+            far = max(floor(pow(max(far, 1.0), 1.0 - float(n) / 3.0) + 0.5), 1.0);
+            vec3 best = vec3(0.0); vec4 a;
+            for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+                vec2 w = clamp(p + vec2(float(x), float(y)) * far, vec2(0.5), s - 0.5), z = w / s;
+                vec3 c = n == 0 ? vec3(w, abs(n_path(w, s).g) > 1.0 ? 1.0 : 0.0) : n == 1 ? IMG_NORM_PIXEL(near0, z).rgb : n == 2 ? IMG_NORM_PIXEL(near1, z).rgb : IMG_NORM_PIXEL(near2, z).rgb;
+                if (!(c.b > 0.5)) continue;
+                e = toStroke((p - 0.5 * s) / q, c.rg, s, a);
+                if (e < m) { m = e; best = vec3(c.rg, 1.0); }
+            }
+            o.rgb = best;
+        }
+    } else if (PASSINDEX == 28) {          // the finished drawing: amount of pencil
         vec4 old = IMG_NORM_PIXEL(drawing, uv);
         if (st(8) < 0.5) { gl_FragColor = vec4(safe(old.r, 0.0, 1.0, 0.0), 0.0, 0.0, old.a); return; }
         vec2 h = IMG_SIZE(ink), x = (uv - 0.5) * s / k(s), a = uv * h - jitterAt(x) * k(h);
@@ -486,7 +638,7 @@ void main() {
         vec3 f = b_ink(a, h).rgb;
         float l = f.r, dl = 0.0, r = 1.0 * k(h);
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (i * j == 0) dl = max(dl, b_ink(a + vec2(float(i), float(j)) * r, h).r);
-        vec2 qs = IMG_SIZE(blurA);
+        vec2 qs = IMG_SIZE(blur) * vec2(0.5, 1.0);
         vec3 ba = b_blurA(uv * qs, qs).rgb, bb = b_blurB(uv * qs, qs).rgb;
         float v = b_sm3(uv * h, h).r * toLevel();
         float spot = sst(13.0, 22.0, ba.b - v) * sst(0.0, 20.0, 60.0 - v);
@@ -495,6 +647,12 @@ void main() {
             line = scratches(x); heavy = line > 0.0 ? sst(0.0, 0.5, b_ink(uv * h, h).g + dl) : 0.0;
             vec2 g = vec2(dot(x, vec2(0.62, 0.79)), dot(x, vec2(-0.79, 0.62)));
             spot = sst(0.42, 0.58, spot + 0.5 * (vnoise(x / 3.0, seed + 31.0) - 0.5)) * (1.0 - 0.6 * sst(0.5, 0.75, vnoise(vec2(g.x / 30.0, g.y / 1.3), seed + 33.0)));
+        }
+        else if (brushed()) {
+            vec2 b = brushLine(x - jitterAt(x)); line = b.x; heavy = b.y;
+            vec2 g = vec2(dot(x, vec2(0.62, 0.79)), dot(x, vec2(-0.79, 0.62)));
+            { float vs = mix(v, bb.r, 0.75); spot = sst(13.0, 22.0, ba.b - vs) * sst(0.0, 20.0, 60.0 - vs); };      // from the softened picture: round edges, no specks
+            spot = sst(0.38, 0.62, spot + 0.3 * (vnoise(vec2(g.x / 26.0, g.y / 2.2), seed + 31.0) - 0.5));
         }
         float fig = sst(0.15, 0.45, bb.g);
         float inkv = max(max(line, spot * 0.9), 0.8 * hatching(x, seed)) * fig;
@@ -505,7 +663,7 @@ void main() {
             inkv *= e.x * e.y;
         }
         float gr = (vnoise(x / 1.7, seed + 5.0) + vnoise(x / 1.1 + 7.0, seed + 8.0) - 1.0) * 2.4;
-        o.r = clamp(inkv * (1.0 + (scratched() ? 0.05 : 0.2) * gr), 0.0, 1.0);
+        o.r = clamp(inkv * (1.0 + (strokeLook > 0.5 ? 0.05 : 0.2) * gr), 0.0, 1.0);
     } else {
         float inkv = safe(IMG_NORM_PIXEL(drawing, uv).r, 0.0, 1.0, 0.0);
         vec3 pen = vec3(safe(lineColor.r, 0.0, 1.0, 0.125), safe(lineColor.g, 0.0, 1.0, 0.125), safe(lineColor.b, 0.0, 1.0, 0.125));
