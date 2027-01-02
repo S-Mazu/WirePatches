@@ -1,6 +1,6 @@
-# Take On Me
+# Rotoscope
 
-Take On Me is an effect over the clip below: it draws running film by hand, with a pencil on white paper, scratched into black film with a needle, or with an ink brush. Few clear lines, heavy outlines, hatching only in the shade. The drawing is renewed at its own pace, freely or on the beat.
+Rotoscope is an effect over the clip below: it draws running film by hand, with a pencil on white paper, scratched into black film with a needle, or with an ink brush. Few clear lines, heavy outlines, hatching only in the shade. The drawing is renewed at its own pace, freely or on the beat.
 
 Last updated: 2027-01-02
 
@@ -24,9 +24,10 @@ All looks draw the same lines, hatching and filled places; only the stroke diffe
 
 | File | Purpose |
 |---|---|
-| `Take On Me.wire` | The patch |
-| `Take On Me.cwired` | Compiled version, for users without an up-to-date Wire (needs Arena 7.29 or newer) |
-| `Resource/TakeOnMe.fs` | ISF shader: pace and hold buffer, detection of black bars, smoothing, lines along the edges, line weight by length, hatching, pencil, scratches, brush strokes and background. Written from the papers named in its header, no code taken over |
+| `Rotoscope.wire` | The patch |
+| `Rotoscope.cwired` | Compiled version with the presets inside, for users without an up-to-date Wire (needs Arena 7.29 or newer) |
+| `Presets/*.json` | The presets, one file each. After a change the patch has to be compiled again |
+| `Resource/Rotoscope.fs` | ISF shader: pace and hold buffer, detection of black bars, smoothing, lines along the edges, line weight by length, hatching, pencil, scratches, brush strokes and background. Written from the papers named in its header, no code taken over |
 
 ## Installation
 
@@ -39,6 +40,18 @@ There is no `Clock`. The clip is taken over only when a new drawing starts; unti
 - `Beat Sync` Off: `Drawing Rate (fps)` sets the pace in real time.
 - `Beat Sync` On: the pace follows Arena's tempo with `Drawings per Beat`. If the tempo stands still, so does the drawing; this is intended.
 - The hatching is redrawn at most 12 times per second, more would flicker.
+
+## Presets
+
+In Arena, the `P` in the title bar of the effect opens the list; the presets are under "Wire". Each one sets all controls of the patch. Arena's own `Opacity` and blend mode of the effect stay as they are.
+
+| Preset | Model | Settings that differ from the default |
+|---|---|---|
+| Take on Me | The music video by a-ha | none |
+| Len Lye Scratches | "Free Radicals" by Len Lye | `Look` Scratch, `Background` Film, `Line Color` white, `Frame` Off, `Cutout` Off, `Drawing Rate (fps)` 24, `Line Width` 0.014, `Line Jitter` 0.5 |
+| Hakuin Ink Brush | The brush drawings of Hakuin: single figures on empty paper | `Look` Ink Brush, `Frame` Off, `Line Width` 0.018, `Line Threshold` 0.65, `Hatching Threshold` 0.8 |
+
+Take on Me and Hakuin Ink Brush cut out people (`Cutout` On). In film without people, or with very small ones, they stay pale; set `Cutout` to Off there.
 
 ## Parameters
 
@@ -140,6 +153,7 @@ See also the [issues](https://github.com/S-Mazu/WirePatches/issues).
 
 ## Changelog
 
+- 2027-01-02: Renamed from Take On Me to Rotoscope. Three presets added: Take on Me, Len Lye Scratches, Hakuin Ink Brush. The picture stays the same.
 - 2027-01-02: Third look, `Ink Brush`, after the brush drawings of Hakuin. Pencil and Scratch stay as they were.
 - 2027-01-02: Second look, scratched into black film after Len Lye: `Look`, `Background` (replaces the switch `Paper`) and `Line Jitter` added, new group `Look` at the top. With the default values nothing changes (#168).
 - 2027-01-02: About half the GPU load with the same picture: computes only when a new drawing starts or a control is moved, and the detection of people rests while `Cutout` is Off. Trails described, all sizes tested (#168).

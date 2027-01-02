@@ -38,8 +38,8 @@ Patches that process the clip below. In Arena they go onto a clip, layer, group 
 | [Motion Bridge - Autumn Wind](effects/Motion%20Bridge%20-%20Autumn%20Wind/) | Autumn Wind on the Motion Bridge field: the same 16 kinds of items in the same space; motion stirs them up, stillness holds them. The field lies freely in the picture, flat or on the floor. |
 | [Motion Bridge - Fabric Wind](effects/Motion%20Bridge%20-%20Fabric%20Wind/) | Ribbons of fabric (rags, silk, velvet, …) blow in the wind over the floor or across the screen, flow around whatever stands there and flutter where something moves; driven by the Motion Bridge field. |
 | [Motion Bridge - Fireflies](effects/Motion%20Bridge%20-%20Fireflies/) | Fireflies blink and fly about, swarm around whoever stands still and flee from motion; `Reverse` swaps the roles; driven by the Motion Bridge field. |
+| [Rotoscope](effects/Rotoscope/) | The clip drawn by hand, with a pencil on white paper, scratched into black film or with an ink brush: few clear lines, people cut out, hatching in the shade, redrawn at its own pace or on the beat. With presets after a-ha's "Take On Me", Len Lye and Hakuin. |
 | [Star Globe](effects/Star%20Globe/) | Glowing points over the clip: fireflies across the frame, or stars in a vessel that fall, collide and simmer. |
-| [Take On Me](effects/Take%20On%20Me/) | The clip drawn by hand, with a pencil on white paper, scratched into black film or with an ink brush: few clear lines, people cut out, hatching in the shade, redrawn at its own pace or on the beat. |
 | [Water Drops](effects/Water%20Drops/) | View onto water over the clip: drops, stones or hearts fall in and send out rings that bend the picture. |
 
 ## Examples

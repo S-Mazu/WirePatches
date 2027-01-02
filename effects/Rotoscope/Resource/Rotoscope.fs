@@ -1,5 +1,5 @@
 /*{
-  "DESCRIPTION": "Take On Me: draws the clip with a pencil, a needle or an ink brush, redrawn at its own pace",
+  "DESCRIPTION": "Rotoscope: draws the clip with a pencil, a needle or an ink brush, redrawn at its own pace",
   "CREDIT": "Stefan Mazur, https://github.com/S-Mazu/WirePatches",
   "ISFVSN": "2",
   "CATEGORIES": ["Effect"],
