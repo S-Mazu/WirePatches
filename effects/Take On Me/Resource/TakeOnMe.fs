@@ -1,5 +1,5 @@
 /*{
-  "DESCRIPTION": "Take On Me: draws the clip as a pencil drawing, redrawn at its own pace",
+  "DESCRIPTION": "Take On Me: draws the clip with a pencil or scratches it into black film, redrawn at its own pace",
   "CREDIT": "Stefan Mazur, https://github.com/S-Mazu/WirePatches",
   "ISFVSN": "2",
   "CATEGORIES": ["Effect"],
@@ -20,9 +20,11 @@
     { "NAME": "lineThreshold", "TYPE": "float", "DEFAULT": 0.5, "MIN": 0.0, "MAX": 1.0 },
     { "NAME": "shadowLift", "TYPE": "float", "DEFAULT": 0.0, "MIN": 0.0, "MAX": 1.0 },
     { "NAME": "lineWidth", "TYPE": "float", "DEFAULT": 0.01, "MIN": 0.003, "MAX": 0.06 },
+    { "NAME": "lineJitter", "TYPE": "float", "DEFAULT": 0.0, "MIN": 0.0, "MAX": 1.0 },
     { "NAME": "lineColor", "TYPE": "color", "DEFAULT": [0.125, 0.125, 0.125, 1.0] },
     { "NAME": "hatchingThreshold", "TYPE": "float", "DEFAULT": 0.5, "MIN": 0.0, "MAX": 1.0 },
-    { "NAME": "paperOn", "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.0, "MAX": 1.0 },
+    { "NAME": "strokeLook", "TYPE": "float", "DEFAULT": 0.0, "MIN": 0.0, "MAX": 1.0 },
+    { "NAME": "background", "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.0, "MAX": 2.0 },
     { "NAME": "frameOn", "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.0, "MAX": 1.0 }
   ],
   "PASSES": [
@@ -51,6 +53,7 @@
     { "TARGET": "blurBH", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
     { "TARGET": "blurB", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
     { "TARGET": "shadeMap", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
+    { "TARGET": "strokes", "PERSISTENT": true, "FLOAT": true, "WIDTH": "max(floor($WIDTH*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)", "HEIGHT": "max(floor($HEIGHT*min(1.0,min(1080.0/$HEIGHT,3840.0/$WIDTH))/4.0),1.0)" },
     { "TARGET": "drawing", "PERSISTENT": true, "FLOAT": true },
     {}
   ]
@@ -65,6 +68,11 @@
 // - a second run over the picture with the lines laid on it closes gaps (Kang 2009)
 // - long lines are drawn heavier, short ones dropped: D. DeCarlo, A. Santella, "Stylization and Abstraction of
 //   Photographs", 2002
+// - scratches: single strokes on a grid, laid along the lines. A. Hertzmann, "Painterly Rendering with Curved Brush
+//   Strokes of Multiple Sizes", 1998, and "A Survey of Stroke-Based Rendering", 2003
+// - Line Jitter: the place where a line is read is shifted by noise. M. Nienhaus, J. Doellner, "Sketchy Drawings", 2004
+// - grooves in a scratch: noise stretched along the stroke. B. Cabral, L. Leedom, "Imaging Vector Fields Using Line
+//   Integral Convolution", 1993
 //
 // The clip is taken over only when a new drawing starts (pass "held"); everything else is drawn from that buffer.
 // The finished drawing is kept (pass "drawing"). Between two drawings the passes in front of it do nothing, unless
@@ -73,6 +81,8 @@
 
 const float HATCH_MAX = 12.0;        // the hatching is redrawn at most this often per second, more would flicker
 const float PX = 360.0;
+const float JITTER = 48.0;           // px, span of the shift at Line Jitter 1
+const float CELL_PX = 15.0;          // grid of the scratches, one per cell
 
 float safe(float x, float lo, float hi, float d) { return x >= lo ? (x <= hi ? x : hi) : (x < lo ? lo : d); }   // d for NaN
 float scl() { return safe(scale, 0.05, 1000.0, 1.0); }
@@ -145,7 +155,7 @@ float bar(int i) { return IMG_NORM_PIXEL(bars, vec2((float(i) + 0.5) / 4.0, 0.5)
 float look(int i) {
     vec2 h = IMG_SIZE(plainImage);
     float v = i == 0 ? scale : i == 1 ? lineThreshold : i == 2 ? shadowLift : i == 3 ? lineWidth : i == 4 ? hatchingThreshold
-            : i == 5 ? sceneryOpacity : i == 6 ? frameOn : i < 11 ? bar(i - 7) : i == 11 ? h.x : h.y;
+            : i == 5 ? sceneryOpacity : i == 6 ? frameOn : i < 11 ? bar(i - 7) : i == 11 ? h.x : i == 12 ? h.y : i == 13 ? strokeLook : lineJitter;
     return safe(v, -1e6, 1e6, 0.0);
 }
 
@@ -232,6 +242,64 @@ vec3 flowOf(vec3 e) {
     return vec3(m > 1e-6 ? t / m : vec2(0.0, 1.0), sqrt(max(l1, 0.0)));
 }
 
+bool scratched() { return strokeLook > 0.5; }
+
+// Line Jitter: a random shift, new with every drawing; the same field for both looks. x and result in px
+vec2 jitterAt(vec2 x) {
+    float a = safe(lineJitter, 0.0, 1.0, 0.0), sd = st(0);
+    if (a <= 0.0) return vec2(0.0);
+    vec2 w = vec2(vnoise(x / 95.0 + 40.0, sd + 0.5), vnoise(x / 95.0 + 90.0, sd + 7.5)) - 0.5
+           + 0.3 * (vec2(vnoise(x / 38.0 + 140.0, sd + 13.5), vnoise(x / 38.0 + 190.0, sd + 21.5)) - 0.5);
+    return w * a * JITTER;
+}
+
+// One scratch of a needle: u along, v across, ln half length, hw half width (px). Width swells and shrinks, the edges break
+// out, the ends are blunt with a burr, grooves run along the stroke, some emulsion stays in it, sometimes the needle went twice.
+float needle(float u, float v, float ln, float hw, vec3 id) {
+    float aa = max(0.55, 0.5 / k(RENDERSIZE)), r = hash(id + 31.0);
+    float e = abs(u) / ln;
+    if (e > 1.15) return 0.0;
+    float w = hw * (0.55 + 0.9 * vnoise(vec2(u / 11.0, 3.0), id.x * 1.3 + id.y * 7.7 + id.z));
+    w *= 1.0 + 0.5 * r * sst(0.7, 0.95, e);
+    if (hash(id + 37.0) < 0.15) {                    // a second track beside the first
+        float off = w * (1.1 + 0.8 * hash(id + 41.0));
+        v = abs(v + 0.5 * off) < abs(v - 0.5 * off) ? v + 0.5 * off : v - 0.5 * off; w *= 0.45;
+    }
+    float side = v < 0.0 ? 11.0 : 57.0, sd = id.x * 3.1 + id.y * 5.3 + id.z;
+    float ragged = (vnoise(vec2(u / 1.9, side), sd) - 0.5) * 1.6 + (vnoise(vec2(u / 5.5, side + 9.0), sd) - 0.6) * 1.8;
+    float body = 1.0 - sst(-aa, aa, abs(v) - w - ragged * clamp(w / 4.0, 0.3, 1.0));
+    body *= 1.0 - sst(-aa, aa, abs(u) - ln + 2.5 * vnoise(vec2(v / 1.5, side), sd + 3.0));
+    float groove = vnoise(vec2(u / 34.0, v / 1.7 + 60.0), sd + 5.0);
+    float rest = vnoise(vec2(u / 3.2 + 30.0, v / 1.6 + 80.0), sd + 9.0);
+    float deep = sst(1.2, 4.0, w);                   // fine scratches have no room for grooves
+    return body * (1.0 - 0.6 * deep * sst(0.6, 0.85, groove)) * (1.0 - 0.75 * sst(0.74, 0.86, rest));
+}
+
+// Lines as single scratches: every cell of a grid holds one straight stroke along the line it meets (pass "strokes")
+float cellPx(vec2 sz) { return max(CELL_PX * clamp(safe(lineWidth, 0.003, 1.0, 0.01) / 0.012, 1.0, 2.6), 1.02 * max(360.0 * 2.0 / (scl() * sz.y), 360.0 * 2.0 * RENDERSIZE.x / (RENDERSIZE.y * scl() * sz.x))); }
+float scratches(vec2 x) {
+    vec2 sz = IMG_SIZE(strokes), h = IMG_SIZE(ink), hf = IMG_SIZE(flow), mid = floor(0.5 * sz);
+    float C = cellPx(sz), best = 0.0, kh = k(h);
+    vec2 c0 = floor(x / C);
+    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+        vec2 c = c0 + vec2(float(i), float(j)), tx = (c + mid + 0.5) / sz;
+        if (tx.x <= 0.0 || tx.y <= 0.0 || tx.x >= 1.0 || tx.y >= 1.0) continue;
+        vec3 q = IMG_NORM_PIXEL(strokes, tx).rgb;
+        if (!(q.b > 0.15)) continue;
+        vec2 p0 = (c + q.rg) * C, at = p0 * kh + 0.5 * h;
+        vec3 id = vec3(c + 500.0, st(0));
+        float heavy = n_ink(at, h).g, ln = C * mix(0.75, 1.25, hash(id + 1.0));
+        vec2 d = n_flow(at / h * hf, hf).rg;
+        float a = radians(7.0) * gauss(id + 2.0); d = mat2(cos(a), sin(a), -sin(a), cos(a)) * d;
+        vec2 e0 = p0 - d * ln, e1 = p0 + d * ln; e0 += jitterAt(e0); e1 += jitterAt(e1);
+        vec2 m = 0.5 * (e0 + e1), dd = e1 - e0; float L = max(0.5 * length(dd), 1.0); dd /= 2.0 * L;
+        vec2 r0 = x - m;
+        float hw = max(0.5 * 360.0 * safe(lineWidth, 0.003, 1.0, 0.01), 0.7) * (0.75 + 0.45 * heavy) * mix(0.7, 1.35, hash(id + 4.0));
+        best = max(best, needle(dot(r0, dd), dot(r0, vec2(-dd.y, dd.x)), L, hw, id) * min(1.0, 0.45 + q.b));
+    }
+    return best;
+}
+
 // hatching: clusters of parallel strokes on a jittered grid, each stroke tapered, its pressure follows the shade
 float hatching(vec2 x, float seed) {       // x in px from the centre of the frame
     const float CELL = 46.0;
@@ -261,7 +329,8 @@ float hatching(vec2 x, float seed) {       // x in px from the centre of the fra
             float off = (n - 0.5 * cnt) * gap + 1.1 * gauss(is + 2.0) + 3.5 * gauss(is + 5.0) * (1.0 - 4.0 * t * t);
             float pr = mix(0.45, 1.0, hash(is + 8.0)) * min(1.0, here * 1.5) * (1.0 - pow(abs(2.0 * t), 3.0) * 0.7);
             float wd = mix(0.5, 1.1, sst(0.3, 0.8, pr)), aa = max(0.6, 0.5 / k(RENDERSIZE));
-            best = max(best, pr * (1.0 - sst(wd - 0.5 * aa, wd + aa, abs(v - off))));
+            if (scratched()) best = max(best, min(1.0, 0.5 + pr) * needle(t * ln, v - off, 0.5 * ln, 1.0 + 0.5 * pr, is));
+            else best = max(best, pr * (1.0 - sst(wd - 0.5 * aa, wd + aa, abs(v - off))));
         }
     }
     return best;
@@ -275,7 +344,7 @@ void main() {
     if (PASSINDEX == 0) {
         // 0 number of the drawing, 1 new drawing?, 2 number of the hatching, 3 seconds since it was redrawn,
         // 4 time, 5 share of the current drawing that has passed, 6 beat step, 7 frame time, 8 draw in this frame?,
-        // 9 to 21 what the drawing depends on
+        // 9 to 23 what the drawing depends on
         float now = safe(clockM * 60.0 + clockS + clockMs * 0.001, 0.0, 3600.0, 0.0);
         float dt = mod(now - st(4) + 3600.0, 3600.0); dt = min(dt, 0.5);   // slow frames must not stop the clock
         float rate = safe(drawingRate, 0.0, 1000.0, 12.0), ph = st(5) + dt * rate;
@@ -289,9 +358,9 @@ void main() {
             : i == 4 ? now : i == 5 ? fract(ph) : i == 6 ? stp : i == 7 ? dt : 0.0;
         if (i == 8) {
             bool work = fresh || !valid(IMG_NORM_PIXEL(drawing, vec2(0.5)).a, 0.5, 1.5);
-            for (int j = 0; j < 13; j++) work = work || abs(look(j) - st(9 + j)) > 1e-6;
+            for (int j = 0; j < 15; j++) work = work || abs(look(j) - st(9 + j)) > 1e-6;
             o.r = work ? 1.0 : 0.0;
-        } else if (i > 8 && i < 22) o.r = look(i - 9);
+        } else if (i > 8 && i < 24) o.r = look(i - 9);
     } else if (PASSINDEX == 1) {           // held: brightness and mask of the clip at the start of the drawing
         vec4 old = IMG_NORM_PIXEL(held, uv);
         if (st(1) > 0.5 || !valid(old.b, 0.5, 1.5) || !valid(old.r, 0.0, 100.5) || !valid(old.g, 0.0, 1.0)) {
@@ -326,7 +395,7 @@ void main() {
         bool first = !valid(old.b, 0.5, 1.5) || !valid(old.r, 0.0, 0.5) || !valid(old.g, 0.0, 100.0);
         float wait = first ? 9.0 : (j > old.r + 0.003 ? old.g + st(7) : 0.0);
         o = vec4(j < old.r || wait > 2.0 ? j : old.r, wait > 2.0 ? 0.0 : wait, 1.0, 1.0);
-    } else if (PASSINDEX < 25 && st(8) < 0.5) {   // the drawing stands: nothing to do
+    } else if (PASSINDEX < 26 && st(8) < 0.5) {   // the drawing stands: nothing to do
     } else if (PASSINDEX == 5) o.r = bilateral(p, s, 0);
     else if (PASSINDEX == 6) o.r = bilateral(p, s, 1);
     else if (PASSINDEX == 7) o.r = bilateral(p, s, 2);
@@ -389,34 +458,60 @@ void main() {
         float gp = (vnoise(x / 95.0, seed) + 0.5 * vnoise(x / 47.0 + 9.0, seed + 3.0) - 0.75) / 0.25;
         sh *= sst(-1.0, 0.3, gp) * sst(0.0, 0.05, hd);
         o.r = clamp(sh, 0.0, 1.0) * sst(0.15, 0.45, b.g);
-    } else if (PASSINDEX == 25) {          // the finished drawing: amount of pencil
+    } else if (PASSINDEX == 25) {          // one scratch per cell: place on the line (share of the cell), strength
+        if (scratched()) {
+            vec2 h = IMG_SIZE(ink), c = floor(p) - floor(0.5 * s); float C = cellPx(s), kh = k(h), top = 0.0; vec2 at = vec2(0.5);
+            for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) {
+                vec2 w = (vec2(float(x), float(y)) + 0.5) / 8.0;
+                float f = n_ink((c + w) * C * kh + 0.5 * h, h).r, sc = f * (0.8 + 0.2 * hash(vec3(c + w * 8.0 + 300.0, st(0))));
+                if (sc > top) { top = sc; at = w; }
+            }
+            if (top > 0.15) {                       // onto the middle of the line; a cell that only touches its edge stays empty
+                vec2 hf = IMG_SIZE(flow); float rr = 0.75 * lineSigma();
+                for (int g = 0; g < 3; g++) {
+                    vec2 q0 = (c + at) * C, d = n_flow((q0 * kh + 0.5 * h) / h * hf, hf).rg, nr = vec2(-d.y, d.x);
+                    float sum = 0.0, n = 1e-4;
+                    for (int i = -4; i <= 4; i++) { float e = float(i) * rr, f = n_ink((q0 + nr * e) * kh + 0.5 * h, h).r; f *= f; sum += f * e; n += f; }
+                    at += nr * sum / n / C;
+                }
+                if (at.x < -0.12 || at.y < -0.12 || at.x > 1.12 || at.y > 1.12) top = 0.0;
+            }
+            o.rgb = vec3(at, min(top, 1.0));
+        }
+    } else if (PASSINDEX == 26) {          // the finished drawing: amount of pencil
         vec4 old = IMG_NORM_PIXEL(drawing, uv);
         if (st(8) < 0.5) { gl_FragColor = vec4(safe(old.r, 0.0, 1.0, 0.0), 0.0, 0.0, old.a); return; }
-        vec2 h = IMG_SIZE(ink), a = uv * h, x = (uv - 0.5) * s / k(s);
+        vec2 h = IMG_SIZE(ink), x = (uv - 0.5) * s / k(s), a = uv * h - jitterAt(x) * k(h);
         float seed = st(2);
         vec3 f = b_ink(a, h).rgb;
         float l = f.r, dl = 0.0, r = 1.0 * k(h);
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (i * j == 0) dl = max(dl, b_ink(a + vec2(float(i), float(j)) * r, h).r);
         vec2 qs = IMG_SIZE(blurA);
         vec3 ba = b_blurA(uv * qs, qs).rgb, bb = b_blurB(uv * qs, qs).rgb;
-        float v = b_sm3(a, h).r * toLevel();
+        float v = b_sm3(uv * h, h).r * toLevel();
         float spot = sst(13.0, 22.0, ba.b - v) * sst(0.0, 20.0, 60.0 - v);
-        float line = max(l * (0.5 + 0.5 * f.g), dl * f.g);
+        float line = max(l * (0.5 + 0.5 * f.g), dl * f.g), heavy = f.g;
+        if (scratched()) {
+            line = scratches(x); heavy = line > 0.0 ? sst(0.0, 0.5, b_ink(uv * h, h).g + dl) : 0.0;
+            vec2 g = vec2(dot(x, vec2(0.62, 0.79)), dot(x, vec2(-0.79, 0.62)));
+            spot = sst(0.42, 0.58, spot + 0.5 * (vnoise(x / 3.0, seed + 31.0) - 0.5)) * (1.0 - 0.6 * sst(0.5, 0.75, vnoise(vec2(g.x / 30.0, g.y / 1.3), seed + 33.0)));
+        }
         float fig = sst(0.15, 0.45, bb.g);
         float inkv = max(max(line, spot * 0.9), 0.8 * hatching(x, seed)) * fig;
-        inkv = max(inkv, line * f.g * safe(sceneryOpacity, 0.0, 1.0, 0.25) * (1.0 - fig));
+        inkv = max(inkv, line * heavy * safe(sceneryOpacity, 0.0, 1.0, 0.25) * (1.0 - fig));
         if (frameOn < 0.5) {
             vec2 m = vec2(12.0 * k(s)) / s, a0 = uv - vec2(bar(0), bar(2)), a1 = 1.0 - vec2(bar(1), bar(3)) - uv;
             vec2 e = smoothstep(0.7 * m, 1.1 * m, a0) * smoothstep(0.7 * m, 1.1 * m, a1);
             inkv *= e.x * e.y;
         }
         float gr = (vnoise(x / 1.7, seed + 5.0) + vnoise(x / 1.1 + 7.0, seed + 8.0) - 1.0) * 2.4;
-        o.r = clamp(inkv * (1.0 + 0.2 * gr), 0.0, 1.0);
+        o.r = clamp(inkv * (1.0 + (scratched() ? 0.05 : 0.2) * gr), 0.0, 1.0);
     } else {
         float inkv = safe(IMG_NORM_PIXEL(drawing, uv).r, 0.0, 1.0, 0.0);
         vec3 pen = vec3(safe(lineColor.r, 0.0, 1.0, 0.125), safe(lineColor.g, 0.0, 1.0, 0.125), safe(lineColor.b, 0.0, 1.0, 0.125));
         inkv *= safe(lineColor.a, 0.0, 1.0, 1.0);
-        o = paperOn > 0.5 ? vec4(mix(vec3(0.969), pen, inkv), 1.0) : vec4(pen * inkv, inkv);
+        float bg = safe(background, 0.0, 2.0, 1.0);          // 0 off, 1 paper, 2 film
+        o = bg > 0.5 ? vec4(mix(vec3(bg > 1.5 ? 0.0 : 0.969), pen, inkv), 1.0) : vec4(pen * inkv, inkv);
     }
     gl_FragColor = o;
 }
